@@ -1,0 +1,44 @@
+{
+  "ising": {
+    "n": {
+      "$sweep": [
+        8,
+        12,
+        16,
+        24,
+        32,
+        48,
+        64
+      ]
+    },
+    "temperature": {
+      "$sweep": [
+        2.1,
+        2.18,
+        2.22,
+        2.25,
+        2.27,
+        2.29,
+        2.32,
+        2.36,
+        2.45
+      ]
+    },
+    "field": 0,
+    "warmup": 4000,
+    "sweeps": 10000,
+    "replica": {
+      "$sweep": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "exact": false
+  },
+  "analysis": {
+    "model": "ising",
+    "study": "scaling"
+  }
+}

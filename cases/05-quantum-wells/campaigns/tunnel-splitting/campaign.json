@@ -1,0 +1,25 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "transfer",
+      "input": "studies/transfer",
+      "runner": "@runner@"
+    },
+    {
+      "id": "box",
+      "input": "studies/box",
+      "runner": "@runner@"
+    },
+    {
+      "id": "refine",
+      "input": "studies/refine",
+      "runner": "@runner@"
+    },
+    {
+      "id": "splitting",
+      "input": "studies/splitting",
+      "runner": "@runner@"
+    }
+  ]
+}

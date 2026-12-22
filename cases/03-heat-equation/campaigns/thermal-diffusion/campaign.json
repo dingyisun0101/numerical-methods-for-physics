@@ -1,0 +1,30 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "cooling",
+      "input": "studies/cooling",
+      "runner": "@runner@"
+    },
+    {
+      "id": "alternating",
+      "input": "studies/alternating",
+      "runner": "@runner@"
+    },
+    {
+      "id": "grid",
+      "input": "studies/grid",
+      "runner": "@runner@"
+    },
+    {
+      "id": "relaxation",
+      "input": "studies/relaxation",
+      "runner": "@runner@"
+    },
+    {
+      "id": "spreading",
+      "input": "studies/spreading",
+      "runner": "@runner@"
+    }
+  ]
+}

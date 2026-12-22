@@ -5,6 +5,7 @@ mod launch;
 mod oscillator;
 mod plot;
 mod report;
+mod results;
 mod studies;
 
 use scientific_workflow::UnitResult;

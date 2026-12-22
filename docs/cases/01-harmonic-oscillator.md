@@ -6,7 +6,7 @@
 
 ![Forward Euler spirals outwards and gains energy, while symplectic Euler stays near the initial orbit.](../figures/01-harmonic-oscillator.svg)
 
-*CPU result from the `phase` study in reduced units.*
+*Compact CPU result from the `phase` study in reduced units.*
 
 ## Model
 
@@ -23,20 +23,23 @@ Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=
 Use the [setup instructions](../../README.md) first. The [staged implementation](../../cases/01-harmonic-oscillator/src/state.rs) uses double precision and deterministic initial conditions. Each study varies both integrators. Both set $v_{n+1}=v_n-h\omega^2q_n$. Forward Euler uses $q_{n+1}=q_n+hv_n$. Symplectic Euler uses $v_{n+1}$ in the position update.
 
 ```sh
-./physics check harmonic-oscillator
 ./physics run harmonic-oscillator
-./physics run harmonic-oscillator validation
-./physics run harmonic-oscillator investigation
 ```
 
-| Campaign | Study | Trajectories | What changes |
-| --- | --- | ---: | --- |
-| [demonstration](../../cases/01-harmonic-oscillator/campaigns/demonstration/campaign.json) | `phase` | 2 | Integration method at $h=0.05$ through $t=20$ |
-| [validation](../../cases/01-harmonic-oscillator/campaigns/validation/campaign.json) | `convergence` | 6 | $h=0.05,0.025,0.0125$ with a matched endpoint at $t=20$ |
-| validation | `stability` | 20 | Ten values of $h\omega$ from $0.25$ to $2.5$, each for 40 steps |
-| [investigation](../../cases/01-harmonic-oscillator/campaigns/investigation/campaign.json) | `period-law` | 36 | Independent mass and stiffness sweeps, two step sizes and 2,600 steps per trajectory |
+144 trajectories for the period fit across six masses, six spring constants, two time steps and two methods. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-To run one member, append its name with `--study`, for example `./physics run harmonic-oscillator validation --study stability`. See [execution](../execution.md) for GPU options. The particle Euler callback executes on CPU.
+**[period-scaling](../../cases/01-harmonic-oscillator/campaigns/period-scaling/campaign.json)** · How does the period depend on mass and spring stiffness, and how reliably can we measure it?
+
+Study inputs include [`phase`](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/phase/wf_configs/parameters.json), [`convergence`](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/convergence/wf_configs/parameters.json), [`stability`](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/stability/wf_configs/parameters.json), [`period-law`](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/period-law/wf_configs/parameters.json).
+
+| Study | Trajectories | What changes |
+| --- | ---: | --- |
+| `phase` | 2 | Integration method at $h=0.05$ through $t=20$ |
+| `convergence` | 6 | $h=0.05,0.025,0.0125$ with a matched endpoint at $t=20$ |
+| `stability` | 20 | Ten values of $h\omega$ from $0.25$ to $2.5$, each for 40 steps |
+| `period-law` | 144 | Independent mass and stiffness sweeps, two step sizes and 2,600 steps per trajectory |
+
+Use `./physics run harmonic-oscillator --study stability` to isolate one study. See [execution](../execution.md) for GPU options. The particle Euler callback executes on CPU.
 
 ## Read the experiments
 
@@ -44,9 +47,9 @@ To run one member, append its name with `--study`, for example `./physics run ha
 
 **Refinement.** Workflow records 1,600 steps for each trajectory. The [analysis](../../cases/01-harmonic-oscillator/src/analysis.rs) takes the first 400, 800 or 1,600 steps to compare at the same time. Fit the slope of the logarithm of $\sqrt{(q-q_{\rm exact})^2+((v-v_{\rm exact})/\omega)^2}$ against $\log h$. Compare the full slope with the two adjacent refinement orders. Both schemes are first order in the state asymptotically. At finite steps energy growth can alter the measured slope. The analysis also reports the range of $E/E_0$ and the unwrapped angle of $(q,-v/\omega)$ relative to $\omega t$.
 
-**Stability.** The [scan](../../cases/01-harmonic-oscillator/campaigns/validation/studies/stability/wf_configs/parameters.json) uses the signed linear displacement equation directly. This prevents an unstable orbit from crossing a radial spring's anchor and changing the force law. The symplectic update matrix has determinant one and trace $2-(h\omega)^2$. Its oscillatory stability interval is $0<h\omega<2$. The figure shows the peak energy ratio over a finite window with a detailed view around the boundary. Phase drift is omitted at and beyond $h\omega=2$.
+**Stability.** The [scan](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/stability/wf_configs/parameters.json) uses the signed linear displacement equation directly. This prevents an unstable orbit from crossing a radial spring's anchor and changing the force law. The symplectic update matrix has determinant one and trace $2-(h\omega)^2$. Its oscillatory stability interval is $0<h\omega<2$. The figure shows the peak energy ratio over a finite window with a detailed view around the boundary. Phase drift is omitted at and beyond $h\omega=2$.
 
-**Period law.** The [investigation grid](../../cases/01-harmonic-oscillator/campaigns/investigation/studies/period-law/wf_configs/parameters.json) varies $m$ and $k$ independently over $0.8,1,1.25$. Interpolate the time of each positive-to-nonpositive crossing linearly. Divide the interval from the first to last crossing by the number of complete cycles. The fit requires at least two complete cycles per trajectory.
+**Period law.** The [investigation grid](../../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/period-law/wf_configs/parameters.json) varies $m$ and $k$ independently over $0.7,0.8,0.9,1,1.2,1.4$. Interpolate the time of each positive-to-nonpositive crossing linearly. Divide the interval from the first to last crossing by the number of complete cycles. The fit requires at least two complete cycles per trajectory.
 
 Fit $\log P=\log C+p\log m+s\log k$ in dimensionless units, with an unconstrained intercept and two free slopes. For each method compare $h=0.025$ with $h=0.0125$. Test against $p=1/2$, $s=-1/2$ and $C=2\pi$ only after fitting. The two steps sample different elapsed times and may contain different numbers of cycles. The change in the fitted exponents measures sensitivity to this refinement procedure. It does not give a statistical confidence interval.
 

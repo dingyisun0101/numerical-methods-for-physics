@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "liquid",
+      "input": "studies/liquid",
+      "runner": "@runner@"
+    },
+    {
+      "id": "equation-of-state",
+      "input": "studies/equation-of-state",
+      "runner": "@runner@"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "phase",
+      "input": "studies/phase",
+      "runner": "@runner@"
+    },
+    {
+      "id": "convergence",
+      "input": "studies/convergence",
+      "runner": "@runner@"
+    },
+    {
+      "id": "stability",
+      "input": "studies/stability",
+      "runner": "@runner@"
+    },
+    {
+      "id": "period-law",
+      "input": "studies/period-law",
+      "runner": "@runner@"
+    }
+  ]
+}

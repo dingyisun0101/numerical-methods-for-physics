@@ -1,0 +1,1 @@
+How does lattice dispersion determine wave propagation and the speed of a packet?

@@ -151,7 +151,7 @@ pub fn figure(title: &str, subtitle: &str, panels: [Panel; 2]) -> UnitResult<Str
         }
         for (i, curve) in panel.lines.iter().enumerate() {
             let color = curve.color;
-            let columns = if panel.lines.len() > 4 { 3 } else { 2 };
+            let columns = panel.lines.len().div_ceil(2).max(2);
             let legend_x = 25 + (i % columns) * (555 / columns);
             let legend_y = 66 + (i / columns) * 25;
             writeln!(

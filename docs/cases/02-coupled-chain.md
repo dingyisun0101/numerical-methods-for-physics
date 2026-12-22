@@ -8,23 +8,21 @@
 
 ```sh
 ./physics run coupled-chain
-./physics check coupled-chain validation
-./physics run coupled-chain investigation --study dispersion
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/02-coupled-chain/campaigns/demonstration/campaign.json) | [`pulse`](../../cases/02-coupled-chain/campaigns/demonstration/studies/pulse/wf_configs/parameters.json) |
-| [validation](../../cases/02-coupled-chain/campaigns/validation/campaign.json) | [`resolution`](../../cases/02-coupled-chain/campaigns/validation/studies/resolution/wf_configs/parameters.json) |
-| [investigation](../../cases/02-coupled-chain/campaigns/investigation/campaign.json) | [`dispersion`](../../cases/02-coupled-chain/campaigns/investigation/studies/dispersion/wf_configs/parameters.json) |
+Up to 256 lattice sites and 6,144 integration steps. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[wave-transport](../../cases/02-coupled-chain/campaigns/wave-transport/campaign.json)** · How does lattice dispersion determine wave propagation and the speed of a packet?
+
+Study inputs include [`pulse`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/pulse/wf_configs/parameters.json), [`resolution`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/resolution/wf_configs/parameters.json), [`dispersion`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/dispersion/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-The model evolves three columns of a unit-mass spring network. A mean-free pulse excites the cosine modes. The real and imaginary parts of a traveling packet occupy the other two columns. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first two positive wave numbers, so its finite-size bias matters.
+The model evolves three columns of a unit-mass spring network. A mean-free pulse excites the cosine modes. The real and imaginary parts of a traveling packet occupy the other two columns. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first three positive wave numbers, so its finite-size bias matters.
 
 ![Frequencies from time samples track the normal modes, with a higher density of states near the upper band edge.](../figures/02-coupled-chain.svg)
 
-*CPU result from the `pulse` study in reduced units.*
+*Compact CPU result from the `pulse` study in reduced units.*
 
 ## Model
 

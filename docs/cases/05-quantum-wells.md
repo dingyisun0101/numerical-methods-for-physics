@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run quantum-wells
-./physics check quantum-wells validation
-./physics run quantum-wells investigation --study splitting
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/05-quantum-wells/campaigns/demonstration/campaign.json) | [`transfer`](../../cases/05-quantum-wells/campaigns/demonstration/studies/transfer/wf_configs/parameters.json) |
-| [validation](../../cases/05-quantum-wells/campaigns/validation/campaign.json) | [`box`](../../cases/05-quantum-wells/campaigns/validation/studies/box/wf_configs/parameters.json), [`refine`](../../cases/05-quantum-wells/campaigns/validation/studies/refine/wf_configs/parameters.json) |
-| [investigation](../../cases/05-quantum-wells/campaigns/investigation/campaign.json) | [`splitting`](../../cases/05-quantum-wells/campaigns/investigation/studies/splitting/wf_configs/parameters.json) |
+Up to 511 interior points, with 18,000 steps for the splitting scan. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[tunnel-splitting](../../cases/05-quantum-wells/campaigns/tunnel-splitting/campaign.json)** · Does the energy splitting predict the transfer period between wells?
+
+Study inputs include [`transfer`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/transfer/wf_configs/parameters.json), [`box`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/box/wf_configs/parameters.json), [`refine`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/refine/wf_configs/parameters.json), [`splitting`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/splitting/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@
 
 ![Even and odd stationary states combine into a packet that periodically moves between the wells.](../figures/05-quantum-wells.svg)
 
-*CPU result from the `transfer` study in reduced units.*
+*Compact CPU result from the `transfer` study in reduced units.*
 
 ## Model
 

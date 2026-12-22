@@ -1,0 +1,20 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "pulse",
+      "input": "studies/pulse",
+      "runner": "@runner@"
+    },
+    {
+      "id": "resolution",
+      "input": "studies/resolution",
+      "runner": "@runner@"
+    },
+    {
+      "id": "dispersion",
+      "input": "studies/dispersion",
+      "runner": "@runner@"
+    }
+  ]
+}

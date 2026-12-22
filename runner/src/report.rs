@@ -29,6 +29,7 @@ pub enum Study {
 #[serde(deny_unknown_fields)]
 struct Settings {
     study: Study,
+    objective: Value,
     at_time: Option<f64>,
 }
 
@@ -94,7 +95,12 @@ pub fn analyze() -> UnitResult {
             samples,
         });
     }
-    publish(context.output_directory(), settings.study, &rows)
+    publish(
+        context.output_directory(),
+        settings.study,
+        &settings.objective,
+        &rows,
+    )
 }
 
 pub const METHODS: [Method; 2] = [Method::Forward, Method::Symplectic];
@@ -212,7 +218,7 @@ fn fits(study: Study, rows: &[Row]) -> UnitResult<Vec<Value>> {
     Ok(output)
 }
 
-fn publish(folder: &Path, study: Study, rows: &[Row]) -> UnitResult {
+fn publish(folder: &Path, study: Study, objective: &Value, rows: &[Row]) -> UnitResult {
     let name = serde_json::to_value(study)?;
     let id = name.as_str().ok_or("invalid study name")?;
     let path = |suffix: &str| folder.join(format!("{id}-{suffix}"));
@@ -227,7 +233,7 @@ fn publish(folder: &Path, study: Study, rows: &[Row]) -> UnitResult {
     let launches: u64 = usage.clone().map(|u| u.gpu_launches).sum();
     let accelerated = usage.filter(|u| u.gpu_launches > 0).count();
     let first = &rows[0].conditions.usage;
-    let summary = json!({"study":study,"units":"dimensionless","precision":"f64",
+    let summary = json!({"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":"f64",
         "execution":{"mode":first.mode,"cuda_build":first.cuda_build,"devices":devices,
                      "fallback":fallback,"gpu_launches":launches,"trajectories":rows.len(),
                      "trajectories_with_gpu_launches":accelerated},

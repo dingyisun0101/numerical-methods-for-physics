@@ -8,15 +8,19 @@
 
 ```sh
 ./physics run lennard-jones
-./physics check lennard-jones validation
-./physics run lennard-jones investigation --study equation-of-state
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/10-lennard-jones/campaigns/demonstration/campaign.json) | [`liquid`](../../cases/10-lennard-jones/campaigns/demonstration/studies/liquid/wf_configs/parameters.json) |
-| [validation](../../cases/10-lennard-jones/campaigns/validation/campaign.json) | [`conservation`](../../cases/10-lennard-jones/campaigns/validation/studies/conservation/wf_configs/parameters.json) |
-| [investigation](../../cases/10-lennard-jones/campaigns/investigation/campaign.json) | [`equation-of-state`](../../cases/10-lennard-jones/campaigns/investigation/studies/equation-of-state/wf_configs/parameters.json), [`transport`](../../cases/10-lennard-jones/campaigns/investigation/studies/transport/wf_configs/parameters.json) |
+343 particles per state with three seeds for each pressure estimate, and 216 or 512 particles for transport. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaigns.
+
+**[equation-of-state](../../cases/10-lennard-jones/campaigns/equation-of-state/campaign.json)** · How does the pressure of a Lennard-Jones fluid vary with density and temperature?
+
+Study inputs include [`liquid`](../../cases/10-lennard-jones/campaigns/equation-of-state/studies/liquid/wf_configs/parameters.json), [`equation-of-state`](../../cases/10-lennard-jones/campaigns/equation-of-state/studies/equation-of-state/wf_configs/parameters.json).
+
+**[self-diffusion](../../cases/10-lennard-jones/campaigns/self-diffusion/campaign.json)** · Do displacement and velocity correlations give consistent self-diffusion estimates across box sizes?
+
+Study inputs include [`conservation`](../../cases/10-lennard-jones/campaigns/self-diffusion/studies/conservation/wf_configs/parameters.json), [`transport`](../../cases/10-lennard-jones/campaigns/self-diffusion/studies/transport/wf_configs/parameters.json).
+
+The model command runs both objectives. Use `./physics run lennard-jones self-diffusion` or `./physics run lennard-jones equation-of-state` for just one.
 
 [Model and analysis](../../cases/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +28,7 @@ Particles start on a simple cubic grid. During warmup the code rescales velociti
 
 ![The first peak of the radial distribution and the short-time crossover in mean squared displacement.](../figures/10-lennard-jones.svg)
 
-*CPU result from the `liquid` study in reduced units.*
+*Compact CPU result from the `liquid` study in reduced units.*
 
 ## Model
 

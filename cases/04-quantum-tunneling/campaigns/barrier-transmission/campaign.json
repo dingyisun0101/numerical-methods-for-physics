@@ -1,0 +1,40 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "scattering",
+      "input": "studies/scattering",
+      "runner": "@runner@"
+    },
+    {
+      "id": "free",
+      "input": "studies/free",
+      "runner": "@runner@"
+    },
+    {
+      "id": "free-spectrum",
+      "input": "studies/free-spectrum",
+      "runner": "@runner@"
+    },
+    {
+      "id": "distance",
+      "input": "studies/distance",
+      "runner": "@runner@"
+    },
+    {
+      "id": "refinement",
+      "input": "studies/refinement",
+      "runner": "@runner@"
+    },
+    {
+      "id": "attenuation",
+      "input": "studies/attenuation",
+      "runner": "@runner@"
+    },
+    {
+      "id": "resonances",
+      "input": "studies/resonances",
+      "runner": "@runner@"
+    }
+  ]
+}

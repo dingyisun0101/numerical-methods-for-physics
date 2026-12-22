@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run capacitor
-./physics check capacitor validation
-./physics run capacitor investigation --study spacing
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/09-capacitor/campaigns/demonstration/campaign.json) | [`fringing`](../../cases/09-capacitor/campaigns/demonstration/studies/fringing/wf_configs/parameters.json) |
-| [validation](../../cases/09-capacitor/campaigns/validation/campaign.json) | [`uniform`](../../cases/09-capacitor/campaigns/validation/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/09-capacitor/campaigns/validation/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/09-capacitor/campaigns/validation/studies/mesh/wf_configs/parameters.json) |
-| [investigation](../../cases/09-capacitor/campaigns/investigation/campaign.json) | [`spacing`](../../cases/09-capacitor/campaigns/investigation/studies/spacing/wf_configs/parameters.json), [`enclosure`](../../cases/09-capacitor/campaigns/investigation/studies/enclosure/wf_configs/parameters.json) |
+Up to 512 intervals on each axis, with nine gaps on the 384-interval plate grid. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[finite-plate-capacitance](../../cases/09-capacitor/campaigns/finite-plate-capacitance/campaign.json)** · How does fringing change the dependence of capacitance on plate spacing?
+
+Study inputs include [`fringing`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/fringing/wf_configs/parameters.json), [`uniform`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/mesh/wf_configs/parameters.json), [`enclosure`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/enclosure/wf_configs/parameters.json), [`spacing`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/spacing/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/09-capacitor/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@ The model uses unit voltage difference and permittivity. It eliminates fixed val
 
 ![Potential measured on the symmetry axis and the convergence history of conjugate gradients.](../figures/09-capacitor.svg)
 
-*CPU result from the `fringing` study in reduced units.*
+*Compact CPU result from the `fringing` study in reduced units.*
 
 ## Model
 

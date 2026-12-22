@@ -1,0 +1,20 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "ellipse",
+      "input": "studies/ellipse",
+      "runner": "@runner@"
+    },
+    {
+      "id": "integrators",
+      "input": "studies/integrators",
+      "runner": "@runner@"
+    },
+    {
+      "id": "periods",
+      "input": "studies/periods",
+      "runner": "@runner@"
+    }
+  ]
+}

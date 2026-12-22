@@ -26,3 +26,16 @@ strip = "symbols"
 
 [profile.dev.package.physics-models]
 opt-level = 2
+
+# The one-command launcher runs numerical kernels at production sizes.
+[profile.dev.package.staged-math]
+opt-level = 2
+
+[profile.dev.package.staged-physics]
+opt-level = 2
+
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.nalgebra]
+opt-level = 2

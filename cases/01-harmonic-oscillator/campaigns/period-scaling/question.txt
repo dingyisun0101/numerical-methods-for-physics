@@ -1,0 +1,1 @@
+How does the period depend on mass and spring stiffness, and how reliably can we measure it?

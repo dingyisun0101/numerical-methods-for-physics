@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run quantum-tunneling
-./physics check quantum-tunneling validation
-./physics run quantum-tunneling investigation --study attenuation
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/04-quantum-tunneling/campaigns/demonstration/campaign.json) | [`scattering`](../../cases/04-quantum-tunneling/campaigns/demonstration/studies/scattering/wf_configs/parameters.json) |
-| [validation](../../cases/04-quantum-tunneling/campaigns/validation/campaign.json) | [`free`](../../cases/04-quantum-tunneling/campaigns/validation/studies/free/wf_configs/parameters.json), [`distance`](../../cases/04-quantum-tunneling/campaigns/validation/studies/distance/wf_configs/parameters.json), [`refinement`](../../cases/04-quantum-tunneling/campaigns/validation/studies/refinement/wf_configs/parameters.json), [`free-spectrum`](../../cases/04-quantum-tunneling/campaigns/validation/studies/free-spectrum/wf_configs/parameters.json) |
-| [investigation](../../cases/04-quantum-tunneling/campaigns/investigation/campaign.json) | [`attenuation`](../../cases/04-quantum-tunneling/campaigns/investigation/studies/attenuation/wf_configs/parameters.json), [`resonances`](../../cases/04-quantum-tunneling/campaigns/investigation/studies/resonances/wf_configs/parameters.json) |
+32,768 sites for the barrier run and 131,072 for the free phase check. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[barrier-transmission](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/campaign.json)** · How do barrier width and incident energy control transmission of a wave packet?
+
+Study inputs include [`scattering`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/scattering/wf_configs/parameters.json), [`free`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/free/wf_configs/parameters.json), [`free-spectrum`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/free-spectrum/wf_configs/parameters.json), [`distance`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/distance/wf_configs/parameters.json), [`refinement`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/refinement/wf_configs/parameters.json), [`attenuation`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/attenuation/wf_configs/parameters.json), [`resonances`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/resonances/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/04-quantum-tunneling/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@ The model retains five tensor operations per step. `free-spectrum` is a large fr
 
 ![The time-dependent scattering fractions and width-dependent transmission compared with the continuum average.](../figures/04-quantum-tunneling.svg)
 
-*CPU result from the `attenuation` study in reduced units.*
+*Compact CPU result from the `attenuation` study in reduced units.*
 
 ## Model
 

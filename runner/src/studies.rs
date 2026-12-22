@@ -109,6 +109,7 @@ bind!(Model10, lennard_jones, "lennard-jones");
 struct Analysis {
     model: String,
     study: String,
+    objective: Value,
 }
 
 pub fn analyze() -> UnitResult {
@@ -170,7 +171,7 @@ pub fn analyze() -> UnitResult {
     fs::write(
         path("summary.json"),
         serde_json::to_vec_pretty(
-            &json!({"study":spec.study,"model":spec.model,"precision":"f64","execution":execution,"fits":fits,"series":series}),
+            &json!({"objective":spec.objective,"study":spec.study,"model":spec.model,"precision":"f64","execution":execution,"fits":fits,"series":series}),
         )?,
     )?;
     let mut traces = BufWriter::new(fs::File::create(path("samples.csv"))?);
@@ -199,7 +200,8 @@ pub fn analyze() -> UnitResult {
             .into_iter()
             .zip(
                 [
-                    "#00776f", "#bd4d23", "#424a82", "#956309", "#ab3879", "#2256ad",
+                    "#00776f", "#bd4d23", "#424a82", "#956309", "#ab3879", "#2256ad", "#39751a",
+                    "#7f433b",
                 ]
                 .into_iter()
                 .cycle(),

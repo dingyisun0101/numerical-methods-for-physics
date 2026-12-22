@@ -1,0 +1,21 @@
+{
+  "ising": {
+    "n": 48,
+    "temperature": {
+      "$sweep": [
+        1.8,
+        2.27,
+        3.2
+      ]
+    },
+    "field": 0,
+    "warmup": 3000,
+    "sweeps": 8000,
+    "replica": 0,
+    "exact": false
+  },
+  "analysis": {
+    "model": "ising",
+    "study": "magnet"
+  }
+}

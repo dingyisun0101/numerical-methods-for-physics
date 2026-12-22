@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 628" width="1240" height="628" role="img">
+<title>quantum-tunneling   /   resonances</title><desc>36 trajectories    /    reduced units    /    full data in the matching CSV tables</desc>
+<rect width="1240" height="628" fill="#f6f8fc"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#152643">
+<text x="42" y="54" font-weight="bold" font-size="30">quantum-tunneling   /   resonances</text>
+<text x="43" y="87" font-size="17" fill="#455775">36 trajectories    /    reduced units    /    full data in the matching CSV tables</text><g transform="translate(24 116)" font-size="14">
+<rect width="586" height="483" rx="16" fill="white" stroke="#dce4f0"/>
+<text x="24" y="38" font-size="20" font-weight="bold">Scattering</text>
+<text x="333" y="465" text-anchor="middle" font-size="16">Time</text>
+<text transform="translate(24 265) rotate(-90)" text-anchor="middle" font-size="16">Probability</text>
+<path d="M130.08256880733944 120V410" stroke="#e2e7f0"/>
+<text x="130.08256880733944" y="433" text-anchor="middle">0</text>
+<path d="M221.40867389491245 120V410" stroke="#e2e7f0"/>
+<text x="221.40867389491245" y="433" text-anchor="middle">10</text>
+<path d="M312.7347789824854 120V410" stroke="#e2e7f0"/>
+<text x="312.7347789824854" y="433" text-anchor="middle">20</text>
+<path d="M404.0608840700584 120V410" stroke="#e2e7f0"/>
+<text x="404.0608840700584" y="433" text-anchor="middle">30</text>
+<path d="M495.3869891576314 120V410" stroke="#e2e7f0"/>
+<text x="495.3869891576314" y="433" text-anchor="middle">40</text>
+<path d="M112 398.0275229357798H550" stroke="#e2e7f0"/>
+<text x="102" y="398.0275229357798" dy="5" text-anchor="end">0</text>
+<path d="M112 331.51376146789084H550" stroke="#e2e7f0"/>
+<text x="102" y="331.51376146789084" dy="5" text-anchor="end">0.25</text>
+<path d="M112 265.0000000000018H550" stroke="#e2e7f0"/>
+<text x="102" y="265.0000000000018" dy="5" text-anchor="end">0.5</text>
+<path d="M112 198.48623853211282H550" stroke="#e2e7f0"/>
+<text x="102" y="198.48623853211282" dy="5" text-anchor="end">0.75</text>
+<path d="M112 131.97247706422382H550" stroke="#e2e7f0"/>
+<text x="102" y="131.97247706422382" dy="5" text-anchor="end">1</text>
+<g transform="translate(25 66)"><path d="M0 0h24" stroke="#00776f" stroke-width="3"/><text x="32" y="5">R</text></g>
+<polyline fill="none" stroke="#00776f" stroke-linejoin="round" stroke-width="2.3" points="130.08,131.97 139.95,131.97 149.81,131.97 159.67,131.97 169.54,131.97 179.40,131.97 189.26,131.97 199.13,131.97 208.99,131.97 218.85,131.97 228.71,131.97 238.58,131.98 248.44,132.05 258.30,132.36 268.17,133.55 278.03,137.10 287.89,145.28 297.76,160.01 307.62,180.75 317.48,203.34 327.35,221.68 337.21,231.33 347.07,232.00 356.94,226.90 366.80,220.13 376.66,214.44 386.53,210.72 396.39,208.70 406.25,207.74 416.12,207.33 425.98,207.16 435.84,207.09 445.71,207.08 455.57,207.10 465.43,207.15 475.30,207.20 485.16,207.25 495.02,207.28 504.88,207.28 514.75,207.25 524.61,207.21 531.92,207.17 "/>
+<g transform="translate(302 66)"><path d="M0 0h24" stroke="#bd4d23" stroke-width="3"/><text x="32" y="5">B</text></g>
+<polyline fill="none" stroke="#bd4d23" stroke-linejoin="round" stroke-width="2.3" points="130.08,398.03 139.95,398.03 149.81,398.03 159.67,398.03 169.54,398.03 179.40,398.03 189.26,398.03 199.13,398.03 208.99,398.03 218.85,398.03 228.71,398.03 238.58,398.02 248.44,397.96 258.30,397.67 268.17,396.58 278.03,393.44 287.89,386.53 297.76,374.88 307.62,360.09 317.48,346.83 327.35,340.46 337.21,343.52 347.07,354.13 356.94,367.68 366.80,379.84 376.66,388.49 386.53,393.60 396.39,396.18 406.25,397.32 416.12,397.77 425.98,397.93 435.84,397.99 445.71,398.01 455.57,398.01 465.43,398.01 475.30,398.01 485.16,398.02 495.02,398.02 504.88,398.02 514.75,398.02 524.61,398.02 531.92,398.02 "/>
+<g transform="translate(25 91)"><path d="M0 0h24" stroke="#424a82" stroke-width="3"/><text x="32" y="5">T</text></g>
+<polyline fill="none" stroke="#424a82" stroke-linejoin="round" stroke-width="2.3" points="130.08,398.03 139.95,398.03 149.81,398.03 159.67,398.03 169.54,398.03 179.40,398.03 189.26,398.03 199.13,398.03 208.99,398.03 218.85,398.03 228.71,398.03 238.58,398.03 248.44,398.02 258.30,398.00 268.17,397.90 278.03,397.49 287.89,396.22 297.76,393.14 307.62,387.18 317.48,377.85 327.35,365.88 337.21,353.18 347.07,341.90 356.94,333.45 366.80,328.05 376.66,325.10 386.53,323.71 396.39,323.15 406.25,322.97 416.12,322.93 425.98,322.94 435.84,322.95 445.71,322.94 455.57,322.91 465.43,322.87 475.30,322.81 485.16,322.76 495.02,322.73 504.88,322.73 514.75,322.76 524.61,322.80 531.92,322.84 "/>
+</g>
+<g transform="translate(630 116)" font-size="14">
+<rect width="586" height="483" rx="16" fill="white" stroke="#dce4f0"/>
+<text x="24" y="38" font-size="20" font-weight="bold">Transmission</text>
+<text x="333" y="465" text-anchor="middle" font-size="16">Incident energy</text>
+<text transform="translate(24 265) rotate(-90)" text-anchor="middle" font-size="16">Probability</text>
+<path d="M210.82136468647863 120V410" stroke="#e2e7f0"/>
+<text x="210.82136468647863" y="433" text-anchor="middle">2</text>
+<path d="M317.05662242218807 120V410" stroke="#e2e7f0"/>
+<text x="317.05662242218807" y="433" text-anchor="middle">2.5</text>
+<path d="M423.29188015789765 120V410" stroke="#e2e7f0"/>
+<text x="423.29188015789765" y="433" text-anchor="middle">3</text>
+<path d="M529.5271378936071 120V410" stroke="#e2e7f0"/>
+<text x="529.5271378936071" y="433" text-anchor="middle">3.5</text>
+<path d="M112 347.6425018465743H550" stroke="#e2e7f0"/>
+<text x="102" y="347.6425018465743" dy="5" text-anchor="end">0.4</text>
+<path d="M112 274.7869705101449H550" stroke="#e2e7f0"/>
+<text x="102" y="274.7869705101449" dy="5" text-anchor="end">0.6</text>
+<path d="M112 201.9314391737156H550" stroke="#e2e7f0"/>
+<text x="102" y="201.9314391737156" dy="5" text-anchor="end">0.8</text>
+<path d="M112 129.0759078372863H550" stroke="#e2e7f0"/>
+<text x="102" y="129.0759078372863" dy="5" text-anchor="end">1</text>
+<g transform="translate(25 66)"><path d="M0 0h24" stroke="#00776f" stroke-width="3"/><text x="32" y="5">Packet sigma = 4</text></g>
+<polyline fill="none" stroke="#00776f" stroke-linejoin="round" stroke-width="2.3" points="130.08,390.41 149.47,367.99 169.39,342.54 189.84,314.65 210.82,285.27 232.33,255.69 254.38,227.39 276.95,201.81 300.06,180.11 323.70,162.99 347.86,150.63 372.56,142.69 397.80,138.50 423.56,137.16 449.85,137.77 476.68,139.51 504.03,141.72 531.92,143.92 "/>
+<circle cx="130.08" cy="390.41" r="4" fill="#00776f" stroke="white"/>
+<circle cx="149.47" cy="367.99" r="4" fill="#00776f" stroke="white"/>
+<circle cx="169.39" cy="342.54" r="4" fill="#00776f" stroke="white"/>
+<circle cx="189.84" cy="314.65" r="4" fill="#00776f" stroke="white"/>
+<circle cx="210.82" cy="285.27" r="4" fill="#00776f" stroke="white"/>
+<circle cx="232.33" cy="255.69" r="4" fill="#00776f" stroke="white"/>
+<circle cx="254.38" cy="227.39" r="4" fill="#00776f" stroke="white"/>
+<circle cx="276.95" cy="201.81" r="4" fill="#00776f" stroke="white"/>
+<circle cx="300.06" cy="180.11" r="4" fill="#00776f" stroke="white"/>
+<circle cx="323.70" cy="162.99" r="4" fill="#00776f" stroke="white"/>
+<circle cx="347.86" cy="150.63" r="4" fill="#00776f" stroke="white"/>
+<circle cx="372.56" cy="142.69" r="4" fill="#00776f" stroke="white"/>
+<circle cx="397.80" cy="138.50" r="4" fill="#00776f" stroke="white"/>
+<circle cx="423.56" cy="137.16" r="4" fill="#00776f" stroke="white"/>
+<circle cx="449.85" cy="137.77" r="4" fill="#00776f" stroke="white"/>
+<circle cx="476.68" cy="139.51" r="4" fill="#00776f" stroke="white"/>
+<circle cx="504.03" cy="141.72" r="4" fill="#00776f" stroke="white"/>
+<circle cx="531.92" cy="143.92" r="4" fill="#00776f" stroke="white"/>
+<g transform="translate(302 66)"><path d="M0 0h24" stroke="#bd4d23" stroke-width="3"/><text x="32" y="5">Continuum sigma = 4</text></g>
+<polyline fill="none" stroke="#bd4d23" stroke-linejoin="round" stroke-width="2.3" points="130.08,390.44 149.47,367.87 169.39,342.26 189.84,314.19 210.82,284.66 232.33,254.98 254.38,226.63 276.95,201.05 300.06,179.38 323.70,162.31 347.86,149.99 372.56,142.09 397.80,137.91 423.56,136.59 449.85,137.21 476.68,138.96 504.03,141.19 531.92,143.40 "/>
+<circle cx="130.08" cy="390.44" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="149.47" cy="367.87" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="169.39" cy="342.26" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="189.84" cy="314.19" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="210.82" cy="284.66" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="232.33" cy="254.98" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="254.38" cy="226.63" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="276.95" cy="201.05" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="300.06" cy="179.38" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="323.70" cy="162.31" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="347.86" cy="149.99" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="372.56" cy="142.09" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="397.80" cy="137.91" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="423.56" cy="136.59" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="449.85" cy="137.21" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="476.68" cy="138.96" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="504.03" cy="141.19" r="4" fill="#bd4d23" stroke="white"/>
+<circle cx="531.92" cy="143.40" r="4" fill="#bd4d23" stroke="white"/>
+<g transform="translate(25 91)"><path d="M0 0h24" stroke="#424a82" stroke-width="3"/><text x="32" y="5">Packet sigma = 7</text></g>
+<polyline fill="none" stroke="#424a82" stroke-linejoin="round" stroke-width="2.3" points="130.08,397.93 149.47,375.30 169.39,348.78 189.84,318.76 210.82,286.25 232.33,252.88 254.38,220.81 276.95,192.20 300.06,168.81 323.70,151.54 347.86,140.33 372.56,134.38 397.80,132.52 423.56,133.44 449.85,135.90 476.68,138.98 504.03,142.10 531.92,144.91 "/>
+<circle cx="130.08" cy="397.93" r="4" fill="#424a82" stroke="white"/>
+<circle cx="149.47" cy="375.30" r="4" fill="#424a82" stroke="white"/>
+<circle cx="169.39" cy="348.78" r="4" fill="#424a82" stroke="white"/>
+<circle cx="189.84" cy="318.76" r="4" fill="#424a82" stroke="white"/>
+<circle cx="210.82" cy="286.25" r="4" fill="#424a82" stroke="white"/>
+<circle cx="232.33" cy="252.88" r="4" fill="#424a82" stroke="white"/>
+<circle cx="254.38" cy="220.81" r="4" fill="#424a82" stroke="white"/>
+<circle cx="276.95" cy="192.20" r="4" fill="#424a82" stroke="white"/>
+<circle cx="300.06" cy="168.81" r="4" fill="#424a82" stroke="white"/>
+<circle cx="323.70" cy="151.54" r="4" fill="#424a82" stroke="white"/>
+<circle cx="347.86" cy="140.33" r="4" fill="#424a82" stroke="white"/>
+<circle cx="372.56" cy="134.38" r="4" fill="#424a82" stroke="white"/>
+<circle cx="397.80" cy="132.52" r="4" fill="#424a82" stroke="white"/>
+<circle cx="423.56" cy="133.44" r="4" fill="#424a82" stroke="white"/>
+<circle cx="449.85" cy="135.90" r="4" fill="#424a82" stroke="white"/>
+<circle cx="476.68" cy="138.98" r="4" fill="#424a82" stroke="white"/>
+<circle cx="504.03" cy="142.10" r="4" fill="#424a82" stroke="white"/>
+<circle cx="531.92" cy="144.91" r="4" fill="#424a82" stroke="white"/>
+<g transform="translate(302 91)"><path d="M0 0h24" stroke="#956309" stroke-width="3"/><text x="32" y="5">Continuum sigma = 7</text></g>
+<polyline fill="none" stroke="#956309" stroke-linejoin="round" stroke-width="2.3" points="130.08,398.03 149.47,375.28 169.39,348.56 189.84,318.30 210.82,285.57 232.33,252.09 254.38,219.99 276.95,191.45 300.06,168.14 323.70,150.94 347.86,139.77 372.56,133.85 397.80,131.97 423.56,132.84 449.85,135.30 476.68,138.44 504.03,141.62 531.92,144.42 "/>
+<circle cx="130.08" cy="398.03" r="4" fill="#956309" stroke="white"/>
+<circle cx="149.47" cy="375.28" r="4" fill="#956309" stroke="white"/>
+<circle cx="169.39" cy="348.56" r="4" fill="#956309" stroke="white"/>
+<circle cx="189.84" cy="318.30" r="4" fill="#956309" stroke="white"/>
+<circle cx="210.82" cy="285.57" r="4" fill="#956309" stroke="white"/>
+<circle cx="232.33" cy="252.09" r="4" fill="#956309" stroke="white"/>
+<circle cx="254.38" cy="219.99" r="4" fill="#956309" stroke="white"/>
+<circle cx="276.95" cy="191.45" r="4" fill="#956309" stroke="white"/>
+<circle cx="300.06" cy="168.14" r="4" fill="#956309" stroke="white"/>
+<circle cx="323.70" cy="150.94" r="4" fill="#956309" stroke="white"/>
+<circle cx="347.86" cy="139.77" r="4" fill="#956309" stroke="white"/>
+<circle cx="372.56" cy="133.85" r="4" fill="#956309" stroke="white"/>
+<circle cx="397.80" cy="131.97" r="4" fill="#956309" stroke="white"/>
+<circle cx="423.56" cy="132.84" r="4" fill="#956309" stroke="white"/>
+<circle cx="449.85" cy="135.30" r="4" fill="#956309" stroke="white"/>
+<circle cx="476.68" cy="138.44" r="4" fill="#956309" stroke="white"/>
+<circle cx="504.03" cy="141.62" r="4" fill="#956309" stroke="white"/>
+<circle cx="531.92" cy="144.42" r="4" fill="#956309" stroke="white"/>
+</g>
+</g></svg>

@@ -1,0 +1,1 @@
+Can mode decay and pulse spreading recover the same diffusion law?

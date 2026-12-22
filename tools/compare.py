@@ -6,6 +6,7 @@ import csv
 import json
 import math
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 
 
@@ -66,12 +67,42 @@ def tables(cpu, gpu):
     return worst
 
 
+class ReportLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.files = set()
+
+    def handle_starttag(self, tag, attrs):
+        for k, path in attrs:
+            if k in ("href", "src") and path and not path.startswith("#"):
+                self.files.add(path)
+
+
+def report(folder, names):
+    """Check that the portable report still works without the Workflow store."""
+    links = ReportLinks()
+    links.feed((folder / "index.html").read_text())
+    expected = {"answers.json"} | {f"{name}-{suffix}" for name in names
+                                  for suffix in ("figure.svg", "samples.csv", "metrics.csv", "summary.json")}
+    require(links.files == expected, f"Missing or unexpected report links in {folder}")
+    answers = json.loads((folder / "answers.json").read_text())
+    require(names == set(answers["studies"]), f"Wrong studies in {folder}")
+    for name in names:
+        summary = json.loads((folder / f"{name}-summary.json").read_text())
+        facts = answers["studies"][name].pop("execution")
+        require(facts == summary["execution"], f"Incorrect execution details in {name}")
+        require(answers["objective"] == summary["objective"], f"Objective mismatch in {name}")
+    return answers
+
+
 def compare(cpu, gpu):
     def studies(folder):
         return {p.name.removesuffix("-summary.json") for p in folder.glob("*-summary.json")}
 
     names = studies(cpu)
     require(names and names == studies(gpu), "Select two exports with the same studies")
+    if any((folder / "answers.json").exists() for folder in (cpu, gpu)):
+        difference(report(cpu, names), report(gpu, names), "answers")
     for name in sorted(names):
         left, _ = check_summary(cpu / f"{name}-summary.json", False)
         right, launches = check_summary(gpu / f"{name}-summary.json", True)

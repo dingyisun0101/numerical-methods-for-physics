@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run heat-equation
-./physics check heat-equation validation
-./physics run heat-equation investigation --study relaxation
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/03-heat-equation/campaigns/demonstration/campaign.json) | [`cooling`](../../cases/03-heat-equation/campaigns/demonstration/studies/cooling/wf_configs/parameters.json) |
-| [validation](../../cases/03-heat-equation/campaigns/validation/campaign.json) | [`alternating`](../../cases/03-heat-equation/campaigns/validation/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/03-heat-equation/campaigns/validation/studies/grid/wf_configs/parameters.json) |
-| [investigation](../../cases/03-heat-equation/campaigns/investigation/campaign.json) | [`relaxation`](../../cases/03-heat-equation/campaigns/investigation/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/03-heat-equation/campaigns/investigation/studies/spreading/wf_configs/parameters.json) |
+1,024 sites, twelve relaxation modes and three pulse domains. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[thermal-diffusion](../../cases/03-heat-equation/campaigns/thermal-diffusion/campaign.json)** · Can mode decay and pulse spreading recover the same diffusion law?
+
+Study inputs include [`cooling`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/cooling/wf_configs/parameters.json), [`alternating`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/grid/wf_configs/parameters.json), [`relaxation`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/spreading/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@ The supplied runs set the diffusivity to one. `forward` applies the periodic ste
 
 ![Three methods give slightly different diffusivities as a sinusoidal temperature profile relaxes.](../figures/03-heat-equation.svg)
 
-*CPU result from the `cooling` study in reduced units.*
+*Compact CPU result from the `cooling` study in reduced units.*
 
 ## Model
 

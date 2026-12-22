@@ -6,4 +6,4 @@ When a project needs a new upstream change, test and publish the upstream crates
 
 Run `python3 tools/check_releases.py` after updating the lockfile to verify the active versions and checksums. The offline option checks local sources and pins only.
 
-Keep the numerical models independent of Workflow. Each study owns its inputs, sweep, analysis and compute settings. Each campaign orders complete studies. Report GPU initialization separately from numerical dispatch counts.
+Keep the numerical models independent of Workflow. Each study owns its inputs, sweep, analysis and compute settings. Each campaign investigates one scientific question through self-contained studies. Keep data dependencies inside the Workflow study. Use the same objectives for full and quick runs. Report GPU initialization separately from numerical dispatch counts.

@@ -6,10 +6,10 @@ The [launcher](../physics) supports all ten models. The same study inputs, preci
 
 ```sh
 ./physics devices
-./physics check harmonic-oscillator validation --study stability --gpu
+./physics check harmonic-oscillator --study stability --gpu
 ./physics run harmonic-oscillator
 ./physics run harmonic-oscillator --gpu
-./physics run quantum-tunneling validation --study free-spectrum --require-gpu
+./physics run quantum-tunneling --study free-spectrum --require-gpu
 ```
 
 | Choice | Behavior |
@@ -19,25 +19,25 @@ The [launcher](../physics) supports all ten models. The same study inputs, preci
 | `--require-gpu` | Require successful initialization of an eligible GPU. Individual operations may still run on the CPU. |
 | `devices` | Show build support and detected device identities and capabilities. Detection alone gives no evidence of numerical work. |
 
-The launcher selects the Cargo `cuda` feature for `devices` and either GPU flag. Cargo builds the selected variant as needed. A CUDA build error stops the command. With `--gpu`, a successful build can still fall back to CPU during device initialization. The default CPU build uses a bounded one-thread grant. A CUDA-enabled study asks Workflow for the full process-visible CPU capacity. The current accelerator backend is NVIDIA CUDA.
+The launcher selects the Cargo `cuda` feature for `devices` and either GPU flag. Cargo builds the selected variant as needed. A CUDA build error stops the command. With `--gpu`, a successful build can still fall back to CPU during device initialization. The CPU build sets both the study thread budget and the simulation phase concurrency limit to the process-visible CPU capacity. Workflow can therefore schedule several independent trajectories together. Each native simulation has a bounded grant. For example, `taskset -c 0-8 ./physics run ising` exposes logical CPUs 0 through 8 on Linux systems where those CPU IDs are available. CUDA-enabled studies request exclusive access to that CPU budget during backend admission. Use process affinity or a systemd scope to constrain the entire command, including compilation. The launcher does not reserve RAM or set a GPU utilization target. The current accelerator backend is NVIDIA CUDA.
 
 `check` validates the plan without launching simulations or initializing the requested device. This includes `check ... --require-gpu`. Strict device admission happens at execution. For example, the particle Euler update is a CPU callback even with an admitted GPU.
 
 ## Check for numerical GPU work
 
-Start with `./physics devices`. A CUDA build needs a compatible NVIDIA driver and runtime. The `free-spectrum` study retains forward and inverse transforms over 32,768 complex values for 128 steps. It also needs a loadable double-precision cuFFT provider for the measured GPU path. System installations on the default loader path need no extra setting.
+Start with `./physics devices`. A CUDA build needs a compatible NVIDIA driver and runtime. The `free-spectrum` study retains forward and inverse transforms over 131,072 complex values for 256 steps in the full profile. It also needs a loadable double-precision cuFFT provider for the measured GPU path. System installations on the default loader path need no extra setting.
 
 Workflow sets each worker's library search path to its captured linked libraries. A library available only through the parent shell's `LD_LIBRARY_PATH` can be missed by dynamic loading. If needed, point `PHYSICS_CUFFT` at a trusted local cuFFT shared object using its absolute path. The launcher preloads that library for the GPU invocation. Replace the sample path with your own.
 
 ```sh
-PHYSICS_CUFFT=/opt/cuda/lib64/libcufft.so.11 ./physics run quantum-tunneling validation --study free-spectrum --require-gpu
+PHYSICS_CUFFT=/opt/cuda/lib64/libcufft.so.11 ./physics run quantum-tunneling --study free-spectrum --require-gpu
 ```
 
 Check the exported `execution.gpu_launches` and the per-series upload and download counts. For a repeatable comparison see the [verification procedure](verification.md). This option only selects a library for the process. It does not impose a GPU utilization limit.
 
 ## Local files and checks
 
-The default output root is `runs/`. Set `PHYSICS_OUTPUT` to choose another directory. Relative paths are resolved from the repository root. Workflow owns `store/` and `workspace/` and allows 2 GiB of disk workspace per study and 4 GiB at the campaign root. Campaigns capture all member executables before starting the first study. Leave room for captured software and the authoritative archive. The launcher waits for a completed outcome before copying verified processed products to `results/<run-id>/`. Keep the archive for exact inputs, executable captures, raw observations and provenance.
+The default output root is `runs/`. Set `PHYSICS_OUTPUT` to choose another directory. Relative paths are resolved from the repository root. Workflow owns `store/` and `workspace/` and allows 2 GiB of disk workspace per study and 12 GiB at the campaign root. Campaigns capture all member executables before starting the first study. Leave room for captured software and the authoritative archive. The launcher waits for a completed outcome before copying verified processed products to `results/<run-id>/`. Open `index.html` there for linked numerical estimates, figures and tables. Keep `answers.json` for machine-readable results. Keep the archive for exact inputs, executable captures, raw observations and provenance. When comparing the two builds from a shared Cargo target directory, let the first command finish capturing its runner before building the other variant. Workflow rejects a binary that changes while it is being captured.
 
 If you close a launcher after it prints a run ID, the independent Workflow engine can still finish. Use `./physics export RUN_ID` with that ID and the original `PHYSICS_OUTPUT` to recover the verified products after completion. The command refuses incomplete runs and existing result directories. It does not start another simulation.
 

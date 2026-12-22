@@ -9,10 +9,10 @@ use std::{
 pub const HELP: &str = "Usage
   ./physics devices
   ./physics export RUN_ID
-  ./physics check|run MODEL [demonstration|validation|investigation]
-      [--study NAME] [--gpu|--require-gpu]
+  ./physics check|run MODEL [OBJECTIVE]
+      [--quick] [--study NAME] [--gpu|--require-gpu]
 
-The default is the demonstration campaign on CPU.
+Run all objectives for one model on CPU. Use --quick for smaller inputs.
 Models include harmonic-oscillator, coupled-chain, heat-equation, quantum-tunneling, quantum-wells,
 brownian-motion, kepler, ising, capacitor, lennard-jones.";
 
@@ -25,7 +25,8 @@ enum Policy {
 struct Options<'a> {
     check: bool,
     folder: &'static str,
-    campaign: &'a str,
+    campaign: Option<&'a str>,
+    quick: bool,
     study: Option<&'a str>,
     policy: Policy,
 }
@@ -50,18 +51,17 @@ impl<'a> Options<'a> {
             "lennard-jones" => "cases/10-lennard-jones/campaigns",
             _ => return Err(HELP.into()),
         };
+        let mut quick = false;
         let (mut campaign, mut study, mut policy) = (None, None, Policy::Cpu);
         while let Some(arg) = args.next() {
             match arg {
-                "demonstration" | "validation" | "investigation" if campaign.is_none() => {
-                    campaign = Some(arg)
-                }
+                "--quick" if !quick => quick = true,
+                id if campaign.is_none() && slug(id) => campaign = Some(id),
                 "--gpu" if policy == Policy::Cpu => policy = Policy::Mixed,
                 "--require-gpu" if policy == Policy::Cpu => policy = Policy::Require,
                 "--study" if study.is_none() => {
                     let id = args.next().ok_or(HELP)?;
-                    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-                    {
+                    if !slug(id) {
                         return Err(HELP.into());
                     }
                     study = Some(id)
@@ -72,7 +72,8 @@ impl<'a> Options<'a> {
         Ok(Self {
             check,
             folder,
-            campaign: campaign.unwrap_or("demonstration"),
+            campaign,
+            quick,
             study,
             policy,
         })
@@ -82,33 +83,42 @@ impl<'a> Options<'a> {
 fn runtime(root: &Path, study: Option<Policy>) -> UnitResult<Value> {
     // A campaign captures the parent and all linked study executables before
     // starting any member. A study workspace holds just its own capture.
-    let disk_limit = if study.is_some() { 2_u64 } else { 4_u64 } << 30;
+    let disk_limit = if study.is_some() { 2_u64 } else { 12_u64 } << 30;
     let mut data = json!({"interface":"headless","storage":{"backend":"filesystem","root":root.join("store")},
         "workspace":{"root":root.join("workspace"),"max_bytes":disk_limit}});
     if let Some(policy) = study {
         if policy != Policy::Cpu && !cfg!(feature = "cuda") {
             return Err("Use ./physics with --gpu or --require-gpu to build CUDA support".into());
         }
-        data["threads"] = json!(if cfg!(feature = "cuda") {
-            std::thread::available_parallelism()?.get()
-        } else {
-            1
-        });
+        data["threads"] = json!(std::thread::available_parallelism()?.get());
         data["compute"] = json!({"mode":"auto"});
         if policy != Policy::Cpu {
             data["compute"]["execution"] =
                 json!({"mode":"mixed","require_gpu":policy==Policy::Require});
         }
-        data["persistence"] = json!({"chunk_target_mb":1,"queue_capacity_mb":4});
+        data["persistence"] = json!({"chunk_target_mb":1,"queue_capacity_mb":64});
     }
     Ok(data)
 }
 
 fn render(source: &Path, target: &Path, root: &Path, settings: &Options) -> UnitResult {
     let runner = serde_json::to_string(&env::current_exe()?)?;
+    let objective = json!({
+        "name":source.file_name().and_then(|s|s.to_str()).ok_or("invalid objective")?,
+        "question":fs::read_to_string(source.join("question.txt"))?.trim(),
+        "profile":if settings.quick {"quick"} else {"full"},
+        "study_only":settings.study,
+    });
     let copy = |name: &Path| -> UnitResult {
         let body = fs::read_to_string(source.join(name))?;
-        fs::write(target.join(name), body.replace(r#""@runner@""#, &runner))?;
+        let mut document: Value = serde_json::from_str(&body.replace(r#""@runner@""#, &runner))?;
+        // The engine's default phase concurrency is one, independent of the
+        // thread budget. A mixed backend owns an exclusive grant per trajectory.
+        if name.ends_with("study.json") && settings.policy == Policy::Cpu {
+            document["phases"]["simulate"]["max_concurrency"] =
+                json!(std::thread::available_parallelism()?.get());
+        }
+        fs::write(target.join(name), serde_json::to_vec_pretty(&document)?)?;
         Ok(())
     };
     copy(Path::new("campaign.json"))?;
@@ -127,9 +137,17 @@ fn render(source: &Path, target: &Path, root: &Path, settings: &Options) -> Unit
             .join("wf_configs");
         fs::create_dir_all(target.join(&folder))?;
         copy(&folder.join("study.json"))?;
-        fs::copy(
-            source.join(&folder).join("parameters.json"),
+        let quick = source.join(&folder).join("quick.json");
+        let input = if settings.quick && quick.is_file() {
+            quick
+        } else {
+            source.join(&folder).join("parameters.json")
+        };
+        let mut parameters: Value = serde_json::from_slice(&fs::read(input)?)?;
+        parameters["analysis"]["objective"] = objective.clone();
+        fs::write(
             target.join(&folder).join("parameters.json"),
+            serde_json::to_vec_pretty(&parameters)?,
         )?;
         fs::write(target.join(folder).join("runtime.json"), &config)?;
     }
@@ -154,16 +172,53 @@ pub fn execute(args: &[String]) -> UnitResult {
         return export(&storage, id, &root.join("results"));
     }
     let settings = Options::parse(args)?;
-    let source = Path::new(settings.folder).join(settings.campaign);
+    let mut objectives = Vec::new();
+    for entry in fs::read_dir(settings.folder)? {
+        let path = entry?.path();
+        if path.join("campaign.json").is_file()
+            && settings.campaign.is_none_or(|name| path.ends_with(name))
+            && settings
+                .study
+                .is_none_or(|id| path.join("studies").join(id).is_dir())
+        {
+            objectives.push(path);
+        }
+    }
+    if objectives.is_empty() || (settings.study.is_some() && objectives.len() != 1) {
+        return Err(format!(
+            "Unknown or ambiguous objective/study in {}",
+            settings.folder
+        )
+        .into());
+    }
+    objectives.sort();
+    for source in objectives {
+        run(&settings, &source, &root)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn slug(id: &str) -> bool {
+    id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
+fn run(settings: &Options, source: &Path, root: &Path) -> UnitResult {
+    let objective = source
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("invalid objective")?;
+    let question = fs::read_to_string(source.join("question.txt"))?;
+    eprintln!("{objective}  {}", question.trim());
     let temp = tempfile::Builder::new()
         .prefix("physics-input-")
         .tempdir()?;
-    render(&source, temp.path(), &root, &settings)?;
+    render(source, temp.path(), root, settings)?;
     let input = match settings.study {
         Some(id) => {
             let path = temp.path().join("studies").join(id);
             if !path.is_dir() {
-                return Err(format!("Study {id} is absent from {}", settings.campaign).into());
+                return Err(format!("Study {id} is absent from {objective}").into());
             }
             path
         }
@@ -208,7 +263,7 @@ fn export(
     let folder = results.join(id);
     fs::create_dir_all(results)?;
     fs::create_dir(&folder)?;
-    let mut count = 0;
+    let mut summaries = Vec::new();
     for (key, artifact) in &archive.manifest().artifacts {
         if artifact.role != ArtifactRole::Processed {
             continue;
@@ -232,29 +287,10 @@ fn export(
                     "GPU initialized, zero numerical dispatches. This calculation ran on CPU."
                 );
             }
-            if let Some(fits) = summary["fits"].as_array() {
-                for fit in fits {
-                    let method = fit["method"].as_str().unwrap_or("unknown");
-                    if let Some(order) = fit["order"].as_f64() {
-                        println!("{method}  convergence order {order:.6}");
-                    }
-                    if let (Some(p), Some(s)) = (
-                        fit["mass_exponent"].as_f64(),
-                        fit["stiffness_exponent"].as_f64(),
-                    ) {
-                        println!(
-                            "{method}  h = {}  mass exponent {p:.6}  stiffness exponent {s:.6}",
-                            fit["step"]
-                        );
-                    }
-                }
-            }
-            count += 1;
+            summaries.push(summary);
         }
     }
-    if count == 0 {
-        return Err("no processed study summaries in the Workflow archive".into());
-    }
+    crate::results::write(&folder, &summaries)?;
     println!("Results in {}", folder.display());
     Ok(())
 }
@@ -286,12 +322,56 @@ mod tests {
         }
     }
     #[test]
+    fn profile_and_parallelism_reach_the_effective_inputs() -> UnitResult {
+        let tmp = tempfile::tempdir()?;
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../cases/08-ising/campaigns/critical-behavior");
+        for (quick, largest) in [(false, 64), (true, 24)] {
+            let options = Options {
+                check: true,
+                folder: "",
+                campaign: None,
+                quick,
+                study: None,
+                policy: Policy::Cpu,
+            };
+            render(&source, tmp.path(), tmp.path(), &options)?;
+            let read = |name: &str| -> UnitResult<Value> {
+                Ok(serde_json::from_slice(&fs::read(
+                    tmp.path().join("studies/scaling/wf_configs").join(name),
+                )?)?)
+            };
+            let graph = read("study.json")?;
+            let runtime = read("runtime.json")?;
+            assert_eq!(
+                graph["phases"]["simulate"]["max_concurrency"],
+                runtime["threads"]
+            );
+            assert_eq!(
+                runtime["threads"],
+                std::thread::available_parallelism()?.get()
+            );
+            let params = read("parameters.json")?;
+            assert_eq!(
+                params["ising"]["n"]["$sweep"]
+                    .as_array()
+                    .unwrap()
+                    .last()
+                    .unwrap(),
+                largest
+            );
+            assert_eq!(params["analysis"]["objective"]["name"], "critical-behavior");
+        }
+        Ok(())
+    }
+
+    #[test]
     fn compute_belongs_only_to_members() -> UnitResult {
         let root = Path::new("/tmp");
         let campaign = runtime(root, None)?;
         assert!(campaign.get("compute").is_none() && campaign.get("threads").is_none());
         let cpu = runtime(root, Some(Policy::Cpu))?;
-        assert_eq!(campaign["workspace"]["max_bytes"], 4_u64 << 30);
+        assert_eq!(campaign["workspace"]["max_bytes"], 12_u64 << 30);
         assert_eq!(cpu["workspace"]["max_bytes"], 2_u64 << 30);
         assert!(cpu["compute"].get("execution").is_none());
         if cfg!(feature = "cuda") {

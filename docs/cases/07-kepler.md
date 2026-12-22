@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run kepler
-./physics check kepler validation
-./physics run kepler investigation --study periods
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/07-kepler/campaigns/demonstration/campaign.json) | [`ellipse`](../../cases/07-kepler/campaigns/demonstration/studies/ellipse/wf_configs/parameters.json) |
-| [validation](../../cases/07-kepler/campaigns/validation/campaign.json) | [`integrators`](../../cases/07-kepler/campaigns/validation/studies/integrators/wf_configs/parameters.json) |
-| [investigation](../../cases/07-kepler/campaigns/investigation/campaign.json) | [`periods`](../../cases/07-kepler/campaigns/investigation/studies/periods/wf_configs/parameters.json) |
+45 orbits for the period fit and 48,000 integration steps for the ellipse. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[orbital-laws](../../cases/07-kepler/campaigns/orbital-laws/campaign.json)** · How accurately does a numerical orbit recover Kepler’s laws?
+
+Study inputs include [`ellipse`](../../cases/07-kepler/campaigns/orbital-laws/studies/ellipse/wf_configs/parameters.json), [`integrators`](../../cases/07-kepler/campaigns/orbital-laws/studies/integrators/wf_configs/parameters.json), [`periods`](../../cases/07-kepler/campaigns/orbital-laws/studies/periods/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@ The reduced gravitational parameter is one. The ellipse fit has a free center an
 
 ![The trajectory follows an ellipse. The numerical energy changes most near periapsis.](../figures/07-kepler.svg)
 
-*CPU result from the `ellipse` study in reduced units.*
+*Compact CPU result from the `ellipse` study in reduced units.*
 
 ## Model
 

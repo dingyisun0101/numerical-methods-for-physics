@@ -1,0 +1,494 @@
+[
+  {
+    "model": "harmonic-oscillator",
+    "objective": "period-scaling",
+    "cpu_run": "20261222T231848.633521174Z",
+    "mixed_run": "20261222T233554.768716358Z",
+    "studies": [
+      {
+        "study": "convergence",
+        "trajectories": 6,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "forward order": 1.141564120218393,
+          "symplectic order": 1.0443800892832489
+        }
+      },
+      {
+        "study": "period-law",
+        "trajectories": 144,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "forward h=0.0125 mass_exponent": 0.499946731112815,
+          "forward h=0.0125 stiffness_exponent": -0.4999444543477761,
+          "forward h=0.025 mass_exponent": 0.49978701549167454,
+          "forward h=0.025 stiffness_exponent": -0.49977791845989344,
+          "symplectic h=0.0125 mass_exponent": 0.5000066597065775,
+          "symplectic h=0.0125 stiffness_exponent": -0.5000069455192161,
+          "symplectic h=0.025 mass_exponent": 0.5000266413778374,
+          "symplectic h=0.025 stiffness_exponent": -0.5000277813049737
+        }
+      },
+      {
+        "study": "phase",
+        "trajectories": 2,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "stability",
+        "trajectories": 20,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "coupled-chain",
+    "objective": "wave-transport",
+    "cpu_run": "20261222T231609.013567480Z",
+    "mixed_run": "20261222T232111.691980788Z",
+    "studies": [
+      {
+        "study": "dispersion",
+        "trajectories": 5,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "sound_speed": 0.9996769838670869,
+          "group_velocity": 0.7089713297370503
+        }
+      },
+      {
+        "study": "pulse",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "resolution",
+        "trajectories": 4,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "heat-equation",
+    "objective": "thermal-diffusion",
+    "cpu_run": "20261222T231729.045213934Z",
+    "mixed_run": "20261222T231953.091419306Z",
+    "studies": [
+      {
+        "study": "alternating",
+        "trajectories": 2,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "cooling",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "grid",
+        "trajectories": 24,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "relaxation",
+        "trajectories": 12,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "dynamic_exponent": 1.9998294558295573,
+          "low_q_exponent": 1.9999781511462449
+        }
+      },
+      {
+        "study": "spreading",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Diffusivity L=32.0": 1.0000000000015066,
+          "Diffusivity L=48.0": 1.0000000000014972,
+          "Diffusivity L=64.0": 1.0000000000015032
+        }
+      }
+    ]
+  },
+  {
+    "model": "quantum-tunneling",
+    "objective": "barrier-transmission",
+    "cpu_run": "20261222T231958.712643135Z",
+    "mixed_run": "20261222T231600.824900390Z",
+    "studies": [
+      {
+        "study": "attenuation",
+        "trajectories": 9,
+        "mixed_gpu_launches": 85320,
+        "max_absolute_difference": 2.1671553440683056e-13,
+        "cpu_estimates": {
+          "Slope of log transmission": -1.8192227609080212
+        }
+      },
+      {
+        "study": "distance",
+        "trajectories": 3,
+        "mixed_gpu_launches": 33448,
+        "max_absolute_difference": 2.1671553440683056e-13,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "free",
+        "trajectories": 1,
+        "mixed_gpu_launches": 9480,
+        "max_absolute_difference": 1.511013536514838e-13,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "free-spectrum",
+        "trajectories": 1,
+        "mixed_gpu_launches": 2088,
+        "max_absolute_difference": 7.930032473200793e-15,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "refinement",
+        "trajectories": 3,
+        "mixed_gpu_launches": 34944,
+        "max_absolute_difference": 8.193445921733655e-14,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "resonances",
+        "trajectories": 36,
+        "mixed_gpu_launches": 197280,
+        "max_absolute_difference": 1.176836406102666e-13,
+        "cpu_estimates": {
+          "Sampled peak energy σ=4.0": 3.0012500000000006,
+          "Sampled peak energy σ=7.0": 2.88
+        }
+      },
+      {
+        "study": "scattering",
+        "trajectories": 1,
+        "mixed_gpu_launches": 12320,
+        "max_absolute_difference": 1.3100631690576847e-14,
+        "cpu_estimates": {
+          "T": 0.047784307717450424,
+          "R": 0.9522014985155607,
+          "B": 1.4193767582268677e-05,
+          "norm_error": 5.933031843596837e-13
+        }
+      }
+    ]
+  },
+  {
+    "model": "quantum-wells",
+    "objective": "tunnel-splitting",
+    "cpu_run": "20261222T231816.341287666Z",
+    "mixed_run": "20261222T232141.286309357Z",
+    "studies": [
+      {
+        "study": "box",
+        "trajectories": 12,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "mode_exponent": 1.997961128310275,
+          "length_exponent": -1.9999999999999982
+        }
+      },
+      {
+        "study": "refine",
+        "trajectories": 8,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "splitting",
+        "trajectories": 14,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "transfer",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "gap": 0.09355081324505879,
+          "measured_period": 67.16534217811137,
+          "predicted_period": 67.16334245775735
+        }
+      }
+    ]
+  },
+  {
+    "model": "brownian-motion",
+    "objective": "particle-diffusion",
+    "cpu_run": "20261222T232141.197603137Z",
+    "mixed_run": "20261222T232409.998428383Z",
+    "studies": [
+      {
+        "study": "crossover",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "D_msd": 1.0005953455927998,
+          "D_gk": 1.0087182864535318,
+          "tau": 1.0082853239524765
+        }
+      },
+      {
+        "study": "diffusion",
+        "trajectories": 27,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "mean_D_ratio": 1.00089873690451
+        }
+      },
+      {
+        "study": "step-bias",
+        "trajectories": 9,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "kepler",
+    "objective": "orbital-laws",
+    "cpu_run": "20261222T231908.641818970Z",
+    "mixed_run": "20261222T232242.134372525Z",
+    "studies": [
+      {
+        "study": "ellipse",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "mu": 1.0000010113392543,
+          "measured_e": 0.6000025019353004,
+          "area_rate_error": 9.958700530887654e-14
+        }
+      },
+      {
+        "study": "integrators",
+        "trajectories": 12,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "periods",
+        "trajectories": 45,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "period_axis_exponent": 1.5000068176592642
+        }
+      }
+    ]
+  },
+  {
+    "model": "ising",
+    "objective": "critical-behavior",
+    "cpu_run": "20261222T232410.260266201Z",
+    "mixed_run": "20261222T232929.921619326Z",
+    "studies": [
+      {
+        "study": "enumeration",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "field",
+        "trajectories": 144,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Effective δ at T=2.22 L=48.0": 22.189354397745728,
+          "Effective δ at T=2.27 L=48.0": 15.51982095851689,
+          "Effective δ at T=2.32 L=48.0": 11.175946678734416
+        }
+      },
+      {
+        "study": "magnet",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "scaling",
+        "trajectories": 252,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Tc": 2.2508905858455983,
+          "Tc jackknife SE": 0.014597966201673114,
+          "nu": 1.1556331937033375,
+          "nu jackknife SE": 0.2725328450435866,
+          "beta": 0.10046931847342275,
+          "beta jackknife SE": 0.014140195203570752,
+          "gamma": 1.9902078833364305,
+          "gamma jackknife SE": 0.514673463538467,
+          "eta": 0.13797548216199199,
+          "eta jackknife SE": 0.03359910337034679,
+          "alpha_effective": 0.29582600673882786,
+          "alpha_effective jackknife SE": 0.02825409415169443
+        }
+      },
+      {
+        "study": "small-chains",
+        "trajectories": 9,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "capacitor",
+    "objective": "finite-plate-capacitance",
+    "cpu_run": "20261222T232243.124415675Z",
+    "mixed_run": "20261222T232610.172432910Z",
+    "studies": [
+      {
+        "study": "enclosure",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "fringing",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "C_charge": 5.569687197087684,
+          "C_energy": 5.5696871970879975,
+          "fringe_excess": 0.392421799271921
+        }
+      },
+      {
+        "study": "harmonic",
+        "trajectories": 4,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "mesh",
+        "trajectories": 8,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "spacing",
+        "trajectories": 9,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "log_slope": -0.8307238788319272
+        }
+      },
+      {
+        "study": "uniform",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "lennard-jones",
+    "objective": "equation-of-state",
+    "cpu_run": "20261222T232426.332143448Z",
+    "mixed_run": "20261222T232738.021777676Z",
+    "studies": [
+      {
+        "study": "equation-of-state",
+        "trajectories": 18,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "pressure N=343.0 ρ=0.45 T₀=0.9": 0.2070979898287911,
+          "pressure N=343.0 ρ=0.45 T₀=0.9 SE": 0.007582954417896156,
+          "pressure N=343.0 ρ=0.45 T₀=1.3": 0.6340299324933193,
+          "pressure N=343.0 ρ=0.45 T₀=1.3 SE": 0.019686698140704995,
+          "pressure N=343.0 ρ=0.6 T₀=0.9": 0.45071797377011097,
+          "pressure N=343.0 ρ=0.6 T₀=0.9 SE": 0.02151808993426304,
+          "pressure N=343.0 ρ=0.6 T₀=1.3": 1.3818425388321531,
+          "pressure N=343.0 ρ=0.6 T₀=1.3 SE": 0.021546883066200357,
+          "pressure N=343.0 ρ=0.75 T₀=0.9": 1.5987815694711809,
+          "pressure N=343.0 ρ=0.75 T₀=0.9 SE": 0.026459242994658974,
+          "pressure N=343.0 ρ=0.75 T₀=1.3": 3.1617489087840798,
+          "pressure N=343.0 ρ=0.75 T₀=1.3 SE": 0.031803181096661595
+        }
+      },
+      {
+        "study": "liquid",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      }
+    ]
+  },
+  {
+    "model": "lennard-jones",
+    "objective": "self-diffusion",
+    "cpu_run": "20261222T232519.957345187Z",
+    "mixed_run": "20261222T232842.691739141Z",
+    "studies": [
+      {
+        "study": "conservation",
+        "trajectories": 2,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {}
+      },
+      {
+        "study": "transport",
+        "trajectories": 6,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "D_msd N=216.0 ρ=0.6 T₀=1.1": 0.1648836105217178,
+          "D_msd N=216.0 ρ=0.6 T₀=1.1 SE": 0.003878243102172307,
+          "D_gk N=216.0 ρ=0.6 T₀=1.1": 0.17049476506420982,
+          "D_gk N=216.0 ρ=0.6 T₀=1.1 SE": 0.006699017063949269,
+          "D_msd N=512.0 ρ=0.6 T₀=1.1": 0.17974083051022538,
+          "D_msd N=512.0 ρ=0.6 T₀=1.1 SE": 0.0051817983570428315,
+          "D_gk N=512.0 ρ=0.6 T₀=1.1": 0.17781601221490587,
+          "D_gk N=512.0 ρ=0.6 T₀=1.1 SE": 0.005129813727520463
+        }
+      }
+    ]
+  }
+]

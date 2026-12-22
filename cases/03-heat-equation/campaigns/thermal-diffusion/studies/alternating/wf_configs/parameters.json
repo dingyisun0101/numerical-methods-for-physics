@@ -1,0 +1,19 @@
+{
+  "heat-equation": {
+    "n": 512,
+    "length": 16,
+    "ratio": {
+      "$sweep": [
+        0.45,
+        0.55
+      ]
+    },
+    "mode": 256,
+    "steps": 40,
+    "method": "forward"
+  },
+  "analysis": {
+    "model": "heat-equation",
+    "study": "alternating"
+  }
+}

@@ -8,23 +8,21 @@
 
 ```sh
 ./physics run ising
-./physics check ising validation
-./physics run ising investigation --study scaling
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/08-ising/campaigns/demonstration/campaign.json) | [`magnet`](../../cases/08-ising/campaigns/demonstration/studies/magnet/wf_configs/parameters.json) |
-| [validation](../../cases/08-ising/campaigns/validation/campaign.json) | [`enumeration`](../../cases/08-ising/campaigns/validation/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/08-ising/campaigns/validation/studies/small-chains/wf_configs/parameters.json) |
-| [investigation](../../cases/08-ising/campaigns/investigation/campaign.json) | [`scaling`](../../cases/08-ising/campaigns/investigation/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/08-ising/campaigns/investigation/studies/field/wf_configs/parameters.json) |
+252 zero-field chains up to 64 × 64, with 4,000 warmup and 10,000 recorded sweeps per chain. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[critical-behavior](../../cases/08-ising/campaigns/critical-behavior/campaign.json)** · Where is the Ising transition and which critical exponents can the finite lattices resolve?
+
+Study inputs include [`magnet`](../../cases/08-ising/campaigns/critical-behavior/studies/magnet/wf_configs/parameters.json), [`enumeration`](../../cases/08-ising/campaigns/critical-behavior/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/08-ising/campaigns/critical-behavior/studies/small-chains/wf_configs/parameters.json), [`scaling`](../../cases/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/08-ising/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-`enumeration` visits every four-by-four configuration and tests every possible flip. Compare it with `small-chains` at the same three temperatures. `scaling` combines five sizes, seven temperatures and four independent chains in one Workflow study. `field` uses a separate, fixed temperature bracket. Inspect the [measured estimates and limitations](../verification.md) before interpreting the exponents.
+`enumeration` visits every four-by-four configuration and tests every possible flip. Compare it with `small-chains` at the same three temperatures. `scaling` combines seven sizes, nine temperatures and four independent chains in one Workflow study. `field` uses a separate, fixed temperature bracket. Inspect the [measured estimates and limitations](../verification.md) before interpreting the exponents. The large sweep stores each lattice row up to 64 spins in one machine word for correlation measurements. Counting disagreeing bits after periodic shifts gives the same pair sums as the direct calculation. Site proposals and acceptances retain their sequential update order.
 
 ![Binder cumulants cross near the critical temperature. The susceptibility peak grows with lattice size.](../figures/08-ising.svg)
 
-*CPU result from the `scaling` study in reduced units.*
+*Compact CPU result from the `scaling` study in reduced units.*
 
 ## Magnet and sampling rule
 
@@ -55,7 +53,7 @@ Report energy and absolute magnetization per spin. Distinguish the finite-volume
 | --- | --- |
 | Exact validation | Enumerate all 65,536 configurations at $L=4$ independently. Check every local energy difference against full recomputation, then compare thermal moments with Boltzmann sums at several temperatures. |
 | Thermodynamics | Scan temperature from ordered and random initial states. Plot energy, absolute magnetization, specific heat, susceptibility and magnetization histograms. Determine where the production grid needs resolution. |
-| Finite-size scaling | Include every size and temperature needed for a joint fit in one study. The teaching sweep uses 6, 8, 12, 16 and 24. Extend to larger sizes only after checking equilibration and precision. Estimate crossing drift, scaling ratios and logarithmic growth. |
+| Finite-size scaling | Include every size and temperature needed for a joint fit in one study. The full sweep uses 8, 12, 16, 24, 32, 48 and 64. The quick sweep uses 6, 8, 12, 16 and 24. Check equilibration and precision at each size. Estimate crossing drift, scaling ratios and logarithmic growth. |
 | Correlations | Measure the translationally averaged spin correlation and a correlation length above the transition. At criticality fit the spatial decay over distances well above one lattice spacing and well below $L/2$. |
 | Field response | At the estimated critical temperature, sweep positive and negative fields and multiple sizes. Resolve the region between finite-size rounding and saturation. |
 | Critical slowing down | Estimate integrated autocorrelation times of energy and absolute magnetization in sweeps. Fit their dependence on size near criticality. The resulting dynamic exponent belongs to the chosen update dynamics and observable. |

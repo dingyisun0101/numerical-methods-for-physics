@@ -1,0 +1,35 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "fringing",
+      "input": "studies/fringing",
+      "runner": "@runner@"
+    },
+    {
+      "id": "uniform",
+      "input": "studies/uniform",
+      "runner": "@runner@"
+    },
+    {
+      "id": "harmonic",
+      "input": "studies/harmonic",
+      "runner": "@runner@"
+    },
+    {
+      "id": "mesh",
+      "input": "studies/mesh",
+      "runner": "@runner@"
+    },
+    {
+      "id": "enclosure",
+      "input": "studies/enclosure",
+      "runner": "@runner@"
+    },
+    {
+      "id": "spacing",
+      "input": "studies/spacing",
+      "runner": "@runner@"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "quantum-wells": {
+    "n": {
+      "$sweep": [
+        63,
+        127,
+        255,
+        511
+      ]
+    },
+    "length": {
+      "$sweep": [
+        6,
+        8,
+        10
+      ]
+    },
+    "height": 0,
+    "width": 1,
+    "step": 0.04,
+    "steps": 6200
+  },
+  "analysis": {
+    "model": "quantum-wells",
+    "study": "box"
+  }
+}

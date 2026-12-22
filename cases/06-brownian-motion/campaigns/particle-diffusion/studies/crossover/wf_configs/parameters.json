@@ -1,0 +1,14 @@
+{
+  "brownian-motion": {
+    "n": 65536,
+    "steps": 640,
+    "step": 0.05,
+    "gamma": 1,
+    "temperature": 1,
+    "replica": 0
+  },
+  "analysis": {
+    "model": "brownian-motion",
+    "study": "crossover"
+  }
+}

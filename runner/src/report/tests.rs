@@ -57,7 +57,7 @@ fn phase_products_share_the_same_series_index() -> UnitResult {
         synthetic(Method::Forward, 0.05, 1., 1.)?,
         synthetic(Method::Symplectic, 0.05, 1., 1.)?,
     ];
-    publish(dir.path(), Study::Phase, &rows)?;
+    publish(dir.path(), Study::Phase, &Value::Null, &rows)?;
     let read = |suffix: &str| fs::read_to_string(dir.path().join(format!("phase-{suffix}")));
     let summary: Value = serde_json::from_str(&read("summary.json")?)?;
     assert_eq!(summary["series"][0]["metrics"]["transitions"], 600);

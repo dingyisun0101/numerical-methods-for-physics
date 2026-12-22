@@ -8,15 +8,13 @@
 
 ```sh
 ./physics run brownian-motion
-./physics check brownian-motion validation
-./physics run brownian-motion investigation --study diffusion
 ```
 
-| Campaign | Study inputs |
-| --- | --- |
-| [demonstration](../../cases/06-brownian-motion/campaigns/demonstration/campaign.json) | [`crossover`](../../cases/06-brownian-motion/campaigns/demonstration/studies/crossover/wf_configs/parameters.json) |
-| [validation](../../cases/06-brownian-motion/campaigns/validation/campaign.json) | [`step-bias`](../../cases/06-brownian-motion/campaigns/validation/studies/step-bias/wf_configs/parameters.json) |
-| [investigation](../../cases/06-brownian-motion/campaigns/investigation/campaign.json) | [`diffusion`](../../cases/06-brownian-motion/campaigns/investigation/studies/diffusion/wf_configs/parameters.json) |
+65,536 particles in each of two ensembles for the crossover measurement. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+
+**[particle-diffusion](../../cases/06-brownian-motion/campaigns/particle-diffusion/campaign.json)** · How do temperature and friction determine long-time diffusion after the ballistic regime?
+
+Study inputs include [`crossover`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/parameters.json), [`step-bias`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/step-bias/wf_configs/parameters.json), [`diffusion`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/diffusion/wf_configs/parameters.json).
 
 [Model and analysis](../../cases/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
@@ -24,7 +22,7 @@ Each member evolves two independent ensembles of equal size, one initially therm
 
 ![The equilibrium displacement grows while the cold ensemble approaches the thermal velocity variance.](../figures/06-brownian-motion.svg)
 
-*CPU result from the `crossover` study in reduced units.*
+*Compact CPU result from the `crossover` study in reduced units.*
 
 ## Model
 

@@ -103,6 +103,59 @@ impl Moments {
         }
     }
 }
+// Count unlike pairs on each periodic axis. One bit encodes the sign of a spin.
+// Above a machine word in width use the direct estimator for arbitrary grids.
+fn axis_sums(spins: &[i32], n: usize, sums: &mut [i32]) {
+    if n <= 64 {
+        let mut rows = [0u64; 64];
+        for (bits, row) in rows.iter_mut().zip(spins.chunks_exact(n)) {
+            *bits = row.iter().fold(0, |b, &s| (b << 1) | u64::from(s > 0));
+        }
+        let mask = u64::MAX >> (64 - n);
+        sums[0] = (2 * n * n) as i32;
+        for (r, total) in sums.iter_mut().enumerate().skip(1) {
+            let mut unlike = 0;
+            for y in 0..n {
+                let row = rows[y];
+                let shifted = ((row >> r) | (row << (n - r))) & mask;
+                unlike += (row ^ shifted).count_ones() + (row ^ rows[(y + r) % n]).count_ones();
+            }
+            *total = (2 * n * n) as i32 - 2 * unlike as i32;
+        }
+    } else {
+        for (r, total) in sums.iter_mut().enumerate() {
+            *total = spins
+                .iter()
+                .enumerate()
+                .map(|(i, &s)| {
+                    s * (spins[i / n * n + (i % n + r) % n] + spins[(i + r * n) % spins.len()])
+                })
+                .sum();
+        }
+    }
+}
+
+#[test]
+fn packed_correlations_match_direct_pairs() {
+    for n in [4, 7, 24, 48, 63, 64, 65] {
+        let spins: Vec<_> = (0..n * n)
+            .map(|i| if (i * i + 17 * i) % 37 < 15 { 1 } else { -1 })
+            .collect();
+        let mut sums = vec![0; n / 2 + 1];
+        axis_sums(&spins, n, &mut sums);
+        for (r, &actual) in sums.iter().enumerate() {
+            let mut expected = 0;
+            for y in 0..n {
+                for x in 0..n {
+                    expected += spins[y * n + x]
+                        * (spins[y * n + (x + r) % n] + spins[(y + r) % n * n + x]);
+                }
+            }
+            assert_eq!(actual, expected);
+        }
+    }
+}
+
 pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
     let (n, t, h) = (s.n, s.temperature, s.field);
     let count = n * n;
@@ -152,6 +205,7 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
     }
     let mut accepted = 0;
     let mut corr = vec![0.; n / 2 + 1];
+    let mut pairs = vec![0; corr.len()];
     let mut hist = vec![0.; count + 1];
     let mut mag = vec![];
     let mut energy = vec![];
@@ -190,12 +244,8 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
         d.point("spin sums", bonds as f64, m as f64);
         d.point("magnetization", sweep as f64, u);
         if h == 0. {
-            for (r, v) in corr.iter_mut().enumerate() {
-                let mut sum = 0;
-                for i in 0..count {
-                    sum += spins[i]
-                        * (spins[i / n * n + (i % n + r) % n] + spins[(i + r * n) % count]);
-                }
+            axis_sums(&spins, n, &mut pairs);
+            for (v, &sum) in corr.iter_mut().zip(&pairs) {
                 *v += sum as f64 / (2. * nf * s.sweeps as f64);
             }
         }

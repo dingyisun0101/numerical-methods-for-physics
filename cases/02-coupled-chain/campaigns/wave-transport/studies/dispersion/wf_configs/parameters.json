@@ -1,0 +1,20 @@
+{
+  "coupled-chain": {
+    "n": {
+      "$sweep": [
+        64,
+        96,
+        128,
+        192,
+        256
+      ]
+    },
+    "step": 0.1,
+    "steps": 6144,
+    "stride": 3
+  },
+  "analysis": {
+    "model": "coupled-chain",
+    "study": "dispersion"
+  }
+}

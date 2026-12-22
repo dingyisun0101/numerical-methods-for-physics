@@ -1,0 +1,14 @@
+{
+  "capacitor": {
+    "n": 256,
+    "side": 6,
+    "width": 2,
+    "gap": 0.5,
+    "tolerance": 1e-10,
+    "geometry": "parallel"
+  },
+  "analysis": {
+    "model": "capacitor",
+    "study": "uniform"
+  }
+}

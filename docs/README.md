@@ -4,7 +4,9 @@
 
 Each project starts with a phenomenon and ends with a measurement. A successful fit gives an estimate from computed data, a range over which the estimate is reliable, and a check against a prediction. Every project includes a model, study inputs and Rust analysis. The guides separate the supplied runs from further checks a reader can perform. The [verification report](verification.md) records measurements on one machine. Some investigations need more resolution or independent samples before their conclusions can be generalized.
 
-## Ten investigations
+## Ten models and eleven scientific objectives
+
+Run `./physics run MODEL` from the repository root. The [command table](../README.md) lists the model names and default sizes. Each campaign investigates one physical question and saves a report with all supporting studies. The fluid has separate pressure and diffusion campaigns.
 
 | Project | Main numerical choice | What to recover from the data |
 | --- | --- | --- |

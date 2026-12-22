@@ -1,0 +1,13 @@
+{
+  "kepler": {
+    "axis": 1,
+    "e": 0.6,
+    "step": 0.001,
+    "steps": 48000,
+    "method": "verlet"
+  },
+  "analysis": {
+    "model": "kepler",
+    "study": "ellipse"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "capacitor": {
+    "n": 384,
+    "side": 6,
+    "width": 2,
+    "gap": 0.5,
+    "tolerance": 1e-10,
+    "geometry": "strips"
+  },
+  "analysis": {
+    "model": "capacitor",
+    "study": "fringing"
+  }
+}
