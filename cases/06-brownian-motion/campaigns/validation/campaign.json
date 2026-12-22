@@ -1,0 +1,10 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "step-bias",
+      "input": "studies/step-bias",
+      "runner": "@runner@"
+    }
+  ]
+}

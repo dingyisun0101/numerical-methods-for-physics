@@ -4,6 +4,10 @@
 
 **How accurately can you measure a period when the integrator changes the orbit?** Fit the dependence of the period on both mass and stiffness. Then examine a method that gets the early oscillations nearly right while steadily adding energy.
 
+![Forward Euler spirals outwards and gains energy, while symplectic Euler stays near the initial orbit.](../figures/01-harmonic-oscillator.svg)
+
+*CPU result from the `phase` study in reduced units.*
+
 ## Model
 
 A mass $m>0$ moves along a line with displacement $q$ from the equilibrium position of a spring of stiffness $k>0$. With no damping or driving,
@@ -12,16 +16,49 @@ $$
 \dot q=v,\qquad \dot v=-\omega^2 q,\qquad \omega=\sqrt{k/m},\qquad E=(mv^2+kq^2)/2.
 $$
 
-Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The [spring network](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/docs/MODEL.md) excludes nearly coincident endpoints.
+Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The [spring network](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/docs/MODEL.md) excludes nearly coincident endpoints.
 
-## Planned studies
+## Run the experiments
 
-1. **Phase portrait.** Compare forward Euler and velocity-first symplectic Euler. Both set $v_{n+1}=v_n-h\omega^2q_n$. Forward Euler uses $q_{n+1}=q_n+hv_n$. Symplectic Euler uses $v_{n+1}$ in the position update. Try $h=0.05,0.025,0.0125$ to $t=20$. Plot both trajectories against the exact ellipse.
-2. **Period law.** Vary $m$ and $k$ independently. Interpolate successive zero crossings in the same direction and estimate the period over multiple cycles. Fit $P/P_0=C(m/m_0)^p(k/k_0)^s$ with free slopes. Test $p=1/2$ and $s=-1/2$. Keep $h\omega$ controlled and repeat the fits at smaller steps.
-3. **Accuracy and stability.** Fit the convergence order of the joint position and velocity error at fixed physical time. Scale velocity by $1/\omega$ before combining errors. Also report phase drift and the range of $E/E_0$. For the stability scan use the linear displacement equations directly so the anchor cannot interfere.
+Use the [setup instructions](../../README.md) first. The [staged implementation](../../cases/01-harmonic-oscillator/src/state.rs) uses double precision and deterministic initial conditions. Each study varies both integrators. Both set $v_{n+1}=v_n-h\omega^2q_n$. Forward Euler uses $q_{n+1}=q_n+hv_n$. Symplectic Euler uses $v_{n+1}$ in the position update.
 
-## Checks and publication
+```sh
+./physics check harmonic-oscillator
+./physics run harmonic-oscillator
+./physics run harmonic-oscillator validation
+./physics run harmonic-oscillator investigation
+```
 
-Forward Euler gives $E_{n+1}/E_n=1+(h\omega)^2$ exactly in real arithmetic. The symplectic update matrix has determinant one and trace $2-(h\omega)^2$. Its oscillatory stability interval is $0<h\omega<2$. Test both sides of the boundary over a bounded number of steps. Both schemes are first order in the state at fixed time. A period estimate may converge differently.
+| Campaign | Study | Trajectories | What changes |
+| --- | --- | ---: | --- |
+| [demonstration](../../cases/01-harmonic-oscillator/campaigns/demonstration/campaign.json) | `phase` | 2 | Integration method at $h=0.05$ through $t=20$ |
+| [validation](../../cases/01-harmonic-oscillator/campaigns/validation/campaign.json) | `convergence` | 6 | $h=0.05,0.025,0.0125$ with a matched endpoint at $t=20$ |
+| validation | `stability` | 20 | Ten values of $h\omega$ from $0.25$ to $2.5$, each for 40 steps |
+| [investigation](../../cases/01-harmonic-oscillator/campaigns/investigation/campaign.json) | `period-law` | 36 | Independent mass and stiffness sweeps, two step sizes and 2,600 steps per trajectory |
 
-Publish a phase portrait beside the energy histories, a stability map, a table of errors and the period-law estimates with refinement sensitivity. See [Hamiltonian time integration](https://www.phys.ksu.edu/personal/gahs/phys707-prog/Class6.pdf#page=5) for the numerical background.
+To run one member, append its name with `--study`, for example `./physics run harmonic-oscillator validation --study stability`. See [execution](../execution.md) for GPU options. The particle Euler callback executes on CPU.
+
+## Read the experiments
+
+**Orbit and energy.** Compare the curves against the exact ellipse and a constant $E/E_0=1$. Forward Euler gives $E_{n+1}/E_n=1+(h\omega)^2$ in real arithmetic. Velocity-first symplectic Euler preserves $q^2+(v/\omega)^2-hqv$. The radial model checks a conservative displacement bound before stepping and stops if it can reach the anchor.
+
+**Refinement.** Workflow records 1,600 steps for each trajectory. The [analysis](../../cases/01-harmonic-oscillator/src/analysis.rs) takes the first 400, 800 or 1,600 steps to compare at the same time. Fit the slope of the logarithm of $\sqrt{(q-q_{\rm exact})^2+((v-v_{\rm exact})/\omega)^2}$ against $\log h$. Compare the full slope with the two adjacent refinement orders. Both schemes are first order in the state asymptotically. At finite steps energy growth can alter the measured slope. The analysis also reports the range of $E/E_0$ and the unwrapped angle of $(q,-v/\omega)$ relative to $\omega t$.
+
+**Stability.** The [scan](../../cases/01-harmonic-oscillator/campaigns/validation/studies/stability/wf_configs/parameters.json) uses the signed linear displacement equation directly. This prevents an unstable orbit from crossing a radial spring's anchor and changing the force law. The symplectic update matrix has determinant one and trace $2-(h\omega)^2$. Its oscillatory stability interval is $0<h\omega<2$. The figure shows the peak energy ratio over a finite window with a detailed view around the boundary. Phase drift is omitted at and beyond $h\omega=2$.
+
+**Period law.** The [investigation grid](../../cases/01-harmonic-oscillator/campaigns/investigation/studies/period-law/wf_configs/parameters.json) varies $m$ and $k$ independently over $0.8,1,1.25$. Interpolate the time of each positive-to-nonpositive crossing linearly. Divide the interval from the first to last crossing by the number of complete cycles. The fit requires at least two complete cycles per trajectory.
+
+Fit $\log P=\log C+p\log m+s\log k$ in dimensionless units, with an unconstrained intercept and two free slopes. For each method compare $h=0.025$ with $h=0.0125$. Test against $p=1/2$, $s=-1/2$ and $C=2\pi$ only after fitting. The two steps sample different elapsed times and may contain different numbers of cycles. The change in the fitted exponents measures sensitivity to this refinement procedure. It does not give a statistical confidence interval.
+
+## Find the results
+
+Each study produces four files under `runs/results/<run-id>/`. All quantities use the dimensionless units above. The `series` column indexes the summary array starting at zero.
+
+| Suffix | Contents |
+| --- | --- |
+| `-figure.svg` | Two labeled panels for the selected study |
+| `-metrics.csv` | One row per trajectory with controls, joint error, energy extrema, phase drift and crossing statistics |
+| `-samples.csv` | Selected time series, energy ratios and exact comparison values through the analysis endpoint |
+| `-summary.json` | Parameters, task IDs, backend counters, diagnostics and any fits, log residuals and refinement differences |
+
+A blank period means that the selected interval contained fewer than two downward crossings. Raw recordings, including the longer convergence traces, remain in the Workflow store. See [Hamiltonian time integration](https://www.phys.ksu.edu/personal/gahs/phys707-prog/Class6.pdf#page=5) for the numerical background.

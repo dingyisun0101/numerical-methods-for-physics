@@ -1,0 +1,25 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "free",
+      "input": "studies/free",
+      "runner": "@runner@"
+    },
+    {
+      "id": "distance",
+      "input": "studies/distance",
+      "runner": "@runner@"
+    },
+    {
+      "id": "refinement",
+      "input": "studies/refinement",
+      "runner": "@runner@"
+    },
+    {
+      "id": "free-spectrum",
+      "input": "studies/free-spectrum",
+      "runner": "@runner@"
+    }
+  ]
+}

@@ -4,6 +4,28 @@
 
 **How far does the ideal parallel-plate law survive when the plates have edges?** Estimate capacitance per unit length from two observables and determine where the geometry changes the scaling.
 
+## Run the experiments
+
+```sh
+./physics run capacitor
+./physics check capacitor validation
+./physics run capacitor investigation --study spacing
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/09-capacitor/campaigns/demonstration/campaign.json) | [`fringing`](../../cases/09-capacitor/campaigns/demonstration/studies/fringing/wf_configs/parameters.json) |
+| [validation](../../cases/09-capacitor/campaigns/validation/campaign.json) | [`uniform`](../../cases/09-capacitor/campaigns/validation/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/09-capacitor/campaigns/validation/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/09-capacitor/campaigns/validation/studies/mesh/wf_configs/parameters.json) |
+| [investigation](../../cases/09-capacitor/campaigns/investigation/campaign.json) | [`spacing`](../../cases/09-capacitor/campaigns/investigation/studies/spacing/wf_configs/parameters.json), [`enclosure`](../../cases/09-capacitor/campaigns/investigation/studies/enclosure/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/09-capacitor/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The model uses unit voltage difference and permittivity. It eliminates fixed values before the matrix-free solve. `uniform` uses a linear boundary profile and `harmonic` a smooth analytic solution. `mesh` varies resolution and tolerance independently. Check `residual` against `threshold` and compare `C_charge` with `C_energy`. Each `potential row` stores horizontal coordinate and potential. A `field row` contains the two field components in increasing interior column order.
+
+![Potential measured on the symmetry axis and the convergence history of conjugate gradients.](../figures/09-capacitor.svg)
+
+*CPU result from the `fringing` study in reduced units.*
+
 ## Model
 
 Use a two-dimensional cross-section invariant along the third direction. Place two identical thin conducting strips of width $w$ a distance $d$ apart in a homogeneous linear dielectric of permittivity $\epsilon$. Center them symmetrically in a grounded rectangle. Drive the strips at $+\Delta V/2$ and $-\Delta V/2$. The dielectric has no free volume charge.
@@ -15,7 +37,7 @@ $$
 
 Here $\mathbf n$ points out of a conductor into the dielectric. Integrate both exposed faces of each strip. With symmetry, the conductor charges per unit length are equal and opposite. Quantities marked with a prime are per unit invariant length.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Reference geometry.** Use full-width plates and side boundary data compatible with a linear potential. Check the uniform field and $C'_{\mathrm{ideal}}=\epsilon w/d$. Test a smooth nontrivial harmonic function such as $\sin(kx)\sinh(ky)$ with prescribed outer boundary values on an empty rectangle to measure spatial convergence.
 2. **Sparse solve.** Use the five-point negative Laplacian on a uniform grid. Move prescribed values to the right-hand side and eliminate the corresponding unknowns. The remaining connected Dirichlet problem gives a symmetric positive-definite system for [conjugate gradients](https://www.netlib.org/utk/papers/templates/node20.html). Report the actual residual, stopping rule, iteration count and preconditioner choice. Compare with a direct solve on a small grid.
@@ -33,4 +55,4 @@ These formulas use the stated symmetric drive and grounded boundary. The [electr
 
 Study solver tolerance, grid spacing and outer boundary distance independently. Preserve physical plate locations under refinement. A sharp strip edge can give a grid-dependent pointwise maximum field. Use integrated quantities and document how the edge is resolved. Agreement of two estimates on a single mesh cannot establish grid convergence.
 
-Publish equipotentials, field lines, surface charge, capacitance against spacing, and residual and mesh-error histories. The [suite roadmap](../suite.md) distinguishes the small direct reference from the planned sparse solver.
+Publish equipotentials, field lines, surface charge, capacitance against spacing, and residual and mesh-error histories. The [suite guide](../suite.md) links to the matrix-free solver and its convergence contract.

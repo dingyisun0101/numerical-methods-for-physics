@@ -1,0 +1,29 @@
+{
+  "kepler": {
+    "axis": 1,
+    "e": {
+      "$sweep": [
+        0,
+        0.6
+      ]
+    },
+    "step": {
+      "$sweep": [
+        0.005,
+        0.01,
+        0.02
+      ]
+    },
+    "steps": 4800,
+    "method": {
+      "$sweep": [
+        "verlet",
+        "symplectic"
+      ]
+    }
+  },
+  "analysis": {
+    "model": "kepler",
+    "study": "integrators"
+  }
+}

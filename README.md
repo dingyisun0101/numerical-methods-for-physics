@@ -4,9 +4,37 @@ How can you recover Kepler's third law from computed orbits? How much of a quant
 
 This collection of ten computational physics projects explores these questions with [staged-compute](https://github.com/dingyisun0101/staged-compute), [staged-math](https://github.com/dingyisun0101/staged-math), [staged-physics](https://github.com/dingyisun0101/staged-physics) and [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow). Each project asks you to **estimate a physical law or parameter from numerical observations**, then test the estimate against an independent prediction.
 
-> **Documentation release.** The project guides, equations and experiment designs are available now. Simulations, launch commands, campaign configurations and measured results are planned. Values labeled as predictions are analytical references.
+**Ten runnable models, 30 campaigns and 44 studies.** Start with [the oscillator](docs/cases/01-harmonic-oscillator.md) for a quick experiment or [the Ising magnet](docs/cases/08-ising.md) for finite-size scaling. See [measured results and limitations](docs/verification.md) for the CPU and CUDA checks.
 
 [**Browse all ten projects**](docs/README.md) · [Study and campaign design](docs/workflow-and-campaigns.md) · [CPU and GPU execution](docs/execution.md) · [Suite capabilities](docs/suite.md)
+
+## Try the harmonic oscillator
+
+Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.100.1](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates and CubeCL's LLVM bundle. No sibling checkouts or Python environment are needed.
+
+```sh
+./physics check harmonic-oscillator
+./physics run harmonic-oscillator
+./physics run harmonic-oscillator validation --study convergence
+./physics run harmonic-oscillator investigation
+```
+
+The default demonstration compares forward and symplectic Euler. Look in `runs/results/<run-id>/` for the phase portrait and energy plot, then try the validation and period fits. Use `check` to validate inputs without running a simulation. Add `--gpu` for optional mixed execution. See the [execution guide](docs/execution.md) for device discovery, strict selection and verification.
+
+## Try a different system
+
+```sh
+./physics run ising
+./physics check ising investigation
+./physics run ising investigation --study scaling
+./physics run quantum-tunneling validation --study free-spectrum --require-gpu
+```
+
+Each model has a demonstration, validation and investigation campaign. A campaign runs its studies in order. Use `--study` for a single independent question. The Ising scaling study fits exponents across 140 chains. Its companion `field` study estimates the field response at three temperatures.
+
+`--gpu` enables automatic CPU/CUDA placement. `--require-gpu` also requires a working device. Read `gpu_launches` in the summary to see whether the numerical calculation used it. For the Fourier example, see the [cuFFT setup](docs/execution.md). All scientific dependencies come from [versioned crates](docs/suite.md).
+
+[![Binder crossings and finite-size susceptibility peaks measured in the Ising scaling study.](docs/figures/08-ising.svg)](docs/verification.md)
 
 ## One spatial pattern, three experiments
 

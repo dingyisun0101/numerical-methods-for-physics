@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "relaxation",
+      "input": "studies/relaxation",
+      "runner": "@runner@"
+    },
+    {
+      "id": "spreading",
+      "input": "studies/spreading",
+      "runner": "@runner@"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "uniform",
+      "input": "studies/uniform",
+      "runner": "@runner@"
+    },
+    {
+      "id": "harmonic",
+      "input": "studies/harmonic",
+      "runner": "@runner@"
+    },
+    {
+      "id": "mesh",
+      "input": "studies/mesh",
+      "runner": "@runner@"
+    }
+  ]
+}

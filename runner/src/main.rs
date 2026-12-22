@@ -1,0 +1,35 @@
+//! Model-linked Workflow runner and application entry point.
+mod backend;
+mod charts;
+mod launch;
+mod oscillator;
+mod plot;
+mod report;
+mod studies;
+
+use scientific_workflow::UnitResult;
+use std::path::Path;
+
+fn main() -> UnitResult {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("--analyze-oscillator") => report::analyze(),
+        Some("--analyze-study") => studies::analyze(),
+        Some(command) if command.starts_with("--workflow-") => {
+            Ok(scientific_workflow::run(Path::new("."))?)
+        }
+        Some("devices") if args.len() == 1 => {
+            println!(
+                "CUDA build = {}\n{}",
+                cfg!(feature = "cuda"),
+                staged_physics::prelude::ComputeEnvironment::inspect()
+            );
+            Ok(())
+        }
+        None | Some("--help" | "-h") => {
+            println!("{}", launch::HELP);
+            Ok(())
+        }
+        _ => launch::execute(&args),
+    }
+}

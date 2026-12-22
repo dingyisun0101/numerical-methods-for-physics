@@ -1,0 +1,31 @@
+{
+  "harmonic-oscillator": {
+    "method": {
+      "$sweep": [
+        "forward",
+        "symplectic"
+      ]
+    },
+    "equation": "displacement",
+    "mass": 1,
+    "stiffness": 1,
+    "step": {
+      "$sweep": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        1.9,
+        1.99,
+        2,
+        2.01,
+        2.1,
+        2.5
+      ]
+    },
+    "amplitude": 0.1
+  },
+  "analysis": {
+    "study": "stability"
+  }
+}

@@ -1,0 +1,179 @@
+//! Unit spacing, mass and spring constant on a periodic chain.
+use crate::common::*;
+use staged_physics::prelude::{Axis, LinearSpringNetwork};
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    n: usize,
+    step: f64,
+    steps: usize,
+    stride: usize,
+}
+impl Settings {
+    pub fn validate(&self) -> Result<()> {
+        require(
+            (16..=512).contains(&self.n)
+                && self.n.is_multiple_of(4)
+                && self.step > 0.
+                && self.step < 1.
+                && self.stride > 0
+                && self.steps >= self.stride * 16
+                && self.steps.is_multiple_of(self.stride),
+            "invalid chain resolution",
+        )
+    }
+}
+pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
+    let (n, h) = (s.n, s.step);
+    let mut k = vec![0.; n * n];
+    let mut weights = k.clone();
+    for i in 0..n {
+        k[i * n + i] = 2.;
+        for j in [(i + 1) % n, (i + n - 1) % n] {
+            weights[i * n + j] = 1.;
+            k[i * n + j] = -1.;
+        }
+    }
+    let eigen = spectrum(k, n, ctx)?;
+    let mut d = Data::default();
+    let mut residual = 0f64;
+    let mut bins = [0usize; 12];
+    for (l, v) in &eigen {
+        for i in 0..n {
+            residual = residual.max(((2. - l) * v[i] - v[(i + 1) % n] - v[(i + n - 1) % n]).abs());
+        }
+        bins[((l.max(0.).sqrt() * 6.) as usize).min(11)] += 1;
+    }
+    for (i, count) in bins.iter().enumerate() {
+        d.point(
+            "density of states",
+            (i as f64 + 0.5) / 6.,
+            *count as f64 * 6. / n as f64,
+        );
+    }
+    require(
+        residual < 1e-9 && eigen[0].0.abs() < 1e-9,
+        "invalid normal modes",
+    )?;
+    d.add("eigen_residual", residual);
+    d.add("n", n as f64);
+    d.add("h", h);
+    let mut spring =
+        LinearSpringNetwork::declare(Axis::with_length(n)?, Axis::with_length(3)?, weights, h)?;
+    let mut u = vec![];
+    let mut v = vec![];
+    // The last two columns form a complex traveling packet.
+    let carrier = n / 4;
+    let modes: Vec<_> = (1..n / 2)
+        .map(|j| {
+            let q = TAU * j as f64 / n as f64;
+            (
+                q,
+                2. * (q / 2.).sin(),
+                (-0.5 * ((j as f64 - carrier as f64) / 1.35).powi(2)).exp(),
+            )
+        })
+        .collect();
+    for i in 0..n {
+        let mut z = Complex::default();
+        let mut w = z;
+        for &(q, omega, a) in &modes {
+            let f = phase(q * (i as f64 - n as f64 / 4.)) * a;
+            z += f;
+            w += f * Complex::new(0., -omega);
+        }
+        u.extend([f64::from(i == 0) - 1. / n as f64, z.re, z.im]);
+        v.extend([0., w.re, w.im]);
+    }
+    spring.with_positions(u)?;
+    spring.with_velocities(v)?;
+    let mut state = spring.evolution()?.prepare(ctx)?.instantiate()?;
+    let basis: Vec<Vec<_>> = (1..=n / 2)
+        .map(|j| {
+            (0..n)
+                .map(|i| (TAU * (i * j) as f64 / n as f64).cos())
+                .collect()
+        })
+        .collect();
+    let mut signals = vec![vec![]; n / 2];
+    for step in 0..s.steps {
+        if step % s.stride == 0 {
+            let obs = state.observe(spring.positions())?;
+            let x = obs.native_values::<f64>()?;
+            let t = step as f64 * h;
+            for (j, b) in basis.iter().enumerate() {
+                let val: f64 = b.iter().enumerate().map(|(i, w)| x[3 * i] * w).sum();
+                signals[j].push((t, val));
+            }
+            if t < n as f64 * 0.42 {
+                let z: Complex = (0..n)
+                    .map(|i| {
+                        phase(TAU * i as f64 / n as f64)
+                            * (x[3 * i + 1].powi(2) + x[3 * i + 2].powi(2))
+                    })
+                    .sum();
+                d.point("packet center", t, z.arg().rem_euclid(TAU) * n as f64 / TAU);
+            }
+            if step % (s.steps / 16).max(1) == 0 {
+                for i in 0..n {
+                    d.point(&format!("displacement step {step}"), i as f64, x[3 * i]);
+                }
+            }
+        }
+        state.execute()?;
+    }
+    let mut slope = vec![];
+    let resolution = TAU / (s.steps as f64 * h);
+    for (j, series) in signals.iter().enumerate() {
+        let q = TAU * (j + 1) as f64 / n as f64;
+        let powers = transform(
+            series.iter().map(|p| Complex::new(p.1, 0.)).collect(),
+            false,
+            ctx,
+        )?;
+        let peak = (1..=powers.len() / 2)
+            .max_by(|&a, &b| powers[a].norm_sqr().total_cmp(&powers[b].norm_sqr()))
+            .unwrap();
+        for (i, z) in powers.iter().enumerate().take(powers.len() / 2 + 1) {
+            d.point(
+                &format!("power mode {}", j + 1),
+                i as f64 * resolution,
+                z.norm_sqr(),
+            );
+        }
+        let omega = TAU / period(series, 0.)?;
+        d.point("dispersion", q, omega);
+        d.point("spectral peak", q, peak as f64 * resolution);
+        d.point("eigenfrequency", q, eigen[2 * j + 1].0.max(0.).sqrt());
+        d.point("analytic", q, 2. * (q / 2.).sin());
+        if j < 3 {
+            slope.push((q, omega));
+        }
+    }
+    d.add("frequency_bin", resolution);
+    d.add("sound_speed", fit(&slope).ok_or("no sound fit")?.0);
+    d.add(
+        "group_velocity",
+        fit(&d.curves["packet center"]).ok_or("no packet fit")?.0,
+    );
+    d.add("group_reference", (PI / 4.).cos());
+    Ok(d)
+}
+pub fn analyze(rows: &[Data]) -> Analysis {
+    let r = rows.last().unwrap();
+    Ok((
+        json!({"sound_speed":r["sound_speed"],"group_velocity":r["group_velocity"],"reference_speed":1.0}),
+        [
+            (
+                "Dispersion",
+                "Wave number",
+                "Angular frequency",
+                ["analytic", "spectral peak", "dispersion", "eigenfrequency"]
+                    .map(|k| (k.to_owned(), r.curves[k].clone()))
+                    .to_vec(),
+            ),
+            trace(r, "density of states", "Angular frequency", "Density"),
+        ],
+    ))
+}

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+features=()
+for arg in "$@"; do
+    case "$arg" in
+        devices|--gpu|--require-gpu) features=(--features cuda) ;;
+    esac
+done
+# Workflow sets the worker's library path to its captured dependencies. For
+# cuFFT outside the system loader path, explicitly load a trusted local library.
+if (( ${#features[@]} )) && [[ -n ${PHYSICS_CUFFT:-} ]]; then
+    if [[ $PHYSICS_CUFFT != /* || ! -f $PHYSICS_CUFFT || $PHYSICS_CUFFT == *[[:space:]:]* ]]; then
+        echo "PHYSICS_CUFFT must name one absolute cuFFT library path without spaces or colons" >&2
+        exit 2
+    fi
+    export LD_PRELOAD="${PHYSICS_CUFFT}${LD_PRELOAD:+:$LD_PRELOAD}"
+fi
+exec cargo run --quiet --locked -p physics-runner "${features[@]}" -- "$@"

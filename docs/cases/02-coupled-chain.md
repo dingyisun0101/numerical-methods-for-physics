@@ -4,6 +4,28 @@
 
 **Can a movie of the masses reveal the dispersion relation?** Estimate the frequency of each mode from the motion, then compare it with the stiffness spectrum and the exact periodic-chain prediction.
 
+## Run the experiments
+
+```sh
+./physics run coupled-chain
+./physics check coupled-chain validation
+./physics run coupled-chain investigation --study dispersion
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/02-coupled-chain/campaigns/demonstration/campaign.json) | [`pulse`](../../cases/02-coupled-chain/campaigns/demonstration/studies/pulse/wf_configs/parameters.json) |
+| [validation](../../cases/02-coupled-chain/campaigns/validation/campaign.json) | [`resolution`](../../cases/02-coupled-chain/campaigns/validation/studies/resolution/wf_configs/parameters.json) |
+| [investigation](../../cases/02-coupled-chain/campaigns/investigation/campaign.json) | [`dispersion`](../../cases/02-coupled-chain/campaigns/investigation/studies/dispersion/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The model evolves three columns of a unit-mass spring network. A mean-free pulse excites the cosine modes. The real and imaginary parts of a traveling packet occupy the other two columns. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first two positive wave numbers, so its finite-size bias matters.
+
+![Frequencies from time samples track the normal modes, with a higher density of states near the upper band edge.](../figures/02-coupled-chain.svg)
+
+*CPU result from the `pulse` study in reduced units.*
+
 ## Model
 
 Let $N$ identical masses $m$ lie on a ring at equilibrium spacing $a$. Write $u_n$ for a scalar displacement, not the particle's absolute coordinate. Adjacent masses are coupled harmonically with stiffness $k$. Site indices wrap modulo $N$.
@@ -14,9 +36,9 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [dense spring model](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/src/model/linear_springs.rs) uses unit masses. Set its two neighbor weights per row to $k/m$ to reproduce this acceleration law. Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [dense spring model](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/src/model/linear_springs.rs) uses unit masses. Set its two neighbor weights per row to $k/m$ to reproduce this acceleration law. Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Normal modes.** Diagonalize the positive mass-normalized stiffness matrix. Check eigenpair residuals and the uniform translation mode. Compare degenerate sine and cosine pairs as subspaces. An eigensolver may rotate the basis inside either pair.
 2. **Dispersion from motion.** Start with a narrow displacement pulse, subtract its mean and set velocities to zero. Record $u_n(t)$, Fourier transform in space and time, and locate the positive-frequency peaks at excited wave numbers. Calibrate the frequency resolution with the total observation time. Reduce the time step and vary the sampling cadence to expose aliasing and integration error.

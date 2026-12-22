@@ -4,6 +4,28 @@
 
 **How does transmission change when the barrier becomes wider than the penetration length?** Fit the attenuation of the transmitted probability, then identify where finite bandwidth spoils a single-energy interpretation.
 
+## Run the experiments
+
+```sh
+./physics run quantum-tunneling
+./physics check quantum-tunneling validation
+./physics run quantum-tunneling investigation --study attenuation
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/04-quantum-tunneling/campaigns/demonstration/campaign.json) | [`scattering`](../../cases/04-quantum-tunneling/campaigns/demonstration/studies/scattering/wf_configs/parameters.json) |
+| [validation](../../cases/04-quantum-tunneling/campaigns/validation/campaign.json) | [`free`](../../cases/04-quantum-tunneling/campaigns/validation/studies/free/wf_configs/parameters.json), [`distance`](../../cases/04-quantum-tunneling/campaigns/validation/studies/distance/wf_configs/parameters.json), [`refinement`](../../cases/04-quantum-tunneling/campaigns/validation/studies/refinement/wf_configs/parameters.json), [`free-spectrum`](../../cases/04-quantum-tunneling/campaigns/validation/studies/free-spectrum/wf_configs/parameters.json) |
+| [investigation](../../cases/04-quantum-tunneling/campaigns/investigation/campaign.json) | [`attenuation`](../../cases/04-quantum-tunneling/campaigns/investigation/studies/attenuation/wf_configs/parameters.json), [`resonances`](../../cases/04-quantum-tunneling/campaigns/investigation/studies/resonances/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/04-quantum-tunneling/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The model retains five tensor operations per step. `free-spectrum` is a large free-packet phase check suitable for [testing CUDA](../execution.md). `attenuation` selects widths of at least 1.5 with transmission above 1e−10, incident over-barrier weight below 10% of transmission and final plateau change below 5%. `resonances` reports only sampled local maxima, with neighboring energies as brackets. The [small-grid test](../../cases/tests/reference.rs) compares the split propagator with independent periodic diagonalization.
+
+![The time-dependent scattering fractions and width-dependent transmission compared with the continuum average.](../figures/04-quantum-tunneling.svg)
+
+*CPU result from the `attenuation` study in reduced units.*
+
 ## Model
 
 A particle of mass $m$ moves on a long periodic interval. A rectangular barrier has height $V_0>0$ and width $b$. The potential vanishes elsewhere. Propagate
@@ -14,7 +36,7 @@ $$
 
 Start well to the left of the barrier with $\psi(x,0)\propto\exp[-(x-x_0)^2/(4\sigma_x^2)+ik_0x]$, $k_0>0$. Normalize with the grid spacing. Resolve the wavelength and the barrier on the grid. Choose $k_0\sigma_x$ large enough to control the negative-momentum tail and measure that tail. Use $\hbar=m=1$ for the initial dimensionless study.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Free motion.** Use the same discrete kinetic energy as the [ring experiment](../ring-modes.md). For a step $h$, multiply by $\exp[-ihV/(2\hbar)]$, Fourier transform, multiply each mode by $\exp[-ih\hbar\lambda_j/(2m)]$, inverse transform and repeat the potential half step. Verify the free phase, packet motion and norm. See the [split-operator Fourier method](https://www.mcc.uiuc.edu/summerschool/2006/presentations/Batista_AIMD_Sim.pdf#page=6).
 2. **Barrier scattering.** Scan incident central energy, barrier height and width. After separation integrate the density in three disjoint regions to obtain reflection $R$, probability still in the barrier $B$ and transmission $T$. Require $R+B+T$ to account for the initial norm. Measure a plateau before any periodic return. Double the available propagation distance to check it.

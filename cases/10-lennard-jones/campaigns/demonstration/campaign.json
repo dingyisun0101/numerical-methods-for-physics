@@ -1,0 +1,10 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "liquid",
+      "input": "studies/liquid",
+      "runner": "@runner@"
+    }
+  ]
+}

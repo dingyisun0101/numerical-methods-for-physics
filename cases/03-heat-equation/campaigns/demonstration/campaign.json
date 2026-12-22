@@ -1,0 +1,10 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "cooling",
+      "input": "studies/cooling",
+      "runner": "@runner@"
+    }
+  ]
+}

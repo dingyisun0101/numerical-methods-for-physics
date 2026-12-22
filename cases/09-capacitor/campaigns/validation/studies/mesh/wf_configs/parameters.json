@@ -1,0 +1,25 @@
+{
+  "capacitor": {
+    "n": {
+      "$sweep": [
+        48,
+        96,
+        192
+      ]
+    },
+    "side": 6,
+    "width": 2,
+    "gap": 0.5,
+    "tolerance": {
+      "$sweep": [
+        1e-8,
+        1e-11
+      ]
+    },
+    "geometry": "strips"
+  },
+  "analysis": {
+    "model": "capacitor",
+    "study": "mesh"
+  }
+}

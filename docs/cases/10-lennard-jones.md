@@ -4,6 +4,28 @@
 
 **Can deterministic collisions produce the same long-time transport signatures as a stochastically forced particle?** Measure equilibrium structure, pressure and self-diffusion in a three-dimensional fluid.
 
+## Run the experiments
+
+```sh
+./physics run lennard-jones
+./physics check lennard-jones validation
+./physics run lennard-jones investigation --study equation-of-state
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/10-lennard-jones/campaigns/demonstration/campaign.json) | [`liquid`](../../cases/10-lennard-jones/campaigns/demonstration/studies/liquid/wf_configs/parameters.json) |
+| [validation](../../cases/10-lennard-jones/campaigns/validation/campaign.json) | [`conservation`](../../cases/10-lennard-jones/campaigns/validation/studies/conservation/wf_configs/parameters.json) |
+| [investigation](../../cases/10-lennard-jones/campaigns/investigation/campaign.json) | [`equation-of-state`](../../cases/10-lennard-jones/campaigns/investigation/studies/equation-of-state/wf_configs/parameters.json), [`transport`](../../cases/10-lennard-jones/campaigns/investigation/studies/transport/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+Particles start on a simple cubic grid. During warmup the code rescales velocities every 20 steps, then removes thermal control. Production samples are five steps apart. `structure` averages the three axial wave vectors at each sampled magnitude. `transport` varies particle count and seed. Its displacement fit uses the latter half of the lag interval and its correlation integral stops at half the production duration. Both have shorter-window checks. The seed-based standard errors do not include finite-box bias.
+
+![The first peak of the radial distribution and the short-time crossover in mean squared displacement.](../figures/10-lennard-jones.svg)
+
+*CPU result from the `liquid` study in reduced units.*
+
 ## Model
 
 Use $N$ identical particles in a periodic cube of side $L$, with volume $V=L^3$ and number density $\rho=N/V$. Use reduced units of mass $m$, length $\sigma$, energy $\epsilon$ and time $\sigma\sqrt{m/\epsilon}$. The pair potential is
@@ -14,7 +36,7 @@ $$
 
 Choose a fixed cutoff $r_c<L/2$. Use the nearest periodic displacement for each pair. Below the cutoff set $u_s(r)=u(r)-u(r_c)-(r-r_c)u'(r_c)$ and above or at the cutoff set $u_s=0$. Derive the radial force from $-u_s'(r)$ so force and energy both vanish continuously at $r_c$. This [shifted-force model](https://arxiv.org/abs/1012.1116) changes forces inside the cutoff. State the convention when comparing with other data.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Pair checks.** Compare a periodic cell list with independent all-pairs [minimum-image distances](https://manual.gromacs.org/documentation/2024.4/reference-manual/algorithms/periodic-boundary-conditions.html). Include particles across opposite faces and near corners. Verify pair uniqueness, force antisymmetry, cutoff continuity and the force against a numerical energy derivative. Track unwrapped positions for transport separately from wrapped positions for search.
 2. **Equilibration and conservation.** Start from nonoverlapping positions and sampled thermal velocities with center-of-mass motion removed. Specify density, initial temperature, cutoff, system size and equilibration protocol. Check stationarity of kinetic and potential energy and structure. Switch off thermal control for fixed-volume, fixed-energy production using velocity Verlet. Test total momentum and energy drift under step refinement.

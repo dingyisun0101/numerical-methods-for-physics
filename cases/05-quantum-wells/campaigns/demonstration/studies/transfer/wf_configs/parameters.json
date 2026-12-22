@@ -1,0 +1,14 @@
+{
+  "quantum-wells": {
+    "n": 63,
+    "length": 8,
+    "height": 1,
+    "width": 1,
+    "step": 0.04,
+    "steps": 6200
+  },
+  "analysis": {
+    "model": "quantum-wells",
+    "study": "transfer"
+  }
+}

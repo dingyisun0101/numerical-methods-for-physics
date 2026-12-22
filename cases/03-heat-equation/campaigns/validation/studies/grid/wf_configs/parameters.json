@@ -1,0 +1,31 @@
+{
+  "heat-equation": {
+    "n": {
+      "$sweep": [
+        32,
+        64,
+        128
+      ]
+    },
+    "length": 16,
+    "ratio": {
+      "$sweep": [
+        0.15,
+        0.3
+      ]
+    },
+    "mode": 2,
+    "steps": 64,
+    "method": {
+      "$sweep": [
+        "forward",
+        "midpoint",
+        "exact"
+      ]
+    }
+  },
+  "analysis": {
+    "model": "heat-equation",
+    "study": "grid"
+  }
+}

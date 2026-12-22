@@ -1,0 +1,29 @@
+{
+  "quantum-tunneling": {
+    "n": 1024,
+    "dx": 0.25,
+    "step": 0.08,
+    "steps": 550,
+    "k": {
+      "$sweep": [
+        1.85,
+        2,
+        2.2,
+        2.4,
+        2.6
+      ]
+    },
+    "sigma": {
+      "$sweep": [
+        4,
+        7
+      ]
+    },
+    "width": 2,
+    "height": 1.6
+  },
+  "analysis": {
+    "model": "quantum-tunneling",
+    "study": "resonances"
+  }
+}

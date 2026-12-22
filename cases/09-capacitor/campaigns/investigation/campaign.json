@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "spacing",
+      "input": "studies/spacing",
+      "runner": "@runner@"
+    },
+    {
+      "id": "enclosure",
+      "input": "studies/enclosure",
+      "runner": "@runner@"
+    }
+  ]
+}

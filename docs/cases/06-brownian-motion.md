@@ -4,6 +4,28 @@
 
 **When does a particle forget its initial velocity?** Estimate the velocity relaxation time and the diffusion coefficient, then locate the crossover between ballistic and diffusive motion.
 
+## Run the experiments
+
+```sh
+./physics run brownian-motion
+./physics check brownian-motion validation
+./physics run brownian-motion investigation --study diffusion
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/06-brownian-motion/campaigns/demonstration/campaign.json) | [`crossover`](../../cases/06-brownian-motion/campaigns/demonstration/studies/crossover/wf_configs/parameters.json) |
+| [validation](../../cases/06-brownian-motion/campaigns/validation/campaign.json) | [`step-bias`](../../cases/06-brownian-motion/campaigns/validation/studies/step-bias/wf_configs/parameters.json) |
+| [investigation](../../cases/06-brownian-motion/campaigns/investigation/campaign.json) | [`diffusion`](../../cases/06-brownian-motion/campaigns/investigation/studies/diffusion/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+Each member evolves two independent ensembles of equal size, one initially thermal and one at rest. The velocity decay fit uses positive correlations through 1.5 relaxation times. The displacement fit starts at six relaxation times. Compare `D_msd` and `D_gk` with `D_reference`. The diffusion study groups three independent seeds at each friction and temperature. Its reported standard errors measure variation between seeds.
+
+![The equilibrium displacement grows while the cold ensemble approaches the thermal velocity variance.](../figures/06-brownian-motion.svg)
+
+*CPU result from the `crossover` study in reduced units.*
+
 ## Model
 
 Use independent particles in one unbounded dimension, each with mass $m>0$. A bath has temperature $T>0$ and velocity damping rate $\gamma>0$ in inverse time. With independent standard Wiener processes $W$,
@@ -14,9 +36,9 @@ $$
 
 Set $x(0)=0$. Use a Maxwellian velocity component of variance $s^2=k_BT/m$ for equilibrium measurements. A separate relaxation study starts at $v(0)=0$. Keep the two ensembles distinct.
 
-For step $h$ and $c=e^{-\gamma h}$, the [velocity thermostat](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/src/evolution/langevin.rs) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. A proposed displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
+For step $h$ and $c=e^{-\gamma h}$, the [velocity thermostat](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/src/evolution/langevin.rs) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Thermalization.** From rest, compare the transient velocity variance with $s^2(1-e^{-2\gamma t})$. At equilibrium plot the Gaussian component distribution, check $\langle mv^2\rangle=k_BT$, and fit the decay of $C_v(t)=\langle v(0)v(t)\rangle$ to estimate $\tau=1/\gamma$.
 2. **Transport crossover.** Measure the equilibrium mean squared displacement $M(t)=\langle[x(t)-x(0)]^2\rangle$. Integrating the [velocity correlation](https://boulderschool.yale.edu/sites/default/files/files/lecturenotes.pdf#page=41) gives

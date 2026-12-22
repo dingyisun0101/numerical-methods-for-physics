@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "alternating",
+      "input": "studies/alternating",
+      "runner": "@runner@"
+    },
+    {
+      "id": "grid",
+      "input": "studies/grid",
+      "runner": "@runner@"
+    }
+  ]
+}

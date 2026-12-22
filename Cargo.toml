@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["cases", "cases/01-harmonic-oscillator", "runner"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+[workspace.dependencies]
+staged-physics = { version = "=0.1.0", features = ["cpu", "particles", "stochastic", "networks"] }
+staged-math = { version = "=0.3.0", features = ["transforms"] }
+scientific-workflow = "=0.19.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.physics-runner]
+opt-level = 2
+strip = "symbols"
+
+[profile.dev.package.physics-models]
+opt-level = 2

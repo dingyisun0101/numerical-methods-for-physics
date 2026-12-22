@@ -1,8 +1,8 @@
 # Project guide
 
-[Repository home](../README.md) · [Campaigns](workflow-and-campaigns.md) · [Execution](execution.md) · [Suite roadmap](suite.md)
+[Repository home](../README.md) · [Campaigns](workflow-and-campaigns.md) · [Execution](execution.md) · [Suite capabilities](suite.md)
 
-Each project starts with a phenomenon and ends with a measurement. A successful fit gives an estimate from computed data, a range over which the estimate is reliable, and a check against a prediction. The project pages describe planned studies. All example parameters are starting points for validation.
+Each project starts with a phenomenon and ends with a measurement. A successful fit gives an estimate from computed data, a range over which the estimate is reliable, and a check against a prediction. Every project includes a model, study inputs and Rust analysis. The guides separate the supplied runs from further checks a reader can perform. The [verification report](verification.md) records measurements on one machine. Some investigations need more resolution or independent samples before their conclusions can be generalized.
 
 ## Ten investigations
 
@@ -41,6 +41,6 @@ A result can be inconclusive. If a fit depends strongly on a cutoff or an uncert
 | How do equilibrium fluctuations predict response? | 06, 08, 10 | Compare velocity correlations, magnetic susceptibility and transport. |
 | What do boundaries change? | 03, 05, 09 | Compare periodic, hard-wall and fixed-potential operators. |
 
-## Development order
+## Dependencies between lessons
 
-The first four projects share a compact set of time-stepping and spectral tests. Projects 05–06 introduce stationary and stochastic problems. Projects 07–08 add composed integrators and a sequential sampling rule. Projects 09–10 motivate the [sparse solver and periodic interaction extensions](suite.md). This order describes development dependencies. Readers can start with any model.
+The first four projects share a compact set of time-stepping and spectral tests. Projects 05–06 introduce stationary and stochastic problems. Projects 07–08 add composed integrators and a sequential sampling rule. Projects 09–10 use the [sparse solver and periodic interaction extensions](suite.md). This order describes development dependencies. Readers can start with any model.

@@ -1,0 +1,22 @@
+{
+  "harmonic-oscillator": {
+    "method": {
+      "$sweep": [
+        "forward",
+        "symplectic"
+      ]
+    },
+    "equation": {
+      "anchored": {
+        "rest_length": 1
+      }
+    },
+    "mass": 1,
+    "stiffness": 1,
+    "step": 0.05,
+    "amplitude": 0.1
+  },
+  "analysis": {
+    "study": "phase"
+  }
+}

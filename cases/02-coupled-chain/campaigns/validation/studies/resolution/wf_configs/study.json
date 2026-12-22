@@ -1,0 +1,42 @@
+{
+  "workflow_schema": 2,
+  "seed": 924503,
+  "phases": {
+    "simulate": {
+      "tasks": [
+        {
+          "simulation": "coupled-chain",
+          "run_until": {
+            "iteration": 1
+          },
+          "record": {
+            "diagnostics": {
+              "at": [
+                "initial",
+                "final"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "analyze": {
+      "after": [
+        "simulate"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--analyze-study"
+          ],
+          "artifacts": {
+            "processed": [
+              "artifacts"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

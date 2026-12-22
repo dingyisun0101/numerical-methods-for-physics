@@ -4,13 +4,35 @@
 
 **How rapidly does a temperature contrast disappear?** Estimate thermal diffusivity $D$ and the dynamic exponent $z$ from decaying modes. Recover the same $D$ independently from a spreading pulse.
 
+## Run the experiments
+
+```sh
+./physics run heat-equation
+./physics check heat-equation validation
+./physics run heat-equation investigation --study relaxation
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/03-heat-equation/campaigns/demonstration/campaign.json) | [`cooling`](../../cases/03-heat-equation/campaigns/demonstration/studies/cooling/wf_configs/parameters.json) |
+| [validation](../../cases/03-heat-equation/campaigns/validation/campaign.json) | [`alternating`](../../cases/03-heat-equation/campaigns/validation/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/03-heat-equation/campaigns/validation/studies/grid/wf_configs/parameters.json) |
+| [investigation](../../cases/03-heat-equation/campaigns/investigation/campaign.json) | [`relaxation`](../../cases/03-heat-equation/campaigns/investigation/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/03-heat-equation/campaigns/investigation/studies/spreading/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Mode zero in the input selects a localized pulse. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
+
+![Three methods give slightly different diffusivities as a sinusoidal temperature profile relaxes.](../figures/03-heat-equation.svg)
+
+*CPU result from the `cooling` study in reduced units.*
+
 ## Model
 
 A homogeneous ring of circumference $L$ has no sources or losses. Its temperature satisfies $\partial_t T=D\,\partial_x^2T$, with $D>0$ in length squared per time and periodic boundaries. Use the positive [difference operator](../ring-modes.md) $K$ with spacing $a=L/N$. Then $\dot T=-DKT$ on the grid.
 
 Start with $T(x,0)=T_0+A\cos(qx)$, where $q=2\pi j/L$ and $j\ne0$. The continuum contrast decays at rate $Dq^2$. On the grid the rate is $D\lambda_j$. Preserve the mean temperature.
 
-## Planned studies
+## Experiments and further checks
 
 1. **One mode, three integrators.** For step $h$ use forward Euler, Crank–Nicolson and exact propagation of each discrete Fourier mode. For $s=hD\lambda_j$ the expected one-step factors are
 

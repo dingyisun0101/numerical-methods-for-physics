@@ -4,6 +4,28 @@
 
 **Can a collection of trajectories recover all three of Kepler's laws?** Infer the period law and gravitational parameter from the data. Track the slow rotation of a numerical ellipse as a separate integration error.
 
+## Run the experiments
+
+```sh
+./physics run kepler
+./physics check kepler validation
+./physics run kepler investigation --study periods
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/07-kepler/campaigns/demonstration/campaign.json) | [`ellipse`](../../cases/07-kepler/campaigns/demonstration/studies/ellipse/wf_configs/parameters.json) |
+| [validation](../../cases/07-kepler/campaigns/validation/campaign.json) | [`integrators`](../../cases/07-kepler/campaigns/validation/studies/integrators/wf_configs/parameters.json) |
+| [investigation](../../cases/07-kepler/campaigns/investigation/campaign.json) | [`periods`](../../cases/07-kepler/campaigns/investigation/studies/periods/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The reduced gravitational parameter is one. The ellipse fit has a free center and orientation. Compare `focus_offset`, `turning_axis` and `area_rate_error` with the trajectory. The period fit uses interpolated periapses, measured axes and Verlet trajectories. Circular controls omit the periapsis diagnostics. The integration study uses the same number of steps at each resolution, so its final times differ.
+
+![The trajectory follows an ellipse. The numerical energy changes most near periapsis.](../figures/07-kepler.svg)
+
+*CPU result from the `ellipse` study in reduced units.*
+
 ## Model
 
 In the center-of-mass reduction of two Newtonian point masses, the planar relative position obeys
@@ -14,9 +36,9 @@ $$
 
 For semimajor axis $a>0$ and eccentricity $0<e<1$, start at periapsis with $\mathbf r=(a(1-e),0)$ and $\mathbf v=(0,\sqrt{\mu(1+e)/(a(1-e))})$. The initial dimensionless case uses $\mu=a=1$ and $e=0.6$. Exclude collisions, softening and external perturbations. Use a circular orbit separately to check the speed.
 
-The [radial power law](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/src/law/radial.rs) supplies a signed scalar. Multiply the inward acceleration magnitude with the correct direction. Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
+The [radial power law](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/src/law/radial.rs) supplies a signed scalar. Multiply the inward acceleration magnitude with the correct direction. Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
 
-## Planned studies
+## Experiments and further checks
 
 1. **First law.** Fit an ellipse to sampled positions, allowing its center and orientation to vary. Compare the fitted focus with the force center. Estimate $a$ and $e$ from the fit and check them against the turning radii.
 2. **Second law.** Measure swept areas over equal time intervals by adding signed triangle areas. Compare the areal rates near periapsis and apoapsis and test against half the specific angular momentum. Refine the recording cadence to separate polygon error from integration error.

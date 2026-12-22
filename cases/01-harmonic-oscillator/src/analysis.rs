@@ -1,0 +1,208 @@
+//! Estimates from observed states. Only the error diagnostics use the analytic solution.
+use crate::{Parameters, Result, Sample};
+use serde::Serialize;
+use std::f64::consts::TAU;
+
+/// Diagnostics through the selected common physical time, inclusive.
+#[derive(Debug, Serialize)]
+pub struct Metrics {
+    pub end_time: f64,
+    pub transitions: usize,
+    pub min_energy_ratio: f64,
+    pub max_energy_ratio: f64,
+    pub joint_error: f64,
+    /// Unwrapped phase relative to the exact solution. Undefined for stability scans at or above 2.
+    pub phase_drift_rad: Option<f64>,
+    pub complete_cycles: usize,
+    /// Time between successive downward crossings, averaged over all complete cycles.
+    pub period: Option<f64>,
+    pub reference_period: f64,
+}
+
+pub fn measure(p: Parameters, series: &[Sample], at_time: Option<f64>) -> Result<Metrics> {
+    p.validate()?;
+    let Some(first) = series.first() else {
+        return Err("empty trajectory".into());
+    };
+    let end_time = at_time.unwrap_or(series.last().unwrap().time);
+    let n = (end_time / p.step).round() as usize;
+    let close = |a: f64, b: f64| (a - b).abs() <= 64. * f64::EPSILON * a.abs().max(b.abs());
+    if !end_time.is_finite() || n == 0 || n >= series.len() || !close(series[n].time, end_time) {
+        return Err("requested time is absent from trajectory".into());
+    }
+    if !close(first.q, p.amplitude) || first.v != 0. || first.energy <= 0. {
+        return Err("wrong initial conditions".into());
+    }
+    let omega = p.omega();
+    let (mut low, mut high) = (1.0_f64, 1.0_f64);
+    let mut phase = 0.;
+    let mut crossings = Vec::new();
+    for (i, s) in series[..=n].iter().enumerate() {
+        if ![s.time, s.q, s.v, s.energy].iter().all(|v| v.is_finite())
+            || !close(s.time, i as f64 * p.step)
+            || !close(s.energy, p.energy(s.q, s.v))
+        {
+            return Err(format!("invalid sample or cadence at iteration {i}").into());
+        }
+        let ratio = s.energy / first.energy;
+        if !ratio.is_finite() {
+            return Err("energy ratio overflow".into());
+        }
+        low = low.min(ratio);
+        high = high.max(ratio);
+        if i == 0 {
+            continue;
+        }
+        let prev = series[i - 1];
+        if prev.q > 0. && s.q <= 0. {
+            crossings.push(prev.time + (s.time - prev.time) * prev.q / (prev.q - s.q));
+        }
+        let angle = |x: &Sample| (-x.v / omega).atan2(x.q);
+        let delta = angle(s) - angle(&prev);
+        phase += delta.sin().atan2(delta.cos());
+    }
+    let complete_cycles = crossings.len().saturating_sub(1);
+    let period = (complete_cycles > 0)
+        .then(|| (crossings[complete_cycles] - crossings[0]) / complete_cycles as f64);
+    let (q, v) = p.exact(end_time);
+    let end = series[n];
+    Ok(Metrics {
+        end_time,
+        transitions: n,
+        min_energy_ratio: low,
+        max_energy_ratio: high,
+        joint_error: (end.q - q).hypot((end.v - v) / omega),
+        phase_drift_rad: (p.step * omega < 2.).then_some(phase - omega * end_time),
+        complete_cycles,
+        period,
+        reference_period: TAU / omega,
+    })
+}
+
+/// Ordinary least squares in log space for a one- or two-variable power law.
+#[derive(Debug, Serialize)]
+pub struct Fit {
+    pub count: usize,
+    pub prefactor: f64,
+    pub first_exponent: f64,
+    pub second_exponent: Option<f64>,
+    pub rms_log_residual: f64,
+    pub max_abs_log_residual: f64,
+}
+/// Each row contains two independent scales and a positive observation.
+/// For convergence fits the second scale is held at one and its slope omitted.
+fn regress(rows: &[[f64; 3]], joint: bool) -> Result<Fit> {
+    let count = rows.len();
+    if count < if joint { 4 } else { 3 }
+        || rows.iter().flatten().any(|&x| x <= 0. || !x.is_finite())
+    {
+        return Err("insufficient positive finite measurements for a fit".into());
+    }
+    let logs: Vec<_> = rows.iter().map(|r| r.map(f64::ln)).collect();
+    let mean = |i: usize| logs.iter().map(|r| r[i]).sum::<f64>() / count as f64;
+    let cov = |i: usize, j: usize| {
+        let (a, b) = (mean(i), mean(j));
+        logs.iter().map(|r| (r[i] - a) * (r[j] - b)).sum::<f64>()
+    };
+    let (xx, xy, yy, xz, yz) = (cov(0, 0), cov(0, 1), cov(1, 1), cov(0, 2), cov(1, 2));
+    if xx <= 0. {
+        return Err("first scale has no variation".into());
+    }
+    let (p, s) = if joint {
+        let det = xx * yy - xy * xy;
+        if det <= 64. * f64::EPSILON * xx * yy {
+            return Err("mass and stiffness must vary independently".into());
+        }
+        ((xz * yy - yz * xy) / det, (yz * xx - xz * xy) / det)
+    } else {
+        (xz / xx, 0.)
+    };
+    let b = mean(2) - p * mean(0) - s * mean(1);
+    let residuals = logs.iter().map(|[x, y, z]| (z - b - p * x - s * y).abs());
+    let rms = (residuals.clone().map(|r| r * r).sum::<f64>() / count as f64).sqrt();
+    if ![p, s, b.exp(), rms].iter().all(|x| x.is_finite()) {
+        return Err("non-finite fit".into());
+    }
+    Ok(Fit {
+        count,
+        prefactor: b.exp(),
+        first_exponent: p,
+        second_exponent: joint.then_some(s),
+        rms_log_residual: rms,
+        max_abs_log_residual: residuals.fold(0., f64::max),
+    })
+}
+
+/// Rows are [mass, stiffness, measured period]. Neither exponent is fixed.
+pub fn period_law(rows: &[[f64; 3]]) -> Result<Fit> {
+    regress(rows, true)
+}
+/// Rows are [time step, joint final error] at the same physical time.
+pub fn convergence(rows: &[[f64; 2]]) -> Result<Fit> {
+    regress(
+        &rows.iter().map(|&[h, e]| [h, 1., e]).collect::<Vec<_>>(),
+        false,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Equation, Method};
+
+    #[test]
+    fn estimates_unconstrained_powers_and_rejects_degenerate_designs() -> Result<()> {
+        let mut rows = Vec::new();
+        for m in [0.25_f64, 1., 4.] {
+            for k in [0.5_f64, 2.] {
+                rows.push([m, k, 3.7 * m.powf(-0.37) * k.powf(1.42)]);
+            }
+        }
+        let fit = period_law(&rows)?;
+        assert!((fit.prefactor - 3.7).abs() < 1e-12 && (fit.first_exponent + 0.37).abs() < 1e-12);
+        assert!(
+            (fit.second_exponent.unwrap() - 1.42).abs() < 1e-12 && fit.rms_log_residual < 1e-12
+        );
+        assert!(period_law(&[[1.; 3], [2.; 3], [3.; 3], [4.; 3]]).is_err());
+        assert!(
+            (convergence(&[[1., 4.], [0.5, 1.], [0.25, 0.25]])?.first_exponent - 2.).abs() < 1e-12
+        );
+        assert!(convergence(&[[1., 0.]; 3]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn recovers_crossing_interval_and_unwraps_phase() -> Result<()> {
+        let p = Parameters {
+            mass: 1.,
+            stiffness: 4.,
+            step: 0.01,
+            amplitude: 0.1,
+            method: Method::Forward,
+            equation: Equation::Displacement,
+        };
+        // A signal with a frequency deliberately different from the model's reference.
+        let mut series: Vec<_> = (0..=2000)
+            .map(|i| {
+                let time = i as f64 * p.step;
+                let angle = 1.7 * time;
+                let (q, v) = (0.1 * angle.cos(), -0.2 * angle.sin());
+                Sample {
+                    time,
+                    q,
+                    v,
+                    energy: p.energy(q, v),
+                }
+            })
+            .collect();
+        let m = measure(p, &series, None)?;
+        assert!((m.period.unwrap() - TAU / 1.7).abs() < 1e-6);
+        assert_eq!(m.complete_cycles, 5);
+        assert!((m.phase_drift_rad.unwrap() + 6.).abs() < 1e-10);
+        assert_eq!(measure(p, &series, Some(2.))?.period, None);
+        assert!(measure(p, &series, Some(0.015)).is_err());
+        series.remove(5);
+        assert!(measure(p, &series, Some(3.)).is_err());
+        Ok(())
+    }
+}

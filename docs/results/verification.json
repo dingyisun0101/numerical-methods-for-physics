@@ -1,0 +1,354 @@
+[
+  {
+    "model": "harmonic-oscillator",
+    "campaign": "demonstration",
+    "study": "phase",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "harmonic-oscillator",
+    "campaign": "investigation",
+    "study": "period-law",
+    "trajectories_per_mode": 36,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "harmonic-oscillator",
+    "campaign": "validation",
+    "study": "convergence",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "harmonic-oscillator",
+    "campaign": "validation",
+    "study": "stability",
+    "trajectories_per_mode": 20,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "coupled-chain",
+    "campaign": "demonstration",
+    "study": "pulse",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "coupled-chain",
+    "campaign": "investigation",
+    "study": "dispersion",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "coupled-chain",
+    "campaign": "validation",
+    "study": "resolution",
+    "trajectories_per_mode": 4,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "campaign": "demonstration",
+    "study": "cooling",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "campaign": "investigation",
+    "study": "relaxation",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "campaign": "investigation",
+    "study": "spreading",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "campaign": "validation",
+    "study": "alternating",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "campaign": "validation",
+    "study": "grid",
+    "trajectories_per_mode": 18,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "demonstration",
+    "study": "scattering",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "investigation",
+    "study": "attenuation",
+    "trajectories_per_mode": 5,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "investigation",
+    "study": "resonances",
+    "trajectories_per_mode": 10,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "validation",
+    "study": "distance",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "validation",
+    "study": "free",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "validation",
+    "study": "free-spectrum",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 544,
+    "max_absolute_difference": 3.990588947451001e-15
+  },
+  {
+    "model": "quantum-tunneling",
+    "campaign": "validation",
+    "study": "refinement",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-wells",
+    "campaign": "demonstration",
+    "study": "transfer",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-wells",
+    "campaign": "investigation",
+    "study": "splitting",
+    "trajectories_per_mode": 8,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-wells",
+    "campaign": "validation",
+    "study": "box",
+    "trajectories_per_mode": 9,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "quantum-wells",
+    "campaign": "validation",
+    "study": "refine",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "brownian-motion",
+    "campaign": "demonstration",
+    "study": "crossover",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "brownian-motion",
+    "campaign": "investigation",
+    "study": "diffusion",
+    "trajectories_per_mode": 27,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "brownian-motion",
+    "campaign": "validation",
+    "study": "step-bias",
+    "trajectories_per_mode": 9,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "kepler",
+    "campaign": "demonstration",
+    "study": "ellipse",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "kepler",
+    "campaign": "investigation",
+    "study": "periods",
+    "trajectories_per_mode": 8,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "kepler",
+    "campaign": "validation",
+    "study": "integrators",
+    "trajectories_per_mode": 12,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "ising",
+    "campaign": "demonstration",
+    "study": "magnet",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "ising",
+    "campaign": "investigation",
+    "study": "field",
+    "trajectories_per_mode": 144,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "ising",
+    "campaign": "investigation",
+    "study": "scaling",
+    "trajectories_per_mode": 140,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "ising",
+    "campaign": "validation",
+    "study": "enumeration",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "ising",
+    "campaign": "validation",
+    "study": "small-chains",
+    "trajectories_per_mode": 9,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "demonstration",
+    "study": "fringing",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "investigation",
+    "study": "enclosure",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "investigation",
+    "study": "spacing",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "validation",
+    "study": "harmonic",
+    "trajectories_per_mode": 3,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "validation",
+    "study": "mesh",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "capacitor",
+    "campaign": "validation",
+    "study": "uniform",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "lennard-jones",
+    "campaign": "demonstration",
+    "study": "liquid",
+    "trajectories_per_mode": 1,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "lennard-jones",
+    "campaign": "investigation",
+    "study": "equation-of-state",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "lennard-jones",
+    "campaign": "investigation",
+    "study": "transport",
+    "trajectories_per_mode": 6,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  },
+  {
+    "model": "lennard-jones",
+    "campaign": "validation",
+    "study": "conservation",
+    "trajectories_per_mode": 2,
+    "gpu_launches": 0,
+    "max_absolute_difference": 0
+  }
+]

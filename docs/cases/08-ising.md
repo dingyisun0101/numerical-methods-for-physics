@@ -4,6 +4,28 @@
 
 **How much can finite lattices tell us about an infinite magnet?** Estimate the critical temperature and six static critical exponents. Report which quantities the data actually resolve. Use the known solution to evaluate the estimates after fitting.
 
+## Run the experiments
+
+```sh
+./physics run ising
+./physics check ising validation
+./physics run ising investigation --study scaling
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/08-ising/campaigns/demonstration/campaign.json) | [`magnet`](../../cases/08-ising/campaigns/demonstration/studies/magnet/wf_configs/parameters.json) |
+| [validation](../../cases/08-ising/campaigns/validation/campaign.json) | [`enumeration`](../../cases/08-ising/campaigns/validation/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/08-ising/campaigns/validation/studies/small-chains/wf_configs/parameters.json) |
+| [investigation](../../cases/08-ising/campaigns/investigation/campaign.json) | [`scaling`](../../cases/08-ising/campaigns/investigation/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/08-ising/campaigns/investigation/studies/field/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/08-ising/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+`enumeration` visits every four-by-four configuration and tests every possible flip. Compare it with `small-chains` at the same three temperatures. `scaling` combines five sizes, seven temperatures and four independent chains in one Workflow study. `field` uses a separate, fixed temperature bracket. Inspect the [measured estimates and limitations](../verification.md) before interpreting the exponents.
+
+![Binder cumulants cross near the critical temperature. The susceptibility peak grows with lattice size.](../figures/08-ising.svg)
+
+*CPU result from the `scaling` study in reduced units.*
+
 ## Magnet and sampling rule
 
 Place spins $s_i\in\{-1,+1\}$ on a periodic $L\times L$ square lattice, $N=L^2$, with nearest-neighbor ferromagnetic coupling $J>0$ and uniform field $H$.
@@ -14,7 +36,7 @@ $$
 
 Count each undirected bond once. Use $J=k_B=1$ for dimensionless measurements. At temperature $T>0$ choose a site uniformly with replacement. A flip has $\Delta E=2s_i(J\sum_{j\sim i}s_j+H)$. Accept with probability $\min(1,e^{-\Delta E/(k_BT)})$. Each subsequent proposal sees all accepted flips. One sweep is $N$ attempts, including rejected moves. See [Metropolis sampling](https://computational-physics.tripos.org/notes/monte-carlo).
 
-The [suite energy observable](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/tests/read_only_observations.rs) uses integral coefficients. At zero field use the exact integer result as an independent check. For varying fields retain the exact bond sum and $M$ separately and form the physical energy with the specified field in the analysis and acceptance law. Do not round small fields to integers.
+The [suite energy observable](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/tests/read_only_observations.rs) uses integral coefficients. The model checks its incremental integer sums against a complete recount. For varying fields retain the exact bond sum and $M$ separately and form the physical energy with the specified field in the analysis and acceptance law. Do not round small fields to integers.
 
 ## Record enough to estimate uncertainty
 
@@ -33,7 +55,7 @@ Report energy and absolute magnetization per spin. Distinguish the finite-volume
 | --- | --- |
 | Exact validation | Enumerate all 65,536 configurations at $L=4$ independently. Check every local energy difference against full recomputation, then compare thermal moments with Boltzmann sums at several temperatures. |
 | Thermodynamics | Scan temperature from ordered and random initial states. Plot energy, absolute magnetization, specific heat, susceptibility and magnetization histograms. Determine where the production grid needs resolution. |
-| Finite-size scaling | Include every size and temperature needed for a joint fit in one study. Candidate sizes are 8, 16, 32, 64 and 128, subject to equilibration and precision checks. Estimate crossing drift, scaling ratios and logarithmic growth. |
+| Finite-size scaling | Include every size and temperature needed for a joint fit in one study. The teaching sweep uses 6, 8, 12, 16 and 24. Extend to larger sizes only after checking equilibration and precision. Estimate crossing drift, scaling ratios and logarithmic growth. |
 | Correlations | Measure the translationally averaged spin correlation and a correlation length above the transition. At criticality fit the spatial decay over distances well above one lattice spacing and well below $L/2$. |
 | Field response | At the estimated critical temperature, sweep positive and negative fields and multiple sizes. Resolve the region between finite-size rounding and saturation. |
 | Critical slowing down | Estimate integrated autocorrelation times of energy and absolute magnetization in sweeps. Fit their dependence on size near criticality. The resulting dynamic exponent belongs to the chosen update dynamics and observable. |

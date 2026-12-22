@@ -1,0 +1,44 @@
+{
+  "workflow_schema": 2,
+  "phases": {
+    "simulate": {
+      "tasks": [
+        {
+          "simulation": "harmonic-oscillator",
+          "run_until": {
+            "iteration": 400
+          },
+          "record": {
+            "trajectory": {
+              "every_iterations": 1
+            },
+            "conditions": {
+              "at": [
+                "initial",
+                "final"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "analyze": {
+      "after": [
+        "simulate"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--analyze-oscillator"
+          ],
+          "artifacts": {
+            "processed": [
+              "artifacts"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

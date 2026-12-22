@@ -1,0 +1,23 @@
+{
+  "capacitor": {
+    "n": 192,
+    "side": 6,
+    "width": 2,
+    "gap": {
+      "$sweep": [
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.75,
+        1
+      ]
+    },
+    "tolerance": 1e-10,
+    "geometry": "strips"
+  },
+  "analysis": {
+    "model": "capacitor",
+    "study": "spacing"
+  }
+}

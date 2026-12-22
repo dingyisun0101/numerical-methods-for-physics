@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "enumeration",
+      "input": "studies/enumeration",
+      "runner": "@runner@"
+    },
+    {
+      "id": "small-chains",
+      "input": "studies/small-chains",
+      "runner": "@runner@"
+    }
+  ]
+}

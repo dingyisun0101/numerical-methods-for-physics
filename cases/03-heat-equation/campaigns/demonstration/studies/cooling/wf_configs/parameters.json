@@ -1,0 +1,20 @@
+{
+  "heat-equation": {
+    "n": 64,
+    "length": 16,
+    "ratio": 0.3,
+    "mode": 2,
+    "steps": 64,
+    "method": {
+      "$sweep": [
+        "forward",
+        "midpoint",
+        "exact"
+      ]
+    }
+  },
+  "analysis": {
+    "model": "heat-equation",
+    "study": "cooling"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "heat-equation": {
+    "n": 64,
+    "length": {
+      "$sweep": [
+        16,
+        24
+      ]
+    },
+    "ratio": 0.3,
+    "mode": 0,
+    "steps": 32,
+    "method": "exact"
+  },
+  "analysis": {
+    "model": "heat-equation",
+    "study": "spreading"
+  }
+}

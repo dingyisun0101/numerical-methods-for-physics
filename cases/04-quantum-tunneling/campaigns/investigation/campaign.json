@@ -1,0 +1,15 @@
+{
+  "campaign_schema": 1,
+  "studies": [
+    {
+      "id": "attenuation",
+      "input": "studies/attenuation",
+      "runner": "@runner@"
+    },
+    {
+      "id": "resonances",
+      "input": "studies/resonances",
+      "runner": "@runner@"
+    }
+  ]
+}

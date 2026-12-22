@@ -1,0 +1,20 @@
+{
+  "capacitor": {
+    "n": {
+      "$sweep": [
+        16,
+        32,
+        64
+      ]
+    },
+    "side": 6,
+    "width": 2,
+    "gap": 0.5,
+    "tolerance": 1e-10,
+    "geometry": "smooth"
+  },
+  "analysis": {
+    "model": "capacitor",
+    "study": "harmonic"
+  }
+}

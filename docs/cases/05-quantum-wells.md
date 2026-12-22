@@ -4,6 +4,28 @@
 
 **Can you predict the time it takes probability to move between wells by measuring two stationary energies?** First establish the energy law of the empty box. Then add a barrier and compare an energy difference with a clock measurement.
 
+## Run the experiments
+
+```sh
+./physics run quantum-wells
+./physics check quantum-wells validation
+./physics run quantum-wells investigation --study splitting
+```
+
+| Campaign | Study inputs |
+| --- | --- |
+| [demonstration](../../cases/05-quantum-wells/campaigns/demonstration/campaign.json) | [`transfer`](../../cases/05-quantum-wells/campaigns/demonstration/studies/transfer/wf_configs/parameters.json) |
+| [validation](../../cases/05-quantum-wells/campaigns/validation/campaign.json) | [`box`](../../cases/05-quantum-wells/campaigns/validation/studies/box/wf_configs/parameters.json), [`refine`](../../cases/05-quantum-wells/campaigns/validation/studies/refine/wf_configs/parameters.json) |
+| [investigation](../../cases/05-quantum-wells/campaigns/investigation/campaign.json) | [`splitting`](../../cases/05-quantum-wells/campaigns/investigation/studies/splitting/wf_configs/parameters.json) |
+
+[Model and analysis](../../cases/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+`box` varies both grid size and length. It checks every level against the discrete spectrum and fits the lowest four modes of the first grid. For a symmetric barrier, compare the ground-doublet gap and predicted period with downward crossings of the left probability. The initial state uses the two lowest eigenvectors. The time evolution uses a separate tridiagonal solve. Inspect `parity_0`, `parity_1`, `residual` and `norm_error` as well as the period ratio.
+
+![Even and odd stationary states combine into a packet that periodically moves between the wells.](../figures/05-quantum-wells.svg)
+
+*CPU result from the `transfer` study in reduced units.*
+
 ## Model
 
 A particle of mass $m$ is confined to $0<x<L$ with $\psi(0)=\psi(L)=0$. On $N$ interior sites with $a=L/(N+1)$ form $H=\hbar^2 K/(2m)+\mathrm{diag}(V)$. Use the [ring difference matrix](../ring-modes.md) without wraparound entries. Keep the full diagonal $2/a^2$ even next to the walls.
@@ -17,7 +39,7 @@ $$
 
 For the double well add a centered rectangular barrier of height $V_0$ and width $0<b<L$. Keep the two outer walls fixed.
 
-## Planned studies
+## Experiments and further checks
 
 1. **Quantization.** Solve the Hermitian eigenproblem. Sort energies and vectors together, normalize in the grid-weighted inner product, and inspect nodes and reflection parity. Fit $E_n\propto n^p L^s$ for low modes across widths with comparable resolution. Test $p=2$, $s=-2$ and second-order energy convergence at fixed $n$.
 2. **Tunnel splitting.** Scan barrier width and height. Track the lowest even and odd energies and their difference $\Delta E=E_{\mathrm{odd}}-E_{\mathrm{even}}$. Refine the barrier representation and compare the splitting to both eigenpair residuals and grid sensitivity. Treat unresolved splittings as limits on the measurement.

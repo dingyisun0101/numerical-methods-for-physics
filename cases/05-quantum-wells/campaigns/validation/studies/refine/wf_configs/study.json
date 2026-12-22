@@ -1,0 +1,42 @@
+{
+  "workflow_schema": 2,
+  "seed": 924506,
+  "phases": {
+    "simulate": {
+      "tasks": [
+        {
+          "simulation": "quantum-wells",
+          "run_until": {
+            "iteration": 1
+          },
+          "record": {
+            "diagnostics": {
+              "at": [
+                "initial",
+                "final"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "analyze": {
+      "after": [
+        "simulate"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--analyze-study"
+          ],
+          "artifacts": {
+            "processed": [
+              "artifacts"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

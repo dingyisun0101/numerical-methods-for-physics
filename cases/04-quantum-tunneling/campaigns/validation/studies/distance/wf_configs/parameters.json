@@ -1,0 +1,21 @@
+{
+  "quantum-tunneling": {
+    "n": {
+      "$sweep": [
+        1024,
+        2048
+      ]
+    },
+    "dx": 0.25,
+    "step": 0.08,
+    "steps": 800,
+    "k": 1.4,
+    "sigma": 6,
+    "width": 2,
+    "height": 1.6
+  },
+  "analysis": {
+    "model": "quantum-tunneling",
+    "study": "distance"
+  }
+}
