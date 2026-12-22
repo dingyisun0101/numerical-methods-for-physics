@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="346" viewBox="0 0 1140 346" role="img" aria-labelledby="title description">
+  <title id="title">One spatial mode under three evolution laws</title>
+  <desc id="description">Exact, normalized responses. Displacement follows cosine, temperature contrast decays exponentially, and the complex quantum amplitude rotates clockwise. Each panel uses its own dimensionless time.</desc>
+  <rect width="1140" height="346" fill="#f6f8fc" rx="14"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#1d3046">
+    <path d="M380 26V320 M760 26V320" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="190" y="38" text-anchor="middle" font-size="20" fill="#1d3046" font-weight="700">Vibrating chain</text>
+    <text x="190" y="66" text-anchor="middle" font-size="16" fill="#435976" font-weight="400">Displacement</text>
+    <path d="M57 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="57" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">0</text>
+    <path d="M128.5 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="128.5" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π/2</text>
+    <path d="M200 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="200" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π</text>
+    <path d="M271.5 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="271.5" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">3π/2</text>
+    <path d="M343 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="343" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">2π</text>
+    <path d="M57 101h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="47" y="106" text-anchor="end" font-size="14" fill="#435976" font-weight="400">1</text>
+    <path d="M57 174.5h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="47" y="179.5" text-anchor="end" font-size="14" fill="#435976" font-weight="400">0</text>
+    <path d="M57 248h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="47" y="253" text-anchor="end" font-size="14" fill="#435976" font-weight="400">−1</text>
+    <path d="M57 101V248 M57 174h286" stroke="#9cadc2" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="57.00" cy="101.00" r="4.5" fill="#2161ba"/>
+    <circle cx="128.50" cy="174.00" r="4.5" fill="#2161ba"/>
+    <circle cx="200.00" cy="247.00" r="4.5" fill="#2161ba"/>
+    <circle cx="271.50" cy="174.00" r="4.5" fill="#2161ba"/>
+    <circle cx="343.00" cy="101.00" r="4.5" fill="#2161ba"/>
+    <path d="M57.00 101.00 L58.99 101.07 L60.97 101.28 L62.96 101.62 L64.94 102.11 L66.93 102.73 L68.92 103.49 L70.90 104.38 L72.89 105.40 L74.88 106.56 L76.86 107.84 L78.85 109.25 L80.83 110.78 L82.82 112.43 L84.81 114.20 L86.79 116.09 L88.78 118.08 L90.76 120.18 L92.75 122.38 L94.74 124.68 L96.72 127.08 L98.71 129.56 L100.69 132.13 L102.68 134.78 L104.67 137.50 L106.65 140.29 L108.64 143.15 L110.63 146.06 L112.61 149.03 L114.60 152.05 L116.58 155.11 L118.57 158.20 L120.56 161.32 L122.54 164.47 L124.53 167.64 L126.51 170.82 L128.50 174.00 L130.49 177.18 L132.47 180.36 L134.46 183.53 L136.44 186.68 L138.43 189.80 L140.42 192.89 L142.40 195.95 L144.39 198.97 L146.38 201.94 L148.36 204.85 L150.35 207.71 L152.33 210.50 L154.32 213.22 L156.31 215.87 L158.29 218.44 L160.28 220.92 L162.26 223.32 L164.25 225.62 L166.24 227.82 L168.22 229.92 L170.21 231.91 L172.19 233.80 L174.18 235.57 L176.17 237.22 L178.15 238.75 L180.14 240.16 L182.13 241.44 L184.11 242.60 L186.10 243.62 L188.08 244.51 L190.07 245.27 L192.06 245.89 L194.04 246.38 L196.03 246.72 L198.01 246.93 L200.00 247.00 L201.99 246.93 L203.97 246.72 L205.96 246.38 L207.94 245.89 L209.93 245.27 L211.92 244.51 L213.90 243.62 L215.89 242.60 L217.88 241.44 L219.86 240.16 L221.85 238.75 L223.83 237.22 L225.82 235.57 L227.81 233.80 L229.79 231.91 L231.78 229.92 L233.76 227.82 L235.75 225.62 L237.74 223.32 L239.72 220.92 L241.71 218.44 L243.69 215.87 L245.68 213.22 L247.67 210.50 L249.65 207.71 L251.64 204.85 L253.63 201.94 L255.61 198.97 L257.60 195.95 L259.58 192.89 L261.57 189.80 L263.56 186.68 L265.54 183.53 L267.53 180.36 L269.51 177.18 L271.50 174.00 L273.49 170.82 L275.47 167.64 L277.46 164.47 L279.44 161.32 L281.43 158.20 L283.42 155.11 L285.40 152.05 L287.39 149.03 L289.38 146.06 L291.36 143.15 L293.35 140.29 L295.33 137.50 L297.32 134.78 L299.31 132.13 L301.29 129.56 L303.28 127.08 L305.26 124.68 L307.25 122.38 L309.24 120.18 L311.22 118.08 L313.21 116.09 L315.19 114.20 L317.18 112.43 L319.17 110.78 L321.15 109.25 L323.14 107.84 L325.13 106.56 L327.11 105.40 L329.10 104.38 L331.08 103.49 L333.07 102.73 L335.06 102.11 L337.04 101.62 L339.03 101.28 L341.01 101.07 L343.00 101.00" stroke="#2161ba" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="190" y="314" text-anchor="middle" font-size="20" fill="#2161ba" font-weight="700">cos(τ)</text>
+    <text x="570" y="38" text-anchor="middle" font-size="20" fill="#1d3046" font-weight="700">Heat flow</text>
+    <text x="570" y="66" text-anchor="middle" font-size="16" fill="#435976" font-weight="400">Temperature contrast</text>
+    <path d="M437 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="437" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">0</text>
+    <path d="M508.5 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="508.5" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π/2</text>
+    <path d="M580 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="580" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π</text>
+    <path d="M651.5 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="651.5" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">3π/2</text>
+    <path d="M723 101V248" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="723" y="271" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">2π</text>
+    <path d="M437 101h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="427" y="106" text-anchor="end" font-size="14" fill="#435976" font-weight="400">1</text>
+    <path d="M437 174.5h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="427" y="179.5" text-anchor="end" font-size="14" fill="#435976" font-weight="400">0.5</text>
+    <path d="M437 248h286" stroke="#dce4ee" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="427" y="253" text-anchor="end" font-size="14" fill="#435976" font-weight="400">0</text>
+    <path d="M437 101V248 M437 248h286" stroke="#9cadc2" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="437.00" cy="102.00" r="4.5" fill="#bd5114"/>
+    <circle cx="508.50" cy="217.65" r="4.5" fill="#bd5114"/>
+    <circle cx="580.00" cy="241.69" r="4.5" fill="#bd5114"/>
+    <circle cx="651.50" cy="246.69" r="4.5" fill="#bd5114"/>
+    <circle cx="723.00" cy="247.73" r="4.5" fill="#bd5114"/>
+    <path d="M437.00 102.00 L438.99 108.23 L440.97 114.20 L442.96 119.91 L444.94 125.38 L446.93 130.62 L448.92 135.63 L450.90 140.43 L452.89 145.02 L454.88 149.42 L456.86 153.63 L458.85 157.65 L460.83 161.51 L462.82 165.20 L464.81 168.74 L466.79 172.12 L468.78 175.36 L470.76 178.46 L472.75 181.43 L474.74 184.28 L476.72 187.00 L478.71 189.60 L480.69 192.09 L482.68 194.48 L484.67 196.77 L486.65 198.95 L488.64 201.05 L490.63 203.05 L492.61 204.97 L494.60 206.81 L496.58 208.57 L498.57 210.25 L500.56 211.86 L502.54 213.40 L504.53 214.88 L506.51 216.30 L508.50 217.65 L510.49 218.95 L512.47 220.19 L514.46 221.37 L516.44 222.51 L518.43 223.60 L520.42 224.64 L522.40 225.64 L524.39 226.59 L526.38 227.51 L528.36 228.38 L530.35 229.22 L532.33 230.02 L534.32 230.79 L536.31 231.52 L538.29 232.23 L540.28 232.90 L542.26 233.54 L544.25 234.16 L546.24 234.75 L548.22 235.32 L550.21 235.86 L552.19 236.38 L554.18 236.87 L556.17 237.35 L558.15 237.80 L560.14 238.24 L562.13 238.66 L564.11 239.06 L566.10 239.44 L568.08 239.80 L570.07 240.15 L572.06 240.49 L574.04 240.81 L576.03 241.12 L578.01 241.41 L580.00 241.69 L581.99 241.96 L583.97 242.22 L585.96 242.46 L587.94 242.70 L589.93 242.93 L591.92 243.14 L593.90 243.35 L595.89 243.55 L597.88 243.74 L599.86 243.92 L601.85 244.10 L603.83 244.26 L605.82 244.42 L607.81 244.57 L609.79 244.72 L611.78 244.86 L613.76 245.00 L615.75 245.12 L617.74 245.25 L619.72 245.36 L621.71 245.48 L623.69 245.58 L625.68 245.69 L627.67 245.79 L629.65 245.88 L631.64 245.97 L633.63 246.06 L635.61 246.14 L637.60 246.22 L639.58 246.30 L641.57 246.37 L643.56 246.44 L645.54 246.51 L647.53 246.57 L649.51 246.63 L651.50 246.69 L653.49 246.74 L655.47 246.80 L657.46 246.85 L659.44 246.90 L661.43 246.95 L663.42 246.99 L665.40 247.03 L667.39 247.07 L669.38 247.11 L671.36 247.15 L673.35 247.19 L675.33 247.22 L677.32 247.26 L679.31 247.29 L681.29 247.32 L683.28 247.35 L685.26 247.38 L687.25 247.40 L689.24 247.43 L691.22 247.45 L693.21 247.48 L695.19 247.50 L697.18 247.52 L699.17 247.54 L701.15 247.56 L703.14 247.58 L705.13 247.60 L707.11 247.61 L709.10 247.63 L711.08 247.65 L713.07 247.66 L715.06 247.68 L717.04 247.69 L719.03 247.70 L721.01 247.72 L723.00 247.73" stroke="#bd5114" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="570" y="314" text-anchor="middle" font-size="20" fill="#bd5114" font-weight="700">exp(−τ)</text>
+    <text x="950" y="38" text-anchor="middle" font-size="20" fill="#1d3046" font-weight="700">Quantum wave</text>
+    <text x="950" y="66" text-anchor="middle" font-size="16" fill="#435976" font-weight="400">Complex amplitude</text>
+    <path d="M838 175H1062 M950 87V261" stroke="#9cadc2" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="950" cy="175" r="75" fill="none" stroke="#007362" stroke-width="3.4"/>
+    <text x="1082" y="180" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">Re</text>
+    <text x="978" y="94" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">Im</text>
+    <text x="1039" y="164" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">0</text>
+    <text x="976" y="267" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π/2</text>
+    <text x="856" y="164" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">π</text>
+    <text x="913" y="94" text-anchor="middle" font-size="15" fill="#435976" font-weight="400">3π/2</text>
+    <circle cx="1025" cy="175" r="4.5" fill="#007362"/>
+    <path transform="rotate(45 950 175)" fill="#007362" d="M1018 170L1032 170L1025 183Z"/>
+    <circle cx="950" cy="250" r="4.5" fill="#007362"/>
+    <path transform="rotate(135 950 175)" fill="#007362" d="M1018 170L1032 170L1025 183Z"/>
+    <circle cx="875" cy="175" r="4.5" fill="#007362"/>
+    <path transform="rotate(225 950 175)" fill="#007362" d="M1018 170L1032 170L1025 183Z"/>
+    <circle cx="950" cy="100" r="4.5" fill="#007362"/>
+    <path transform="rotate(315 950 175)" fill="#007362" d="M1018 170L1032 170L1025 183Z"/>
+    <text x="950" y="314" text-anchor="middle" font-size="20" fill="#007362" font-weight="700">exp(−iτ)</text>
+  </g>
+</svg>

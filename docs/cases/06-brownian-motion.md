@@ -1,0 +1,36 @@
+# 06 · Brownian motion
+
+[Previous](05-quantum-wells.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](07-kepler.md)
+
+**When does a particle forget its initial velocity?** Estimate the velocity relaxation time and the diffusion coefficient, then locate the crossover between ballistic and diffusive motion.
+
+## Model
+
+Use independent particles in one unbounded dimension, each with mass $m>0$. A bath has temperature $T>0$ and velocity damping rate $\gamma>0$ in inverse time. With independent standard Wiener processes $W$,
+
+$$
+dx=v\,dt,\qquad dv=-\gamma v\,dt+\sqrt{2\gamma k_BT/m}\,dW .
+$$
+
+Set $x(0)=0$. Use a Maxwellian velocity component of variance $s^2=k_BT/m$ for equilibrium measurements. A separate relaxation study starts at $v(0)=0$. Keep the two ensembles distinct.
+
+For step $h$ and $c=e^{-\gamma h}$, the [velocity thermostat](https://github.com/dingyisun0101/staged-physics/blob/90703681de200e04fce7d039f77a79d0194b061f/src/evolution/langevin.rs) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. A proposed displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
+
+## Planned studies
+
+1. **Thermalization.** From rest, compare the transient velocity variance with $s^2(1-e^{-2\gamma t})$. At equilibrium plot the Gaussian component distribution, check $\langle mv^2\rangle=k_BT$, and fit the decay of $C_v(t)=\langle v(0)v(t)\rangle$ to estimate $\tau=1/\gamma$.
+2. **Transport crossover.** Measure the equilibrium mean squared displacement $M(t)=\langle[x(t)-x(0)]^2\rangle$. Integrating the [velocity correlation](https://boulderschool.yale.edu/sites/default/files/files/lecturenotes.pdf#page=41) gives
+
+$$
+M(t)=2s^2\left[\frac{t}{\gamma}-\frac{1-e^{-\gamma t}}{\gamma^2}\right].
+$$
+
+Fit the early and late slopes of $\log M$ against $\log t$ and plot the local slope. Expect a transition from 2 to 1. Resolve times well below and above $\tau$ and omit $t=0$ from logarithmic fits.
+
+3. **Two diffusivity measurements.** Fit the late-time slope of $M(t)$ with a free intercept and divide by two. Separately integrate $C_v(t)$, testing the tail cutoff. Compare both estimates with $D=k_BT/(m\gamma)$ across temperatures and damping rates.
+
+## Checks and publication
+
+Report the thermalization curve, velocity histogram, crossover plot, fitted exponents, relaxation times and a comparison of diffusion estimates. Refine $h$ at fixed physical times. Estimate uncertainty across independent trajectories, preserving time correlations when resampling. Record the random generator, seed domains and counters. Check that a restored trajectory continues the original random stream.
+
+The [interacting fluid](10-lennard-jones.md) asks whether the same transport measurements work when collisions supply the fluctuations.

@@ -1,0 +1,29 @@
+# 03 · Heat flow on a ring
+
+[Previous](02-coupled-chain.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](04-quantum-tunneling.md)
+
+**How rapidly does a temperature contrast disappear?** Estimate thermal diffusivity $D$ and the dynamic exponent $z$ from decaying modes. Recover the same $D$ independently from a spreading pulse.
+
+## Model
+
+A homogeneous ring of circumference $L$ has no sources or losses. Its temperature satisfies $\partial_t T=D\,\partial_x^2T$, with $D>0$ in length squared per time and periodic boundaries. Use the positive [difference operator](../ring-modes.md) $K$ with spacing $a=L/N$. Then $\dot T=-DKT$ on the grid.
+
+Start with $T(x,0)=T_0+A\cos(qx)$, where $q=2\pi j/L$ and $j\ne0$. The continuum contrast decays at rate $Dq^2$. On the grid the rate is $D\lambda_j$. Preserve the mean temperature.
+
+## Planned studies
+
+1. **One mode, three integrators.** For step $h$ use forward Euler, Crank–Nicolson and exact propagation of each discrete Fourier mode. For $s=hD\lambda_j$ the expected one-step factors are
+
+$$
+g_{\mathrm{FE}}=1-s,\qquad g_{\mathrm{CN}}=\frac{1-s/2}{1+s/2},\qquad g_{\mathrm{Fourier}}=e^{-s}.
+$$
+
+For Crank–Nicolson, factor $I+hDK/2$ once per fixed grid and step, then solve against $(I-hDK/2)T_n$. Repeat with finer time steps at fixed grid. Refine the spatial grid separately at fixed physical wave number.
+
+2. **Stability.** Excite the alternating mode on an even grid. Compare $Dh/a^2=0.45$ and $0.55$ over a short interval. Forward Euler predicts multipliers $-0.8$ and $-1.2$. Recover the stability boundary $Dh/a^2=1/2$. A negative multiplier can produce alternating signs even when bounded. [Finite-difference analysis](https://courses.lsa.umich.edu/krasny/wp-content/uploads/sites/202/2025/07/math572_notes.pdf#page=51) explains the explicit stability restriction.
+3. **Relaxation law.** Fit contrast against time while it is resolved. Estimate $D$ from the fitted rates against $\lambda_j$. Independently fit the continuum long-wavelength relation $\tau_q\propto |q|^{-z}$ with $\tau_q$ the relaxation time. Test $z=2$ as the upper wave-number cutoff decreases.
+4. **Pulse spreading.** Start with a narrow Gaussian excess above a constant baseline. Normalize that excess to measure its variance about the pulse center. Fit $\sigma^2(t)-\sigma^2(0)=2Dt$ before the periodic tails overlap appreciably. Repeat on a longer ring to check this window.
+
+## Checks and publication
+
+Show a temperature space-time map, the stability boundary and the log-log relaxation plot. Compare the two diffusivity estimates and quantify their grid, step and fit-window dependence. Distinguish this thermal coefficient from the [self-diffusion of particles](10-lennard-jones.md).
