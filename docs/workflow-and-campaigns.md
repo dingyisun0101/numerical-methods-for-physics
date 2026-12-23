@@ -6,32 +6,65 @@ A **campaign** is a complete investigation of one scientific question. Each **Wo
 
 The default experiment enlarges the spatial, temporal or ensemble resolution while preserving the physical observables. The compact profile uses the same objectives for rehearsal. Check discretization, drift and finite-size sensitivity before interpreting an estimate. Larger samples alone cannot remove systematic errors.
 
+## Campaigns by case group
+
+### Basic usage
+
 | Campaign | Scientific question | Independent studies |
 | --- | --- | --- |
 | `period-scaling` | How does the period depend on mass and spring stiffness, and how reliably can we measure it? | phase, convergence, stability, period-law |
-| `wave-transport` | How does lattice dispersion determine wave propagation and the speed of a packet? | pulse, resolution, dispersion |
-| `thermal-diffusion` | Can mode decay and pulse spreading recover the same diffusion law? | cooling, alternating, grid, relaxation, spreading |
-| `barrier-transmission` | How do barrier width and incident energy control transmission of a wave packet? | scattering, free, free-spectrum, distance, refinement, attenuation, resonances |
-| `tunnel-splitting` | Does the energy splitting predict the transfer period between wells? | transfer, box, refine, splitting |
-| `particle-diffusion` | How do temperature and friction determine long-time diffusion after the ballistic regime? | crossover, step-bias, diffusion |
 | `orbital-laws` | How accurately does a numerical orbit recover Kepler’s laws? | ellipse, integrators, periods |
-| `critical-behavior` | Where is the Ising transition and which critical exponents can the finite lattices resolve? | magnet, enumeration, small-chains, scaling, field |
+| `thermal-diffusion` | Can mode decay and pulse spreading recover the same diffusion law? | cooling, alternating, grid, relaxation, spreading |
+| `tunnel-splitting` | Does the energy splitting predict the transfer period between wells? | transfer, box, refine, splitting |
 | `finite-plate-capacitance` | How does fringing change the dependence of capacitance on plate spacing? | fringing, uniform, harmonic, mesh, enclosure, spacing |
+
+### Advanced usage
+
+| Campaign | Scientific question | Independent studies |
+| --- | --- | --- |
+| `wave-transport` | How does lattice dispersion determine wave propagation and the speed of a packet? | pulse, resolution, dispersion |
+| `barrier-transmission` | How do barrier width and incident energy control transmission of a wave packet? | scattering, free, free-spectrum, distance, refinement, attenuation, resonances |
+| `particle-diffusion` | How do temperature and friction determine long-time diffusion after the ballistic regime? | crossover, step-bias, diffusion |
+| `critical-behavior` | Where is the Ising transition and which critical exponents can the finite lattices resolve? | magnet, enumeration, small-chains, scaling, field |
 | `equation-of-state` | How does the pressure of a Lennard-Jones fluid vary with density and temperature? | liquid, equation-of-state |
 | `self-diffusion` | Do displacement and velocity correlations give consistent self-diffusion estimates across box sizes? | conservation, transport |
 
-## A working example
+## Follow the oscillator from inputs to fit
 
-The oscillator [period-scaling campaign](../cases/01-harmonic-oscillator/campaigns/period-scaling/campaign.json) includes two numerical checks alongside the orbit and period measurements. Compare their [convergence parameters](../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/convergence/wf_configs/parameters.json) and [stability parameters](../cases/01-harmonic-oscillator/campaigns/period-scaling/studies/stability/wf_configs/parameters.json). The first study holds physical time fixed in its analysis. The second holds the number of steps fixed.
+Use the `period-law` study to see which work belongs to each library. The first command checks the compact plan. The second runs it and exports the results.
 
 ```sh
-./physics check harmonic-oscillator period-scaling
-./physics check harmonic-oscillator period-scaling --study convergence
-./physics run harmonic-oscillator period-scaling --study stability
+./physics check harmonic-oscillator --study period-law --quick
+./physics run harmonic-oscillator --study period-law --quick
 ```
 
+1. **Choose the measurements.** The [compact inputs](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/studies/period-law/wf_configs/quick.json) cross two integration methods, three masses, three stiffnesses and two step sizes. The [study graph](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/studies/period-law/wf_configs/study.json) gives Workflow 36 simulations and one dependent analysis. The [full inputs](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/studies/period-law/wf_configs/parameters.json) increase this to 144 simulations and one analysis.
+2. **Construct the model.** Workflow calls [`Simulation::define` and `start`](../runner/src/oscillator.rs). The [backend adapter](../runner/src/backend.rs) binds the CPU or mixed grant to an execution context. The [oscillator](../cases/basic/01-harmonic-oscillator/src/state.rs) declares particles, a spring and a clock, then prepares and instantiates a transition. The model owns the evolving numerical state.
+3. **Advance and observe.** One call to `advance` executes one physical time step. Workflow requests the `trajectory` stream every iteration and the `conditions` stream at the beginning and end. The study runs 2,600 steps per trajectory.
+4. **Fit across the sweep.** The [analysis program](../runner/src/report.rs) reads the recorded trajectories through its Workflow dependencies. The [estimator](../cases/basic/01-harmonic-oscillator/src/analysis.rs) uses crossings to measure periods. The fit estimates the powers of mass and stiffness separately for each method and step size.
+5. **Inspect the answer.** The [exporter](../runner/src/launch.rs) copies verified products from the completed archive. In the printed results directory, open `index.html` and compare the exponents with 0.5 and −0.5. Use `period-law-summary.json` to inspect the fits, `period-law-metrics.csv` for individual measurements and `period-law-samples.csv` for the trajectories.
+
+Run `./physics run harmonic-oscillator` for the whole [period-scaling campaign](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/campaign.json). The other studies show the orbit and test whether time-step error or instability could spoil the period measurement. They supply independent checks. The period fit uses its own trajectories. Compare the [convergence study](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/studies/convergence/wf_configs/parameters.json), which measures error at a common physical time, with the [stability study](../cases/basic/01-harmonic-oscillator/campaigns/period-scaling/studies/stability/wf_configs/parameters.json), which holds the step count fixed.
+
+## Repeat a whole study or sweep one input
+
+The [Brownian crossover graph](../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/study.json) illustrates the difference. Run `./physics run brownian-motion --study crossover`. Each of three replicates has its own seed and repeats these four phases.
+
+| Phase | Reads | Produces |
+| --- | --- | --- |
+| `simulate` | Temperature, friction, time step and seed | Displacement and velocity curves from the same ensemble |
+| `displacement` | Simulation recording | A late-time slope estimate and the seed |
+| `velocity` | Simulation recording | A short-time correlation integral and the seed |
+| `analyze` | The recording and both branch results | A checked comparison and one set of report files per seed |
+
+The two estimators have a common input and can run independently. The [analysis code](../runner/src/studies.rs) selects one result from each branch and checks both seeds. The report keeps three comparisons separate. In contrast, the [diffusion study](../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/diffusion/wf_configs/parameters.json) uses a local sweep to put three seeds per friction and temperature into the same analysis. Both studies investigate one campaign question about diffusion.
+
+The [oscillator control](cases/01-harmonic-oscillator.md#checkpoint-control) restores an intermediate numerical state during one simulation. [Workflow reuse](execution.md#reuse-completed-tasks) selects compatible completed tasks across runs. Both preserve the scientific objective.
+
+## Where the inputs live
+
 ```text
-cases/01-harmonic-oscillator/
+cases/basic/01-harmonic-oscillator/
   src/
     model.rs
     state.rs
@@ -61,7 +94,7 @@ At the campaign root, `campaign.json` specifies the [ordered members](https://gi
 
 The [oscillator](../runner/src/oscillator.rs) advances one time step per Workflow iteration. [Models 02–10](../runner/src/studies.rs) use one complete calculation per local sweep member. Their first observation records the parameters and seed. Their final observation adds the scalar diagnostics and sampled curves. Physical time, lattice sweeps and iteration residuals live inside those measurements. A long member must finish before its numerical results are recorded.
 
-In the Ising [critical-behavior campaign](../cases/08-ising/campaigns/critical-behavior/campaign.json), the [scaling inputs](../cases/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json) produce 252 simulation tasks and one analysis. The [field inputs](../cases/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json) produce 144 simulations and a separate analysis. The temperature bracket is fixed in the file. No data dependency crosses the campaign boundary.
+In the Ising [critical-behavior campaign](../cases/advanced/08-ising/campaigns/critical-behavior/campaign.json), the [scaling inputs](../cases/advanced/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json) produce 252 simulation tasks and one analysis. The [field inputs](../cases/advanced/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json) produce 144 simulations and a separate analysis. The temperature bracket is fixed in the file. No data dependency crosses the campaign boundary.
 
 Each completed campaign produces an offline `index.html` and a machine-readable `answers.json` in `runs/results/<run-id>/`. The same command retains all the underlying tables and figures. For models 02–10 each export contains `-summary.json` with controls, seeds, measurements, execution details and fits, `-metrics.csv` with one scalar per row, `-samples.csv` with ordered pairs grouped by curve and `-figure.svg` with two selected panels. The zero-based `series` index links both tables to the summary. The chart may show a representative trajectory while the tables contain the complete sweep. Missing or degenerate fits can return `null`. A three-number linear fit gives slope, intercept and root-mean-square residual in the fitted coordinates. See the [oscillator guide](cases/01-harmonic-oscillator.md) for its time-resolved tables.
 

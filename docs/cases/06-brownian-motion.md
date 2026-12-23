@@ -1,8 +1,14 @@
 # 06 · Brownian motion
 
-[Previous](05-quantum-wells.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](07-kepler.md)
+[Previous](04-quantum-tunneling.md) · [Advanced usage](../README.md#advanced-usage) · [Sample results](../../results/advanced/06-brownian-motion/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](08-ising.md)
 
 **When does a particle forget its initial velocity?** Estimate the velocity relaxation time and the diffusion coefficient, then locate the crossover between ballistic and diffusive motion.
+
+## Independent crossover estimates
+
+The `crossover` study repeats the whole Workflow graph three times. Each replicate uses its own seed for the same temperature and friction. Two analysis branches read the same recorded ensemble. One estimates diffusion from half the least-squares slope of mean square displacement after eight relaxation times. The other integrates the velocity autocorrelation through three relaxation times using the trapezoid rule. The final analysis checks both seed identities before comparing these estimates with the six- and five-relaxation-time windows of the main calculation. The difference measures sensitivity to the chosen window. Keep the results of independent replicates separate. The `diffusion` study instead pools local seed trials for a common fit.
+
+Run `./physics run brownian-motion --study crossover` to inspect the [four phases](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/study.json). The report keeps one set of plots and tables per seed in files named `crossover-<seed>-…`. Compare `D_msd_late` with `D_msd` and `D_gk_reintegrated` with `D_gk` within each replicate. The shorter integral also checks the original `D_gk_short` against a fresh calculation from the saved correlation curve.
 
 ## Run the experiments
 
@@ -10,13 +16,13 @@
 ./physics run brownian-motion
 ```
 
-65,536 particles in each of two ensembles for the crossover measurement. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
+Each of the three crossover replicates has 65,536 particles in each of two ensembles. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[particle-diffusion](../../cases/06-brownian-motion/campaigns/particle-diffusion/campaign.json)** · How do temperature and friction determine long-time diffusion after the ballistic regime?
+**[particle-diffusion](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/campaign.json)** · How do temperature and friction determine long-time diffusion after the ballistic regime?
 
-Study inputs include [`crossover`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/parameters.json), [`step-bias`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/step-bias/wf_configs/parameters.json), [`diffusion`](../../cases/06-brownian-motion/campaigns/particle-diffusion/studies/diffusion/wf_configs/parameters.json).
+Study inputs include [`crossover`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/parameters.json), [`step-bias`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/step-bias/wf_configs/parameters.json), [`diffusion`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/diffusion/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/advanced/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 Each member evolves two independent ensembles of equal size, one initially thermal and one at rest. The velocity decay fit uses positive correlations through 1.5 relaxation times. The displacement fit starts at six relaxation times. Compare `D_msd` and `D_gk` with `D_reference`. The diffusion study groups three independent seeds at each friction and temperature. Its reported standard errors measure variation between seeds.
 

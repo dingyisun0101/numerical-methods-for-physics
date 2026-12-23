@@ -1,6 +1,6 @@
 # 10 · A periodic Lennard-Jones fluid
 
-[Previous](09-capacitor.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md)
+[Previous](08-ising.md) · [Advanced usage](../README.md#advanced-usage) · [Sample results](../../results/advanced/10-lennard-jones/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md)
 
 **Can deterministic collisions produce the same long-time transport signatures as a stochastically forced particle?** Measure equilibrium structure, pressure and self-diffusion in a three-dimensional fluid.
 
@@ -12,17 +12,17 @@
 
 343 particles per state with three seeds for each pressure estimate, and 216 or 512 particles for transport. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaigns.
 
-**[equation-of-state](../../cases/10-lennard-jones/campaigns/equation-of-state/campaign.json)** · How does the pressure of a Lennard-Jones fluid vary with density and temperature?
+**[equation-of-state](../../cases/advanced/10-lennard-jones/campaigns/equation-of-state/campaign.json)** · How does the pressure of a Lennard-Jones fluid vary with density and temperature?
 
-Study inputs include [`liquid`](../../cases/10-lennard-jones/campaigns/equation-of-state/studies/liquid/wf_configs/parameters.json), [`equation-of-state`](../../cases/10-lennard-jones/campaigns/equation-of-state/studies/equation-of-state/wf_configs/parameters.json).
+Study inputs include [`liquid`](../../cases/advanced/10-lennard-jones/campaigns/equation-of-state/studies/liquid/wf_configs/parameters.json), [`equation-of-state`](../../cases/advanced/10-lennard-jones/campaigns/equation-of-state/studies/equation-of-state/wf_configs/parameters.json).
 
-**[self-diffusion](../../cases/10-lennard-jones/campaigns/self-diffusion/campaign.json)** · Do displacement and velocity correlations give consistent self-diffusion estimates across box sizes?
+**[self-diffusion](../../cases/advanced/10-lennard-jones/campaigns/self-diffusion/campaign.json)** · Do displacement and velocity correlations give consistent self-diffusion estimates across box sizes?
 
-Study inputs include [`conservation`](../../cases/10-lennard-jones/campaigns/self-diffusion/studies/conservation/wf_configs/parameters.json), [`transport`](../../cases/10-lennard-jones/campaigns/self-diffusion/studies/transport/wf_configs/parameters.json).
+Study inputs include [`conservation`](../../cases/advanced/10-lennard-jones/campaigns/self-diffusion/studies/conservation/wf_configs/parameters.json), [`transport`](../../cases/advanced/10-lennard-jones/campaigns/self-diffusion/studies/transport/wf_configs/parameters.json).
 
 The model command runs both objectives. Use `./physics run lennard-jones self-diffusion` or `./physics run lennard-jones equation-of-state` for just one.
 
-[Model and analysis](../../cases/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/advanced/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 Particles start on a simple cubic grid. During warmup the code rescales velocities every 20 steps, then removes thermal control. Production samples are five steps apart. `structure` averages the three axial wave vectors at each sampled magnitude. `transport` varies particle count and seed. Its displacement fit uses the latter half of the lag interval and its correlation integral stops at half the production duration. Both have shorter-window checks. The seed-based standard errors do not include finite-box bias.
 

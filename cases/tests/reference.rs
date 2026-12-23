@@ -19,6 +19,13 @@ fn dispersion_and_group_velocity() -> Result<()> {
         coupled_chain,
         json!({"n":16,"step":0.1,"steps":480,"stride":2})
     );
+    let batch = trial!(
+        coupled_chain,
+        json!({"n":16,"step":0.1,"steps":480,"stride":2,"translated_pulses":true})
+    );
+    assert_eq!(batch["pulse_origins"], 16.);
+    assert!(batch["translation_error"] < 1e-11);
+    assert!((batch["sound_speed"] - d["sound_speed"]).abs() < 1e-12);
     for (p, q) in d.curves["dispersion"].iter().zip(&d.curves["analytic"]) {
         assert!((p.1 - q.1).abs() < 0.004 * q.1);
     }
@@ -33,6 +40,7 @@ fn alternating_and_pulse_limits() -> Result<()> {
             heat_equation,
             json!({"n":32,"length":16.,"ratio":ratio,"mode":16,"steps":16,"method":"forward"})
         );
+        assert!(d["field_error"] < 1e-10);
         assert!((d["one_step"] - expected).abs() < 1e-12);
     }
     let d = trial!(
@@ -65,6 +73,13 @@ fn equilibrium_ensemble_and_reproducibility() -> Result<()> {
     let d = trial!(brownian_motion, p.clone());
     let again = trial!(brownian_motion, p);
     assert_eq!(d.values, again.values);
+    assert!((brownian_motion::short_diffusion(&d)? - d["D_gk_short"]).abs() < 1e-12);
+    let mut linear = d.clone();
+    linear.curves.insert(
+        "MSD".into(),
+        vec![(1., 300.), (8., 35.), (9., 39.), (10., 43.)],
+    );
+    assert_eq!(brownian_motion::late_diffusion(&linear)?, 2.);
     assert!((d["equipartition"] - 1.).abs() < 0.13);
     assert!((d["tau"] - 1.).abs() < 0.2);
     assert!((d["early_power"] - 2.).abs() < 0.2);
@@ -97,6 +112,7 @@ fn exact_ising_high_temperature_limit() -> Result<()> {
         ising,
         json!({"n":4,"temperature":1e12,"field":0.,"warmup":0,"sweeps":64,"replica":0,"exact":true})
     );
+    assert_eq!(d["checked_energy_levels"], 15.);
     // Independent fair signs give <M^4> = 3 N^2 - 2 N.
     assert!((d["binder"] - 2. / 48.).abs() < 1e-9);
     assert!(d["energy"].abs() < 1e-9);

@@ -1,0 +1,115 @@
+{
+  "phase": {
+    "objective": "period-scaling",
+    "study": "phase",
+    "cpu_run": "20261223T042309.163637746Z",
+    "profile": "full",
+    "series": 2,
+    "estimates": {
+      "forward verified restart steps": 200,
+      "symplectic verified restart steps": 200
+    },
+    "fits": []
+  },
+  "period-law": {
+    "objective": "period-scaling",
+    "study": "period-law",
+    "cpu_run": "20261222T231848.633521174Z",
+    "profile": "full",
+    "series": 144,
+    "estimates": {
+      "forward h=0.0125 mass_exponent": 0.499946731112815,
+      "forward h=0.0125 stiffness_exponent": -0.4999444543477761,
+      "forward h=0.025 mass_exponent": 0.49978701549167454,
+      "forward h=0.025 stiffness_exponent": -0.49977791845989344,
+      "symplectic h=0.0125 mass_exponent": 0.5000066597065775,
+      "symplectic h=0.0125 stiffness_exponent": -0.5000069455192161,
+      "symplectic h=0.025 mass_exponent": 0.5000266413778374,
+      "symplectic h=0.025 stiffness_exponent": -0.5000277813049737
+    },
+    "fits": [
+      {
+        "method": "forward",
+        "step": 0.0125,
+        "mass_exponent": 0.499946731112815,
+        "stiffness_exponent": -0.4999444543477761,
+        "reference": {
+          "mass": 0.5,
+          "stiffness": -0.5
+        },
+        "fine_minus_coarse": null,
+        "fit": {
+          "count": 36,
+          "prefactor": 6.283531335092727,
+          "first_exponent": 0.499946731112815,
+          "second_exponent": -0.4999444543477761,
+          "rms_log_residual": 3.515548600888193e-06,
+          "max_abs_log_residual": 1.139603122929378e-05
+        }
+      },
+      {
+        "method": "forward",
+        "step": 0.025,
+        "mass_exponent": 0.49978701549167454,
+        "stiffness_exponent": -0.49977791845989344,
+        "reference": {
+          "mass": 0.5,
+          "stiffness": -0.5
+        },
+        "fine_minus_coarse": {
+          "mass": 0.0001597156211404771,
+          "stiffness": -0.00016653588788267948
+        },
+        "fit": {
+          "count": 36,
+          "prefactor": 6.284569161074889,
+          "first_exponent": 0.49978701549167454,
+          "second_exponent": -0.49977791845989344,
+          "rms_log_residual": 1.4052068852960082e-05,
+          "max_abs_log_residual": 4.5524902191340644e-05
+        }
+      },
+      {
+        "method": "symplectic",
+        "step": 0.0125,
+        "mass_exponent": 0.5000066597065775,
+        "stiffness_exponent": -0.5000069455192161,
+        "reference": {
+          "mass": 0.5,
+          "stiffness": -0.5
+        },
+        "fine_minus_coarse": null,
+        "fit": {
+          "count": 36,
+          "prefactor": 6.283142047524981,
+          "first_exponent": 0.5000066597065775,
+          "second_exponent": -0.5000069455192161,
+          "rms_log_residual": 4.393295212977151e-07,
+          "max_abs_log_residual": 1.4237344966583354e-06
+        }
+      },
+      {
+        "method": "symplectic",
+        "step": 0.025,
+        "mass_exponent": 0.5000266413778374,
+        "stiffness_exponent": -0.5000277813049737,
+        "reference": {
+          "mass": 0.5,
+          "stiffness": -0.5
+        },
+        "fine_minus_coarse": {
+          "mass": -1.998167125982775e-05,
+          "stiffness": 2.083578575762246e-05
+        },
+        "fit": {
+          "count": 36,
+          "prefactor": 6.2830122795085765,
+          "first_exponent": 0.5000266413778374,
+          "second_exponent": -0.5000277813049737,
+          "rms_log_residual": 1.7595703560157138e-06,
+          "max_abs_log_residual": 5.703882232949153e-06
+        }
+      }
+    ]
+  }
+}

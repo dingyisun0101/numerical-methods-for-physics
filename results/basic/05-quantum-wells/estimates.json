@@ -1,0 +1,19 @@
+{
+  "transfer": {
+    "objective": "tunnel-splitting",
+    "study": "transfer",
+    "cpu_run": "20261222T231816.341287666Z",
+    "profile": "full",
+    "series": 1,
+    "estimates": {
+      "gap": 0.09355081324505879,
+      "measured_period": 67.16534217811137,
+      "predicted_period": 67.16334245775735
+    },
+    "fits": {
+      "mode_exponent": null,
+      "length_exponent": null,
+      "period_ratio": 1.0000297739850468
+    }
+  }
+}

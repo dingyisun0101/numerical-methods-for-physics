@@ -1,6 +1,6 @@
 # 04 · Quantum tunneling
 
-[Previous](03-heat-equation.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](05-quantum-wells.md)
+[Previous](02-coupled-chain.md) · [Advanced usage](../README.md#advanced-usage) · [Sample results](../../results/advanced/04-quantum-tunneling/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](06-brownian-motion.md)
 
 **How does transmission change when the barrier becomes wider than the penetration length?** Fit the attenuation of the transmitted probability, then identify where finite bandwidth spoils a single-energy interpretation.
 
@@ -12,11 +12,11 @@
 
 32,768 sites for the barrier run and 131,072 for the free phase check. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[barrier-transmission](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/campaign.json)** · How do barrier width and incident energy control transmission of a wave packet?
+**[barrier-transmission](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/campaign.json)** · How do barrier width and incident energy control transmission of a wave packet?
 
-Study inputs include [`scattering`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/scattering/wf_configs/parameters.json), [`free`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/free/wf_configs/parameters.json), [`free-spectrum`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/free-spectrum/wf_configs/parameters.json), [`distance`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/distance/wf_configs/parameters.json), [`refinement`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/refinement/wf_configs/parameters.json), [`attenuation`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/attenuation/wf_configs/parameters.json), [`resonances`](../../cases/04-quantum-tunneling/campaigns/barrier-transmission/studies/resonances/wf_configs/parameters.json).
+Study inputs include [`scattering`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/scattering/wf_configs/parameters.json), [`free`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/free/wf_configs/parameters.json), [`free-spectrum`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/free-spectrum/wf_configs/parameters.json), [`distance`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/distance/wf_configs/parameters.json), [`refinement`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/refinement/wf_configs/parameters.json), [`attenuation`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/attenuation/wf_configs/parameters.json), [`resonances`](../../cases/advanced/04-quantum-tunneling/campaigns/barrier-transmission/studies/resonances/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/04-quantum-tunneling/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/advanced/04-quantum-tunneling/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The model retains five tensor operations per step. `free-spectrum` is a large free-packet phase check suitable for [testing CUDA](../execution.md). `attenuation` selects widths of at least 1.5 with transmission above 1e−10, incident over-barrier weight below 10% of transmission and final plateau change below 5%. `resonances` reports only sampled local maxima, with neighboring energies as brackets. The [small-grid test](../../cases/tests/reference.rs) compares the split propagator with independent periodic diagonalization.
 

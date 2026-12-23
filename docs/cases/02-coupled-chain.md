@@ -1,8 +1,12 @@
 # 02 · Waves on a coupled chain
 
-[Previous](01-harmonic-oscillator.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](03-heat-equation.md)
+[Advanced usage](../README.md#advanced-usage) · [Sample results](../../results/advanced/02-coupled-chain/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](04-quantum-tunneling.md)
 
 **Can a movie of the masses reveal the dispersion relation?** Estimate the frequency of each mode from the motion, then compare it with the stiffness spectrum and the exact periodic-chain prediction.
+
+## Translating a pulse around the ring
+
+The `pulse` study uses independent columns of one spring network. The first three columns retain the reference displacement and the real and imaginary packet components. Extra columns start with the same mean-free unit displacement shifted around the periodic ring, all at rest. The network, step size and boundary conditions are common to every column. Translation commutes with this discrete evolution. Compare each shifted displacement with the correspondingly translated reference at the sampled times and report the largest absolute discrepancy. CPU and mixed runs use identical initial data. Run `./physics run coupled-chain --study pulse --require-gpu` with [cuBLAS available](../execution.md). Check `pulse-summary.json` for a positive `execution.gpu_launches` count. The [paired full runs](../verification.md#checks-for-the-upgraded-cases) recorded 5,152 launches in mixed mode and matched the CPU results exactly. In `answers.json` look for 128 pulse origins in the full profile or 32 with `--quick`. The study rejects a maximum translation error at or above the numerical tolerance of 1e−8.
 
 ## Run the experiments
 
@@ -12,13 +16,13 @@
 
 Up to 256 lattice sites and 6,144 integration steps. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[wave-transport](../../cases/02-coupled-chain/campaigns/wave-transport/campaign.json)** · How does lattice dispersion determine wave propagation and the speed of a packet?
+**[wave-transport](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/campaign.json)** · How does lattice dispersion determine wave propagation and the speed of a packet?
 
-Study inputs include [`pulse`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/pulse/wf_configs/parameters.json), [`resolution`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/resolution/wf_configs/parameters.json), [`dispersion`](../../cases/02-coupled-chain/campaigns/wave-transport/studies/dispersion/wf_configs/parameters.json).
+Study inputs include [`pulse`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/pulse/wf_configs/parameters.json), [`resolution`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/resolution/wf_configs/parameters.json), [`dispersion`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/dispersion/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/advanced/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-The model evolves three columns of a unit-mass spring network. A mean-free pulse excites the cosine modes. The real and imaginary parts of a traveling packet occupy the other two columns. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first three positive wave numbers, so its finite-size bias matters.
+Every study uses three reference columns in a unit-mass spring network. A mean-free pulse excites the cosine modes in the first. The real and imaginary parts of a traveling packet occupy the next two. The `pulse` study adds a column for each remaining origin. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first three positive wave numbers, so its finite-size bias matters.
 
 ![Frequencies from time samples track the normal modes, with a higher density of states near the upper band edge.](../figures/02-coupled-chain.svg)
 

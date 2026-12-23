@@ -1,24 +1,52 @@
 # Project guide
 
-[Repository home](../README.md) · [Campaigns](workflow-and-campaigns.md) · [Execution](execution.md) · [Suite capabilities](suite.md)
+[Repository home](../README.md) · [Sample data, plots and analysis](../results/README.md) · [Campaigns](workflow-and-campaigns.md) · [Execution](execution.md) · [Suite capabilities](suite.md)
 
-Each project starts with a phenomenon and ends with a measurement. A successful fit gives an estimate from computed data, a range over which the estimate is reliable, and a check against a prediction. Every project includes a model, study inputs and Rust analysis. The guides separate the supplied runs from further checks a reader can perform. The [verification report](verification.md) records measurements on one machine. Some investigations need more resolution or independent samples before their conclusions can be generalized.
+These examples teach the **staged-science suite and Scientific Workflow** through experiments with checkable outcomes. The model owns the equations and evolving state. A Workflow study defines which runs and measurements one analysis needs. A campaign brings together the evidence for one scientific objective.
+
+## Start with a feature
+
+| I want to learn how to… | Start here | What to inspect |
+| --- | --- | --- |
+| Turn a physical model into a Workflow study | [Oscillator walkthrough](workflow-and-campaigns.md) | Follow a sweep through the model, recording schedule, fit and saved report |
+| Build and reuse a numerical update | [Coupled chain](../cases/advanced/02-coupled-chain/model.rs) | Prepare the spring model once per trajectory, advance it repeatedly and observe positions |
+| Save a numerical state and verify a restart | [Oscillator checkpoint](cases/01-harmonic-oscillator.md#checkpoint-control) | Compare the continuous and restored trajectories starting at step 200 |
+| Reuse prior work in a new study run | [Task reuse](execution.md#reuse-completed-tasks) | Give Workflow a source run ID and inspect which tasks it reused |
+| Repeat a graph with two independent analyses | [Brownian motion](cases/06-brownian-motion.md) | Track a shared recording through both estimates in each replicate |
+| Check whether numerical work reached CUDA | [Coupled chain](cases/02-coupled-chain.md) or [quantum tunneling](cases/04-quantum-tunneling.md) | Compare launch and transfer counters using the [execution guide](execution.md) |
+| Combine independent random trials in one fit | [Ising scaling](cases/08-ising.md) | Match the swept sizes, temperatures and seeds to the Binder crossings and uncertainty estimates |
+| Use individual algorithms in an existing solver | [Capacitor](../cases/basic/09-capacitor/model.rs) and [fluid](../cases/advanced/10-lennard-jones/model.rs) | Supply a stencil to conjugate gradients or compose a Verlet step from kicks, drift and periodic pair forces |
+
+The [feature coverage guide](suite.md) maps every case to the APIs it calls and identifies missing examples. The [verification report](verification.md) separates numerical agreement from scientific accuracy.
 
 ## Ten models and eleven scientific objectives
 
 Run `./physics run MODEL` from the repository root. The [command table](../README.md) lists the model names and default sizes. Each campaign investigates one physical question and saves a report with all supporting studies. The fluid has separate pressure and diffusion campaigns.
 
+Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers. Browse the [basic](../cases/basic/README.md) or [advanced](../cases/advanced/README.md) source directories to find the corresponding inputs and model code.
+
+## Basic usage
+
+Start with the oscillator to see where the model hands measurements to Workflow. Each subsequent example introduces a numerical technique you can use in your own solver.
+
 | Project | Main numerical choice | What to recover from the data |
 | --- | --- | --- |
 | [01 · Harmonic oscillator](cases/01-harmonic-oscillator.md) | Forward and symplectic Euler | How the period depends on mass and stiffness |
-| [02 · Coupled chain](cases/02-coupled-chain.md) | Matrix evolution, eigensystems and Fourier analysis | Dispersion, sound speed and group velocity |
-| [03 · Heat equation](cases/03-heat-equation.md) | Explicit, implicit and Fourier evolution | Thermal diffusivity and the dynamic exponent |
-| [04 · Quantum tunneling](cases/04-quantum-tunneling.md) | Split-operator propagation | Transmission and its attenuation with barrier width |
-| [05 · Quantum wells](cases/05-quantum-wells.md) | Hermitian eigenproblem and independent time evolution | Energy scaling and tunnel splitting |
-| [06 · Brownian motion](cases/06-brownian-motion.md) | Stochastic velocity updates and displacement integration | Relaxation time, transport exponents and diffusion coefficient |
 | [07 · Kepler orbits](cases/07-kepler.md) | Symplectic Euler and velocity Verlet | Three orbital laws and the gravitational parameter |
-| [08 · Ising magnet](cases/08-ising.md) | Metropolis sampling and finite-size scaling | Critical temperature and six static critical exponents |
+| [03 · Heat equation](cases/03-heat-equation.md) | Explicit, implicit and Fourier evolution | Thermal diffusivity and the dynamic exponent |
+| [05 · Quantum wells](cases/05-quantum-wells.md) | Hermitian eigenproblem and independent time evolution | Energy scaling and tunnel splitting |
 | [09 · Capacitor](cases/09-capacitor.md) | Finite differences and conjugate gradients | Capacitance per unit length and the effect of fringing |
+
+## Advanced usage
+
+Combine several capabilities in one investigation, from batched updates and device placement to replicated experiments and independent checks.
+
+| Project | Main numerical choice | What to recover from the data |
+| --- | --- | --- |
+| [02 · Coupled chain](cases/02-coupled-chain.md) | Batched matrix evolution, eigensystems and Fourier analysis | Dispersion, sound speed and group velocity |
+| [04 · Quantum tunneling](cases/04-quantum-tunneling.md) | Split-operator propagation | Transmission and its attenuation with barrier width |
+| [06 · Brownian motion](cases/06-brownian-motion.md) | Replicated Langevin ensembles and two analysis branches | Relaxation time, transport exponents and diffusion coefficient |
+| [08 · Ising magnet](cases/08-ising.md) | Metropolis sampling and finite-size scaling | Critical temperature and six static critical exponents |
 | [10 · Lennard-Jones fluid](cases/10-lennard-jones.md) | Molecular dynamics and periodic cell lists | Structure, pressure and self-diffusion |
 
 ## What each project should publish
@@ -43,6 +71,6 @@ A result can be inconclusive. If a fit depends strongly on a cutoff or an uncert
 | How do equilibrium fluctuations predict response? | 06, 08, 10 | Compare velocity correlations, magnetic susceptibility and transport. |
 | What do boundaries change? | 03, 05, 09 | Compare periodic, hard-wall and fixed-potential operators. |
 
-## Dependencies between lessons
+## Where to go next
 
-The first four projects share a compact set of time-stepping and spectral tests. Projects 05–06 introduce stationary and stochastic problems. Projects 07–08 add composed integrators and a sequential sampling rule. Projects 09–10 use the [sparse solver and periodic interaction extensions](suite.md). This order describes development dependencies. Readers can start with any model.
+Each case runs independently. For a progression, follow the [oscillator](cases/01-harmonic-oscillator.md) with the [chain](cases/02-coupled-chain.md) to replace a single spring with a batch of coupled systems. Follow [heat diffusion](cases/03-heat-equation.md) with [Brownian motion](cases/06-brownian-motion.md) to compare deterministic field evolution with a stochastic ensemble. The [campaign guide](workflow-and-campaigns.md) shows how to turn either calculation into a complete investigation.

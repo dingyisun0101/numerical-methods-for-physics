@@ -27,6 +27,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
     };
     let conditions = Conditions {
         parameters: p,
+        restart: None,
         usage,
     };
     let samples: Vec<_> = (0..=(30. / step).round() as usize)

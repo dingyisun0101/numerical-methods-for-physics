@@ -1,0 +1,13 @@
+{
+  "coupled-chain": {
+    "n": 128,
+    "step": 0.1,
+    "steps": 3072,
+    "stride": 3,
+    "translated_pulses": true
+  },
+  "analysis": {
+    "model": "coupled-chain",
+    "study": "pulse"
+  }
+}

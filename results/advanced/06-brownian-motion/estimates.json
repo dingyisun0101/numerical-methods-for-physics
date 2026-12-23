@@ -1,0 +1,128 @@
+{
+  "crossover-14915577096469409718": {
+    "objective": "particle-diffusion",
+    "study": "crossover",
+    "cpu_run": "20261223T042232.092811671Z",
+    "profile": "full",
+    "series": 1,
+    "estimates": {
+      "D_msd": 1.0033749797632494,
+      "D_msd_late": 1.0042851544864706,
+      "D_gk": 0.9973397914569666,
+      "D_gk_reintegrated": 0.9508007400318387,
+      "tau": 0.9997721895948889
+    },
+    "fits": {
+      "replicates": [
+        {
+          "count": 1,
+          "gamma": 1.0,
+          "temperature": 1.0,
+          "n": 65536.0,
+          "steps": 640.0,
+          "h": 0.05,
+          "D_msd": {
+            "mean": 1.0033749797632494,
+            "se": null
+          },
+          "D_gk": {
+            "mean": 0.9973397914569666,
+            "se": null
+          },
+          "tau": {
+            "mean": 0.9997721895948889,
+            "se": null
+          }
+        }
+      ],
+      "mean_D_ratio": 1.0033749797632494,
+      "relaxation_time": 0.9997721895948889,
+      "early": 1.9597679660387421,
+      "late": 1.0650575560588995
+    }
+  },
+  "crossover-15877125456079671685": {
+    "objective": "particle-diffusion",
+    "study": "crossover",
+    "cpu_run": "20261223T042232.092811671Z",
+    "profile": "full",
+    "series": 1,
+    "estimates": {
+      "D_msd": 1.017085505770152,
+      "D_msd_late": 1.0189728470136088,
+      "D_gk": 1.0052861980569676,
+      "D_gk_reintegrated": 0.9611332527766494,
+      "tau": 1.0127064438463544
+    },
+    "fits": {
+      "replicates": [
+        {
+          "count": 1,
+          "gamma": 1.0,
+          "temperature": 1.0,
+          "n": 65536.0,
+          "steps": 640.0,
+          "h": 0.05,
+          "D_msd": {
+            "mean": 1.017085505770152,
+            "se": null
+          },
+          "D_gk": {
+            "mean": 1.0052861980569676,
+            "se": null
+          },
+          "tau": {
+            "mean": 1.0127064438463544,
+            "se": null
+          }
+        }
+      ],
+      "mean_D_ratio": 1.017085505770152,
+      "relaxation_time": 1.0127064438463544,
+      "early": 1.9610255441460498,
+      "late": 1.077499949135616
+    }
+  },
+  "crossover-9746287020644123038": {
+    "objective": "particle-diffusion",
+    "study": "crossover",
+    "cpu_run": "20261223T042232.092811671Z",
+    "profile": "full",
+    "series": 1,
+    "estimates": {
+      "D_msd": 1.0005953455927998,
+      "D_msd_late": 0.9999540339864007,
+      "D_gk": 1.0087182864535318,
+      "D_gk_reintegrated": 0.9584733441724061,
+      "tau": 1.0082853239524765
+    },
+    "fits": {
+      "replicates": [
+        {
+          "count": 1,
+          "gamma": 1.0,
+          "temperature": 1.0,
+          "n": 65536.0,
+          "steps": 640.0,
+          "h": 0.05,
+          "D_msd": {
+            "mean": 1.0005953455927998,
+            "se": null
+          },
+          "D_gk": {
+            "mean": 1.0087182864535318,
+            "se": null
+          },
+          "tau": {
+            "mean": 1.0082853239524765,
+            "se": null
+          }
+        }
+      ],
+      "mean_D_ratio": 1.0005953455927998,
+      "relaxation_time": 1.0082853239524765,
+      "early": 1.9597019140361944,
+      "late": 1.0639276380054987
+    }
+  }
+}

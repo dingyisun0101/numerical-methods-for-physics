@@ -1,0 +1,16 @@
+{
+  "periods": {
+    "objective": "orbital-laws",
+    "study": "periods",
+    "cpu_run": "20261222T231908.641818970Z",
+    "profile": "full",
+    "series": 45,
+    "estimates": {
+      "period_axis_exponent": 1.5000068176592642
+    },
+    "fits": {
+      "period_axis_exponent": 1.5000068176592642,
+      "reference": 1.5
+    }
+  }
+}

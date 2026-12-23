@@ -112,17 +112,10 @@ struct Analysis {
     objective: Value,
 }
 
-pub fn analyze() -> UnitResult {
-    let ctx = TaskContext::from_env()?;
-    let spec: Analysis = ctx.parameters("analysis")?;
+fn observations(ctx: &TaskContext, model: &str) -> UnitResult<(Vec<Observation>, Vec<Data>)> {
     let mut results = Vec::new();
     let mut rows = Vec::new();
-    for dep in ctx
-        .dependencies()
-        .recordings()
-        .execution_unit(&spec.model)
-        .iter()
-    {
+    for dep in ctx.dependencies().recordings().execution_unit(model).iter() {
         let decoder =
             JsonPayloadDecoderRegistry::new().with_json_field::<Observation>("diagnostics")?;
         let reader = StoredStateSeriesReader::from_artifacts(dep.artifacts()?, decoder)?;
@@ -138,6 +131,68 @@ pub fn analyze() -> UnitResult {
     if rows.is_empty() {
         return Err("missing simulation dependencies".into());
     }
+    Ok((results, rows))
+}
+
+#[derive(Serialize, Deserialize)]
+struct Estimate {
+    seed: u64,
+    diffusion: f64,
+}
+
+/// Each branch consumes only the recording from this replicate's simulation.
+pub fn brownian_estimate(estimate: fn(&Data) -> UnitResult<f64>) -> UnitResult {
+    let ctx = TaskContext::from_env()?;
+    let (inputs, rows) = observations(&ctx, "brownian-motion")?;
+    let [row] = rows.as_slice() else {
+        return Err("expected one crossover ensemble".into());
+    };
+    let result = Estimate {
+        seed: inputs[0].seed,
+        diffusion: estimate(row)?,
+    };
+    fs::create_dir_all(ctx.output_directory())?;
+    fs::write(
+        ctx.output_directory().join("estimate.json"),
+        serde_json::to_vec(&result)?,
+    )?;
+    Ok(())
+}
+
+fn join_estimates(ctx: &TaskContext, seed: u64, row: &mut Data) -> UnitResult {
+    for (phase, key) in [
+        ("displacement", "D_msd_late"),
+        ("velocity", "D_gk_reintegrated"),
+    ] {
+        let output = ctx
+            .dependencies()
+            .programs()
+            .in_phase(phase)
+            .one()?
+            .artifacts()?;
+        let value: Estimate = serde_json::from_reader(output.reader("estimate.json")?)?;
+        if value.seed != seed || !value.diffusion.is_finite() {
+            return Err(format!("invalid {phase} estimate or mismatched replicate").into());
+        }
+        row.values.insert(key.into(), value.diffusion);
+    }
+    Ok(())
+}
+
+pub fn analyze() -> UnitResult {
+    let ctx = TaskContext::from_env()?;
+    let spec: Analysis = ctx.parameters("analysis")?;
+    let (results, mut rows) = observations(&ctx, &spec.model)?;
+    let product = if spec.model == "brownian-motion" && spec.study == "crossover" {
+        let [row] = rows.as_mut_slice() else {
+            return Err("expected one crossover ensemble".into());
+        };
+        let seed = results[0].seed;
+        join_estimates(&ctx, seed, row)?;
+        format!("{}-{seed}", spec.study)
+    } else {
+        spec.study.clone()
+    };
     let (fits, charts) = match spec.model.as_str() {
         "coupled-chain" => coupled_chain::analyze(&rows)?,
         "heat-equation" => heat_equation::analyze(&rows)?,
@@ -159,7 +214,7 @@ pub fn analyze() -> UnitResult {
     {
         return Err("invalid study identifier".into());
     }
-    let path = |tag: &str| folder.join(format!("{}-{tag}", spec.study));
+    let path = |tag: &str| folder.join(format!("{product}-{tag}"));
     let usage = results.iter().map(|o| &o.usage);
     let devices: BTreeSet<_> = usage.clone().filter_map(|u| u.device.as_ref()).collect();
     let fallback: BTreeSet<_> = usage.clone().filter_map(|u| u.fallback.as_ref()).collect();
@@ -171,7 +226,7 @@ pub fn analyze() -> UnitResult {
     fs::write(
         path("summary.json"),
         serde_json::to_vec_pretty(
-            &json!({"objective":spec.objective,"study":spec.study,"model":spec.model,"precision":"f64","execution":execution,"fits":fits,"series":series}),
+            &json!({"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":"f64","execution":execution,"fits":fits,"series":series}),
         )?,
     )?;
     let mut traces = BufWriter::new(fs::File::create(path("samples.csv"))?);

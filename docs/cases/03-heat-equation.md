@@ -1,6 +1,6 @@
 # 03 · Heat flow on a ring
 
-[Previous](02-coupled-chain.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](04-quantum-tunneling.md)
+[Previous](07-kepler.md) · [Basic usage](../README.md#basic-usage) · [Sample results](../../results/basic/03-heat-equation/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](05-quantum-wells.md)
 
 **How rapidly does a temperature contrast disappear?** Estimate thermal diffusivity $D$ and the dynamic exponent $z$ from decaying modes. Recover the same $D$ independently from a spreading pulse.
 
@@ -12,11 +12,11 @@
 
 1,024 sites, twelve relaxation modes and three pulse domains. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[thermal-diffusion](../../cases/03-heat-equation/campaigns/thermal-diffusion/campaign.json)** · Can mode decay and pulse spreading recover the same diffusion law?
+**[thermal-diffusion](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/campaign.json)** · Can mode decay and pulse spreading recover the same diffusion law?
 
-Study inputs include [`cooling`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/cooling/wf_configs/parameters.json), [`alternating`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/grid/wf_configs/parameters.json), [`relaxation`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/03-heat-equation/campaigns/thermal-diffusion/studies/spreading/wf_configs/parameters.json).
+Study inputs include [`cooling`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/cooling/wf_configs/parameters.json), [`alternating`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/grid/wf_configs/parameters.json), [`relaxation`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/spreading/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/basic/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Mode zero in the input selects a localized pulse. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
 
@@ -29,6 +29,10 @@ The supplied runs set the diffusivity to one. `forward` applies the periodic ste
 A homogeneous ring of circumference $L$ has no sources or losses. Its temperature satisfies $\partial_t T=D\,\partial_x^2T$, with $D>0$ in length squared per time and periodic boundaries. Use the positive [difference operator](../ring-modes.md) $K$ with spacing $a=L/N$. Then $\dot T=-DKT$ on the grid.
 
 Start with $T(x,0)=T_0+A\cos(qx)$, where $q=2\pi j/L$ and $j\ne0$. The continuum contrast decays at rate $Dq^2$. On the grid the rate is $D\lambda_j$. Preserve the mean temperature.
+
+## A periodic field as a check on the stencil
+
+Run `./physics run heat-equation --study alternating`. The [implementation](../../cases/basic/03-heat-equation/model.rs) represents alternating signs as a scalar `Field` on a periodic `CartesianLattice`. One staged update multiplies this field by the known amplification factor $1-4r$, where $r=Dh/a^2$, for the highest frequency. A second calculation evolves the original neighbor stencil. The final `field_error` is the largest absolute difference over all sites. Check the one-step factors of −0.8 and −1.2 in `answers.json`. Agreement in the second case confirms that the unstable mode grows as predicted.
 
 ## Experiments and further checks
 

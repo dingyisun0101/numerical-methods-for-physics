@@ -1,0 +1,36 @@
+# Sample results
+
+[Project guide](../docs/README.md) · [Run a model](../README.md#run-any-model) · [CPU and GPU checks](../docs/verification.md)
+
+Explore measured results for all ten models and eleven scientific objectives. Each page explains a finding, shows a plot and links to the measurement tables and fits. The examples use the full CPU profile in the reduced units defined by each model. The [verification report](../docs/verification.md) describes the separate matched CUDA runs.
+
+## Basic usage
+
+| Analysis and plots | Question |
+| --- | --- |
+| [Harmonic oscillator](basic/01-harmonic-oscillator/README.md) | Does a correct period guarantee a stable orbit? |
+| [Kepler orbits](basic/07-kepler/README.md) | How does the measured period scale with orbit size? |
+| [Heat equation](basic/03-heat-equation/README.md) | When does an alternating temperature pattern grow? |
+| [Quantum wells](basic/05-quantum-wells/README.md) | Can a stationary calculation predict a transfer time? |
+| [Finite capacitor](basic/09-capacitor/README.md) | How does fringing affect the spacing law? |
+
+## Advanced usage
+
+| Analysis and plots | Question |
+| --- | --- |
+| [Coupled chain](advanced/02-coupled-chain/README.md) | Does translating the source change the wave? |
+| [Quantum tunneling](advanced/04-quantum-tunneling/README.md) | How does packet width affect the transmission peak? |
+| [Brownian motion](advanced/06-brownian-motion/README.md) | How much does the observation window change diffusion estimates? |
+| [Ising model](advanced/08-ising/README.md) | How well can finite lattices resolve critical exponents? |
+| [Lennard-Jones fluid](advanced/10-lennard-jones/README.md) | What do the pressure and transport campaigns measure? |
+
+## Reading the files
+
+- Each study CSV combines the simulation inputs and measured quantities, with one row per series. Read the seed column as an integer or text to preserve every digit. Each Brownian crossover replicate has its own files.
+- Each SVG is the figure exported by the corresponding study. Some figures illustrate one trajectory from a larger sweep. Use the full table for comparisons across parameters.
+- Each `estimates.json` records the source run ID, study, number of series, estimates and fit diagnostics. The values are copied from the reports at the precision they recorded.
+- Selected `-samples.csv` files include time histories. The commands on each page regenerate complete curves, including those too large to include here. New report directories go under `runs/results/` by default and leave these examples untouched.
+
+## Measurement history
+
+The [full campaign record](reference/full.json) comes from revision `9ddbf2b`. The [additional checks](reference/upgrades.json) supply the oscillator phase, chain pulse, alternating heat mode, Brownian crossover and Ising enumeration samples. The earlier [compact comparison](reference/verification.json) uses smaller systems. See the [verification guide](../docs/verification.md) for its separate Ising tables and the limits of each comparison.

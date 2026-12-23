@@ -1,0 +1,35 @@
+{
+  "resonances": {
+    "objective": "barrier-transmission",
+    "study": "resonances",
+    "cpu_run": "20261222T231958.712643135Z",
+    "profile": "full",
+    "series": 36,
+    "estimates": {
+      "Sampled peak energy σ=4.0": 3.0012500000000006,
+      "Sampled peak energy σ=7.0": 2.88
+    },
+    "fits": {
+      "sampled_maxima": [
+        {
+          "sigma": 4.0,
+          "energy": 3.0012500000000006,
+          "T": 0.9778032480802136,
+          "bracket": [
+            2.88,
+            3.125
+          ]
+        },
+        {
+          "sigma": 7.0,
+          "energy": 2.88,
+          "T": 0.9905422367294576,
+          "bracket": [
+            2.7612500000000004,
+            3.0012500000000006
+          ]
+        }
+      ]
+    }
+  }
+}

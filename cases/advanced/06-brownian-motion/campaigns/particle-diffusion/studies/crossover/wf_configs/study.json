@@ -1,0 +1,71 @@
+{
+  "workflow_schema": 2,
+  "seed": 924507,
+  "replicates": 3,
+  "phases": {
+    "simulate": {
+      "tasks": [
+        {
+          "simulation": "brownian-motion",
+          "run_until": {
+            "iteration": 1
+          },
+          "record": {
+            "diagnostics": {
+              "at": [
+                "initial",
+                "final"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "displacement": {
+      "after": [
+        "simulate"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--brownian-displacement"
+          ]
+        }
+      ]
+    },
+    "velocity": {
+      "after": [
+        "simulate"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--brownian-velocity"
+          ]
+        }
+      ]
+    },
+    "analyze": {
+      "after": [
+        "simulate",
+        "displacement",
+        "velocity"
+      ],
+      "tasks": [
+        {
+          "program": "@runner@",
+          "args": [
+            "--analyze-study"
+          ],
+          "artifacts": {
+            "processed": [
+              "artifacts"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # 07 · Kepler orbits
 
-[Previous](06-brownian-motion.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](08-ising.md)
+[Previous](01-harmonic-oscillator.md) · [Basic usage](../README.md#basic-usage) · [Sample results](../../results/basic/07-kepler/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](03-heat-equation.md)
 
 **Can a collection of trajectories recover all three of Kepler's laws?** Infer the period law and gravitational parameter from the data. Track the slow rotation of a numerical ellipse as a separate integration error.
 
@@ -12,11 +12,11 @@
 
 45 orbits for the period fit and 48,000 integration steps for the ellipse. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[orbital-laws](../../cases/07-kepler/campaigns/orbital-laws/campaign.json)** · How accurately does a numerical orbit recover Kepler’s laws?
+**[orbital-laws](../../cases/basic/07-kepler/campaigns/orbital-laws/campaign.json)** · How accurately does a numerical orbit recover Kepler’s laws?
 
-Study inputs include [`ellipse`](../../cases/07-kepler/campaigns/orbital-laws/studies/ellipse/wf_configs/parameters.json), [`integrators`](../../cases/07-kepler/campaigns/orbital-laws/studies/integrators/wf_configs/parameters.json), [`periods`](../../cases/07-kepler/campaigns/orbital-laws/studies/periods/wf_configs/parameters.json).
+Study inputs include [`ellipse`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/ellipse/wf_configs/parameters.json), [`integrators`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/integrators/wf_configs/parameters.json), [`periods`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/periods/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/basic/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The reduced gravitational parameter is one. The ellipse fit has a free center and orientation. Compare `focus_offset`, `turning_axis` and `area_rate_error` with the trajectory. The period fit uses interpolated periapses, measured axes and Verlet trajectories. Circular controls omit the periapsis diagnostics. The integration study uses the same number of steps at each resolution, so its final times differ.
 

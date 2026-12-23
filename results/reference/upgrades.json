@@ -1,0 +1,127 @@
+[
+  {
+    "study": "phase",
+    "profile": "full",
+    "cpu_run": "20261223T042309.163637746Z",
+    "mixed_run": "20261223T042534.687927984Z",
+    "products": [
+      {
+        "product": "phase",
+        "trajectories": 2,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "forward verified restart steps": 200,
+          "symplectic verified restart steps": 200
+        }
+      }
+    ],
+    "model": "harmonic-oscillator"
+  },
+  {
+    "study": "pulse",
+    "profile": "full",
+    "cpu_run": "20261223T042220.644046082Z",
+    "mixed_run": "20261223T042611.605779953Z",
+    "products": [
+      {
+        "product": "pulse",
+        "trajectories": 1,
+        "mixed_gpu_launches": 5152,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Pulse origins": 128.0,
+          "Maximum translation error": 9.867107131356079e-15
+        }
+      }
+    ],
+    "model": "coupled-chain"
+  },
+  {
+    "study": "alternating",
+    "profile": "full",
+    "cpu_run": "20261223T042216.133518929Z",
+    "mixed_run": "20261223T042605.381042168Z",
+    "products": [
+      {
+        "product": "alternating",
+        "trajectories": 2,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Field error at ratio 0.45": 1.8973538018496328e-19,
+          "One-step multiplier at ratio 0.45": -0.8000000000000071,
+          "Field error at ratio 0.55": 1.3642420526593924e-12,
+          "One-step multiplier at ratio 0.55": -1.2000000000000008
+        }
+      }
+    ],
+    "model": "heat-equation"
+  },
+  {
+    "study": "crossover",
+    "profile": "full",
+    "cpu_run": "20261223T042232.092811671Z",
+    "mixed_run": "20261223T042640.208488913Z",
+    "products": [
+      {
+        "product": "crossover-14915577096469409718",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "D_msd": 1.0033749797632494,
+          "D_msd_late": 1.0042851544864706,
+          "D_gk": 0.9973397914569666,
+          "D_gk_reintegrated": 0.9508007400318387,
+          "tau": 0.9997721895948889
+        }
+      },
+      {
+        "product": "crossover-15877125456079671685",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "D_msd": 1.017085505770152,
+          "D_msd_late": 1.0189728470136088,
+          "D_gk": 1.0052861980569676,
+          "D_gk_reintegrated": 0.9611332527766494,
+          "tau": 1.0127064438463544
+        }
+      },
+      {
+        "product": "crossover-9746287020644123038",
+        "trajectories": 1,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "D_msd": 1.0005953455927998,
+          "D_msd_late": 0.9999540339864007,
+          "D_gk": 1.0087182864535318,
+          "D_gk_reintegrated": 0.9584733441724061,
+          "tau": 1.0082853239524765
+        }
+      }
+    ],
+    "model": "brownian-motion"
+  },
+  {
+    "study": "enumeration",
+    "profile": "full",
+    "cpu_run": "20261223T042218.288168979Z",
+    "mixed_run": "20261223T042607.969431272Z",
+    "products": [
+      {
+        "product": "enumeration",
+        "trajectories": 3,
+        "mixed_gpu_launches": 0,
+        "max_absolute_difference": 0,
+        "cpu_estimates": {
+          "Energy levels checked per temperature": 15.0
+        }
+      }
+    ],
+    "model": "ising"
+  }
+]

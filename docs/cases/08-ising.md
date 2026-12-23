@@ -1,6 +1,6 @@
 # 08 · Critical phenomena in the two-dimensional Ising model
 
-[Previous](07-kepler.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](09-capacitor.md)
+[Previous](06-brownian-motion.md) · [Advanced usage](../README.md#advanced-usage) · [Sample results](../../results/advanced/08-ising/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](10-lennard-jones.md)
 
 **How much can finite lattices tell us about an infinite magnet?** Estimate the critical temperature and six static critical exponents. Report which quantities the data actually resolve. Use the known solution to evaluate the estimates after fitting.
 
@@ -12,11 +12,11 @@
 
 252 zero-field chains up to 64 × 64, with 4,000 warmup and 10,000 recorded sweeps per chain. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[critical-behavior](../../cases/08-ising/campaigns/critical-behavior/campaign.json)** · Where is the Ising transition and which critical exponents can the finite lattices resolve?
+**[critical-behavior](../../cases/advanced/08-ising/campaigns/critical-behavior/campaign.json)** · Where is the Ising transition and which critical exponents can the finite lattices resolve?
 
-Study inputs include [`magnet`](../../cases/08-ising/campaigns/critical-behavior/studies/magnet/wf_configs/parameters.json), [`enumeration`](../../cases/08-ising/campaigns/critical-behavior/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/08-ising/campaigns/critical-behavior/studies/small-chains/wf_configs/parameters.json), [`scaling`](../../cases/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json).
+Study inputs include [`magnet`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/magnet/wf_configs/parameters.json), [`enumeration`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/small-chains/wf_configs/parameters.json), [`scaling`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/08-ising/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/advanced/08-ising/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 `enumeration` visits every four-by-four configuration and tests every possible flip. Compare it with `small-chains` at the same three temperatures. `scaling` combines seven sizes, nine temperatures and four independent chains in one Workflow study. `field` uses a separate, fixed temperature bracket. Inspect the [measured estimates and limitations](../verification.md) before interpreting the exponents. The large sweep stores each lattice row up to 64 spins in one machine word for correlation measurements. Counting disagreeing bits after periodic shifts gives the same pair sums as the direct calculation. Site proposals and acceptances retain their sequential update order.
 
@@ -35,6 +35,10 @@ $$
 Count each undirected bond once. Use $J=k_B=1$ for dimensionless measurements. At temperature $T>0$ choose a site uniformly with replacement. A flip has $\Delta E=2s_i(J\sum_{j\sim i}s_j+H)$. Accept with probability $\min(1,e^{-\Delta E/(k_BT)})$. Each subsequent proposal sees all accepted flips. One sweep is $N$ attempts, including rejected moves. See [Metropolis sampling](https://computational-physics.tripos.org/notes/monte-carlo).
 
 The [suite energy observable](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/tests/read_only_observations.rs) uses integral coefficients. The model checks its incremental integer sums against a complete recount. For varying fields retain the exact bond sum and $M$ separately and form the physical energy with the specified field in the analysis and acceptance law. Do not round small fields to integers.
+
+## Check the energy before fitting exponents
+
+Run `./physics run ising --study enumeration`. The [enumeration code](../../cases/advanced/08-ising/model.rs) sums right and downward bonds in each configuration of the four-by-four lattice. At the first occurrence of each distinct zero-field energy it constructs an undirected edge list and evaluates `IsingEnergy` with integer spins, unit couplings and zero fields. The two energies must agree exactly. Look for `checked_energy_levels` in each series of `enumeration-summary.json`. This check covers one representative per level. The local spin-flip check still visits every configuration. The separate `scaling` study uses its own Monte Carlo trajectories.
 
 ## Record enough to estimate uncertainty
 

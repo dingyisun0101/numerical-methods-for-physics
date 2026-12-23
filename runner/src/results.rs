@@ -30,6 +30,40 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
                 }
             }
         }
+        "phase" => {
+            for row in s["series"].as_array().into_iter().flatten() {
+                let conditions = &row["conditions"];
+                if let Some(steps) = conditions["restart"].get("verified_steps") {
+                    let method = conditions["parameters"]["method"]
+                        .as_str()
+                        .unwrap_or_default();
+                    add(&format!("{method} verified restart steps"), steps);
+                }
+            }
+        }
+        "pulse" if m["pulse_origins"].is_number() => {
+            add("Pulse origins", &m["pulse_origins"]);
+            add("Maximum translation error", &m["translation_error"]);
+        }
+        "alternating" if m["field_error"].is_number() => {
+            for row in s["series"].as_array().into_iter().flatten() {
+                let ratio = &row["parameters"]["ratio"];
+                add(
+                    &format!("Field error at ratio {ratio}"),
+                    &row["metrics"]["field_error"],
+                );
+                add(
+                    &format!("One-step multiplier at ratio {ratio}"),
+                    &row["metrics"]["one_step"],
+                );
+            }
+        }
+        "enumeration" if m["checked_energy_levels"].is_number() => {
+            add(
+                "Energy levels checked per temperature",
+                &m["checked_energy_levels"],
+            );
+        }
         "scattering" => {
             for k in ["T", "R", "B", "norm_error"] {
                 add(k, &m[k]);
@@ -58,8 +92,10 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
             }
         }
         "crossover" => {
-            for k in ["D_msd", "D_gk", "tau"] {
-                add(k, &m[k]);
+            for k in ["D_msd", "D_msd_late", "D_gk", "D_gk_reintegrated", "tau"] {
+                if m[k].is_number() {
+                    add(k, &m[k]);
+                }
             }
         }
         "ellipse" => {
@@ -148,7 +184,9 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
     let mut details = String::new();
     let mut numbers = json!({});
     for s in summaries {
-        let id = s["study"]
+        let id = s
+            .get("product")
+            .unwrap_or(&s["study"])
             .as_str()
             .filter(|id| super::launch::slug(id))
             .ok_or("invalid study identifier")?;
@@ -214,6 +252,34 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replicate_products_keep_their_own_estimates_and_plot_links() -> UnitResult {
+        let tmp = tempfile::tempdir()?;
+        let mut summaries = Vec::new();
+        for seed in [11, 22, 33] {
+            let product = format!("crossover-{seed}");
+            for ext in ["samples.csv", "metrics.csv", "summary.json", "figure.svg"] {
+                fs::write(tmp.path().join(format!("{product}-{ext}")), "test")?;
+            }
+            summaries.push(
+                json!({"study":"crossover","product":product,"model":"brownian-motion",
+                "series":[{"seed":seed,"metrics":{"D_msd_late":seed as f64/10.}}]}),
+            );
+        }
+        write(tmp.path(), &summaries)?;
+        let result: Value = serde_json::from_slice(&fs::read(tmp.path().join("answers.json"))?)?;
+        let html = fs::read_to_string(tmp.path().join("index.html"))?;
+        for seed in [11, 22, 33] {
+            let product = format!("crossover-{seed}");
+            assert_eq!(
+                result["studies"][&product]["estimates"]["D_msd_late"],
+                seed as f64 / 10.
+            );
+            assert!(html.contains(&format!("{product}-figure.svg")));
+        }
+        Ok(())
+    }
+
     #[test]
     fn report_links_the_export_and_keeps_unresolved_fits() -> UnitResult {
         let tmp = tempfile::tempdir()?;

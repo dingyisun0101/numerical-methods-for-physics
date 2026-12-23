@@ -9,7 +9,7 @@ publish.workspace = true
 cuda = ["staged-physics/cuda"]
 
 [dependencies]
-harmonic-oscillator = { path = "../cases/01-harmonic-oscillator" }
+harmonic-oscillator = { path = "../cases/basic/01-harmonic-oscillator" }
 scientific-workflow.workspace = true
 staged-physics.workspace = true
 staged-math.workspace = true

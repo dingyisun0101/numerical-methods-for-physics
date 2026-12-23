@@ -1,0 +1,18 @@
+{
+  "pulse": {
+    "objective": "wave-transport",
+    "study": "pulse",
+    "cpu_run": "20261223T042220.644046082Z",
+    "profile": "full",
+    "series": 1,
+    "estimates": {
+      "Pulse origins": 128.0,
+      "Maximum translation error": 9.867107131356079e-15
+    },
+    "fits": {
+      "sound_speed": 0.9987082230005973,
+      "group_velocity": 0.70882105696643,
+      "reference_speed": 1.0
+    }
+  }
+}

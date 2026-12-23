@@ -7,13 +7,19 @@ for arg in "$@"; do
         devices|--gpu|--require-gpu) features=(--features cuda) ;;
     esac
 done
-# Workflow sets the worker's library path to its captured dependencies. For
-# cuFFT outside the system loader path, explicitly load a trusted local library.
-if (( ${#features[@]} )) && [[ -n ${PHYSICS_CUFFT:-} ]]; then
-    if [[ $PHYSICS_CUFFT != /* || ! -f $PHYSICS_CUFFT || $PHYSICS_CUFFT == *[[:space:]:]* ]]; then
-        echo "PHYSICS_CUFFT must name one absolute cuFFT library path without spaces or colons" >&2
-        exit 2
+# Workflow isolates worker library paths. Preload only a user-selected
+# provider needed for this model when CUDA is outside the system loader path.
+if (( ${#features[@]} )); then
+    case "${2:-}" in
+        coupled-chain) library=${PHYSICS_CUBLAS:-} ;;
+        *) library=${PHYSICS_CUFFT:-} ;;
+    esac
+    if [[ -n $library ]]; then
+        if [[ $library != /* || ! -f $library || $library == *[[:space:]:]* ]]; then
+            echo "Set the CUDA provider to one absolute library path without spaces or colons" >&2
+            exit 2
+        fi
+        export LD_PRELOAD="${library}${LD_PRELOAD:+:$LD_PRELOAD}"
     fi
-    export LD_PRELOAD="${PHYSICS_CUFFT}${LD_PRELOAD:+:$LD_PRELOAD}"
 fi
 exec cargo run --quiet --locked -p physics-runner "${features[@]}" -- "$@"

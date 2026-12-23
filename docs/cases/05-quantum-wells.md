@@ -1,6 +1,6 @@
 # 05 · From a box to a double well
 
-[Previous](04-quantum-tunneling.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](06-brownian-motion.md)
+[Previous](03-heat-equation.md) · [Basic usage](../README.md#basic-usage) · [Sample results](../../results/basic/05-quantum-wells/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](09-capacitor.md)
 
 **Can you predict the time it takes probability to move between wells by measuring two stationary energies?** First establish the energy law of the empty box. Then add a barrier and compare an energy difference with a clock measurement.
 
@@ -12,11 +12,11 @@
 
 Up to 511 interior points, with 18,000 steps for the splitting scan. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[tunnel-splitting](../../cases/05-quantum-wells/campaigns/tunnel-splitting/campaign.json)** · Does the energy splitting predict the transfer period between wells?
+**[tunnel-splitting](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/campaign.json)** · Does the energy splitting predict the transfer period between wells?
 
-Study inputs include [`transfer`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/transfer/wf_configs/parameters.json), [`box`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/box/wf_configs/parameters.json), [`refine`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/refine/wf_configs/parameters.json), [`splitting`](../../cases/05-quantum-wells/campaigns/tunnel-splitting/studies/splitting/wf_configs/parameters.json).
+Study inputs include [`transfer`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/transfer/wf_configs/parameters.json), [`box`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/box/wf_configs/parameters.json), [`refine`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/refine/wf_configs/parameters.json), [`splitting`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/splitting/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/basic/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 `box` varies both grid size and length. It checks every level against the discrete spectrum and fits the lowest four modes of the first grid. For a symmetric barrier, compare the ground-doublet gap and predicted period with downward crossings of the left probability. The initial state uses the two lowest eigenvectors. The time evolution uses a separate tridiagonal solve. Inspect `parity_0`, `parity_1`, `residual` and `norm_error` as well as the period ratio.
 

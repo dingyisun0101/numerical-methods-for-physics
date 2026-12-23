@@ -10,11 +10,15 @@ pub const HELP: &str = "Usage
   ./physics devices
   ./physics export RUN_ID
   ./physics check|run MODEL [OBJECTIVE]
-      [--quick] [--study NAME] [--gpu|--require-gpu]
+      [--quick] [--study NAME [--reuse-from RUN_ID]] [--gpu|--require-gpu]
 
 Run all objectives for one model on CPU. Use --quick for smaller inputs.
-Models include harmonic-oscillator, coupled-chain, heat-equation, quantum-tunneling, quantum-wells,
-brownian-motion, kepler, ising, capacitor, lennard-jones.";
+Use --reuse-from with a prior standalone study in the same store.
+
+Basic usage
+  harmonic-oscillator, kepler, heat-equation, quantum-wells, capacitor
+Advanced usage
+  coupled-chain, quantum-tunneling, brownian-motion, ising, lennard-jones";
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum Policy {
@@ -28,6 +32,7 @@ struct Options<'a> {
     campaign: Option<&'a str>,
     quick: bool,
     study: Option<&'a str>,
+    reuse: Option<&'a str>,
     policy: Policy,
 }
 impl<'a> Options<'a> {
@@ -39,19 +44,20 @@ impl<'a> Options<'a> {
             _ => return Err(HELP.into()),
         };
         let folder = match args.next().ok_or(HELP)? {
-            "harmonic-oscillator" => "cases/01-harmonic-oscillator/campaigns",
-            "coupled-chain" => "cases/02-coupled-chain/campaigns",
-            "heat-equation" => "cases/03-heat-equation/campaigns",
-            "quantum-tunneling" => "cases/04-quantum-tunneling/campaigns",
-            "quantum-wells" => "cases/05-quantum-wells/campaigns",
-            "brownian-motion" => "cases/06-brownian-motion/campaigns",
-            "kepler" => "cases/07-kepler/campaigns",
-            "ising" => "cases/08-ising/campaigns",
-            "capacitor" => "cases/09-capacitor/campaigns",
-            "lennard-jones" => "cases/10-lennard-jones/campaigns",
+            "harmonic-oscillator" => "cases/basic/01-harmonic-oscillator/campaigns",
+            "coupled-chain" => "cases/advanced/02-coupled-chain/campaigns",
+            "heat-equation" => "cases/basic/03-heat-equation/campaigns",
+            "quantum-tunneling" => "cases/advanced/04-quantum-tunneling/campaigns",
+            "quantum-wells" => "cases/basic/05-quantum-wells/campaigns",
+            "brownian-motion" => "cases/advanced/06-brownian-motion/campaigns",
+            "kepler" => "cases/basic/07-kepler/campaigns",
+            "ising" => "cases/advanced/08-ising/campaigns",
+            "capacitor" => "cases/basic/09-capacitor/campaigns",
+            "lennard-jones" => "cases/advanced/10-lennard-jones/campaigns",
             _ => return Err(HELP.into()),
         };
         let mut quick = false;
+        let mut reuse = None;
         let (mut campaign, mut study, mut policy) = (None, None, Policy::Cpu);
         while let Some(arg) = args.next() {
             match arg {
@@ -59,6 +65,10 @@ impl<'a> Options<'a> {
                 id if campaign.is_none() && slug(id) => campaign = Some(id),
                 "--gpu" if policy == Policy::Cpu => policy = Policy::Mixed,
                 "--require-gpu" if policy == Policy::Cpu => policy = Policy::Require,
+                "--reuse-from" if reuse.is_none() => {
+                    let id = args.next().filter(|id| valid_id(id)).ok_or(HELP)?;
+                    reuse = Some(id);
+                }
                 "--study" if study.is_none() => {
                     let id = args.next().ok_or(HELP)?;
                     if !slug(id) {
@@ -69,7 +79,11 @@ impl<'a> Options<'a> {
                 _ => return Err(HELP.into()),
             }
         }
+        if reuse.is_some() && study.is_none() {
+            return Err("--reuse-from requires --study NAME".into());
+        }
         Ok(Self {
+            reuse,
             check,
             folder,
             campaign,
@@ -101,6 +115,29 @@ fn runtime(root: &Path, study: Option<Policy>) -> UnitResult<Value> {
     Ok(data)
 }
 
+/// Resolve a standalone study's execution from the verified archive inventory.
+/// Workflow checks each task's compatibility and committed outputs before reuse.
+fn reuse_source(root: &Path, id: &str) -> UnitResult<Value> {
+    let storage = scientific_workflow::artifact::StorageLocation::Filesystem {
+        root: root.join("store"),
+    };
+    let archive = scientific_workflow::open_run(&storage, id)?;
+    let manifest = archive.manifest();
+    if manifest.kind != "study" {
+        return Err("--reuse-from requires a standalone study run".into());
+    }
+    let paths: std::collections::BTreeSet<_> = manifest
+        .artifacts
+        .keys()
+        .filter_map(|key| key.split_once("/raw/").map(|(path, _)| path))
+        .filter(|path| path.starts_with("executions/study/"))
+        .collect();
+    if paths.len() != 1 {
+        return Err("expected one unsealed study execution with recorded data".into());
+    }
+    Ok(json!({"kind":"run","run_id":id,"execution":format!("{}/raw",paths.first().unwrap())}))
+}
+
 fn render(source: &Path, target: &Path, root: &Path, settings: &Options) -> UnitResult {
     let runner = serde_json::to_string(&env::current_exe()?)?;
     let objective = json!({
@@ -126,7 +163,11 @@ fn render(source: &Path, target: &Path, root: &Path, settings: &Options) -> Unit
         target.join("runtime.json"),
         serde_json::to_vec_pretty(&runtime(root, None)?)?,
     )?;
-    let config = serde_json::to_vec_pretty(&runtime(root, Some(settings.policy))?)?;
+    let mut config = runtime(root, Some(settings.policy))?;
+    if let Some(id) = settings.reuse {
+        config["reuse_from"] = reuse_source(root, id)?;
+    }
+    let config = serde_json::to_vec_pretty(&config)?;
     for member in fs::read_dir(source.join("studies"))? {
         let member = member?;
         if !member.file_type()?.is_dir() {
@@ -250,6 +291,36 @@ fn valid_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }
 
+/// A run with reuse retains its source archive, even for tasks it recomputed.
+/// Select only the output directories named by the new run's verified receipts.
+fn selected_outputs(
+    archive: &scientific_workflow::artifact::RunArchive,
+) -> UnitResult<Option<std::collections::BTreeSet<String>>> {
+    let manifest = archive.manifest();
+    if !manifest.artifacts.keys().any(|k| k.starts_with("reuse/")) {
+        return Ok(None);
+    }
+    let mut outputs = std::collections::BTreeSet::new();
+    let mut reused = 0;
+    let marker = format!("/{}/", manifest.run_id);
+    for key in manifest
+        .artifacts
+        .keys()
+        .filter(|k| k.starts_with("executions/") && k.ends_with("/workflow-result.json"))
+    {
+        let receipt: Value = serde_json::from_reader(archive.reader(key)?)?;
+        // The path is provenance. All subsequent reads stay inside the archive.
+        let (_, task) = receipt["output_directory"]
+            .as_str()
+            .and_then(|path| path.rsplit_once(&marker))
+            .ok_or("missing Workflow task output location")?;
+        reused += usize::from(task.starts_with("reuse/"));
+        outputs.insert(task.to_owned());
+    }
+    println!("Workflow reused {reused} of {} tasks", outputs.len());
+    Ok(Some(outputs))
+}
+
 /// Copy verified reader-facing products only. Leave raw data and lifecycle records in Workflow.
 fn export(
     storage: &scientific_workflow::artifact::StorageLocation,
@@ -260,6 +331,7 @@ fn export(
     if archive.manifest().outcome != Outcome::Completed {
         return Err("Workflow run has not completed successfully".into());
     }
+    let selected = selected_outputs(&archive)?;
     let folder = results.join(id);
     fs::create_dir_all(results)?;
     fs::create_dir(&folder)?;
@@ -267,6 +339,14 @@ fn export(
     for (key, artifact) in &archive.manifest().artifacts {
         if artifact.role != ArtifactRole::Processed {
             continue;
+        }
+        if let Some(dirs) = &selected {
+            let (task, _) = key
+                .rsplit_once("/artifacts/")
+                .ok_or("invalid product location")?;
+            if !dirs.contains(task) {
+                continue;
+            }
         }
         let name = Path::new(key)
             .file_name()
@@ -310,6 +390,9 @@ mod tests {
         for extra in [
             "--gpu --require-gpu",
             "--study ../../other",
+            "--reuse-from 123",
+            "--study phase --reuse-from ../123",
+            "--study phase --reuse-from 123 --reuse-from 123",
             "--study",
             ".",
             "--cpuu",
@@ -325,7 +408,7 @@ mod tests {
     fn profile_and_parallelism_reach_the_effective_inputs() -> UnitResult {
         let tmp = tempfile::tempdir()?;
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../cases/08-ising/campaigns/critical-behavior");
+            .join("../cases/advanced/08-ising/campaigns/critical-behavior");
         for (quick, largest) in [(false, 64), (true, 24)] {
             let options = Options {
                 check: true,
@@ -333,6 +416,7 @@ mod tests {
                 campaign: None,
                 quick,
                 study: None,
+                reuse: None,
                 policy: Policy::Cpu,
             };
             render(&source, tmp.path(), tmp.path(), &options)?;

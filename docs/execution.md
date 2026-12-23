@@ -10,6 +10,7 @@ The [launcher](../physics) supports all ten models. The same study inputs, preci
 ./physics run harmonic-oscillator
 ./physics run harmonic-oscillator --gpu
 ./physics run quantum-tunneling --study free-spectrum --require-gpu
+./physics run coupled-chain --study pulse --require-gpu
 ```
 
 | Choice | Behavior |
@@ -25,19 +26,20 @@ The launcher selects the Cargo `cuda` feature for `devices` and either GPU flag.
 
 ## Check for numerical GPU work
 
-Start with `./physics devices`. A CUDA build needs a compatible NVIDIA driver and runtime. The `free-spectrum` study retains forward and inverse transforms over 131,072 complex values for 256 steps in the full profile. It also needs a loadable double-precision cuFFT provider for the measured GPU path. System installations on the default loader path need no extra setting.
+Start with `./physics devices`. A CUDA build needs a compatible NVIDIA driver and runtime. The `free-spectrum` study retains forward and inverse transforms over 131,072 complex values for 256 steps in the full profile. It also needs a loadable double-precision cuFFT provider for the measured GPU path. The chain’s `pulse` study batches 128 source positions in a dense spring update. Use a loadable cuBLAS provider for the matrix products. System installations on the default loader path need no extra setting.
 
-Workflow sets each worker's library search path to its captured linked libraries. A library available only through the parent shell's `LD_LIBRARY_PATH` can be missed by dynamic loading. If needed, point `PHYSICS_CUFFT` at a trusted local cuFFT shared object using its absolute path. The launcher preloads that library for the GPU invocation. Replace the sample path with your own.
+Workflow sets each worker's library search path to its captured linked libraries. A library available only through the parent shell's `LD_LIBRARY_PATH` can be missed by dynamic loading. If needed, set `PHYSICS_CUFFT` for the wave packet or `PHYSICS_CUBLAS` for the chain. Use an absolute path to a trusted local shared library. The launcher preloads that library for the GPU invocation. Replace the sample path with your own.
 
 ```sh
 PHYSICS_CUFFT=/opt/cuda/lib64/libcufft.so.11 ./physics run quantum-tunneling --study free-spectrum --require-gpu
+PHYSICS_CUBLAS=/opt/cuda/lib64/libcublas.so.12 ./physics run coupled-chain --study pulse --require-gpu
 ```
 
 Check the exported `execution.gpu_launches` and the per-series upload and download counts. For a repeatable comparison see the [verification procedure](verification.md). This option only selects a library for the process. It does not impose a GPU utilization limit.
 
 ## Local files and checks
 
-The default output root is `runs/`. Set `PHYSICS_OUTPUT` to choose another directory. Relative paths are resolved from the repository root. Workflow owns `store/` and `workspace/` and allows 2 GiB of disk workspace per study and 12 GiB at the campaign root. Campaigns capture all member executables before starting the first study. Leave room for captured software and the authoritative archive. The launcher waits for a completed outcome before copying verified processed products to `results/<run-id>/`. Open `index.html` there for linked numerical estimates, figures and tables. Keep `answers.json` for machine-readable results. Keep the archive for exact inputs, executable captures, raw observations and provenance. When comparing the two builds from a shared Cargo target directory, let the first command finish capturing its runner before building the other variant. Workflow rejects a binary that changes while it is being captured.
+The repository’s [sample results](../results/README.md) are curated full-size examples. The default output root for your own runs is `runs/`. Set `PHYSICS_OUTPUT` to choose another directory. Relative paths are resolved from the repository root. Workflow owns `store/` and `workspace/` and allows 2 GiB of disk workspace per study and 12 GiB at the campaign root. Campaigns capture all member executables before starting the first study. Leave room for captured software and the authoritative archive. The launcher waits for a completed outcome before copying verified processed products to `results/<run-id>/`. Open `index.html` there for linked numerical estimates, figures and tables. Keep `answers.json` for machine-readable results. Keep the archive for exact inputs, executable captures, raw observations and provenance. When comparing the two builds from a shared Cargo target directory, let the first command finish capturing its runner before building the other variant. Workflow rejects a binary that changes while it is being captured.
 
 If you close a launcher after it prints a run ID, the independent Workflow engine can still finish. Use `./physics export RUN_ID` with that ID and the original `PHYSICS_OUTPUT` to recover the verified products after completion. The command refuses incomplete runs and existing result directories. It does not start another simulation.
 
@@ -47,6 +49,19 @@ Use these focused checks from the repository root. The all-features check compil
 cargo test --locked --workspace -- --test-threads=1
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 ```
+
+## Reuse completed tasks
+
+Run a standalone study and copy the ID printed after `Workflow run` into the second command in place of `RUN_ID`.
+
+```sh
+./physics run harmonic-oscillator --study phase
+./physics run harmonic-oscillator --study phase --reuse-from RUN_ID
+```
+
+Keep the same output root, build and inputs. The [launcher](../runner/src/launch.rs) resolves the source execution in the archive and passes a `reuse_from` entry to Workflow. The source must be a standalone study with raw data available. Workflow [checks compatibility](https://github.com/dingyisun0101/Scientific-Workflow/blob/c6333a2bdc8e587ad6faac2a40a30de05e92ea62/docs/guide/11-reusing-results.md) for individual tasks. Tasks without a matching receipt run again. The new run gets its own ID and report. The launcher prints how many tasks Workflow reused. To identify them, inspect `store/<new-id>/records/status.json` under the output root. A reused task’s `output_directory` points into `reuse/<source-id>/`. The report follows the current run’s verified receipts so that archived products from incompatible tasks stay out of the results.
+
+Use `export` to recover a completed report, `--reuse-from` to start a new run with compatible task results, and the [oscillator checkpoint](cases/01-harmonic-oscillator.md#checkpoint-control) to study how a numerical trajectory continues from an intermediate state.
 
 ## How the request reaches a study
 
@@ -89,7 +104,7 @@ These are placement considerations for the supplied implementations. The [local 
 | Project | What can run on the GPU or what limits it |
 | --- | --- |
 | 01 · Spring | The particle Euler callback runs on CPU. A single oscillator has little independent work. |
-| 02 · Chain | Dense spring matrix products and updates are eligible. Multiple initial conditions can be stored in separate columns. |
+| 02 · Chain | The full `pulse` study stores 128 translated pulses and two packet components in separate columns. Check launch counts and the maximum translation error. |
 | 03 · Heat | The midpoint and exact solvers use transforms on small grids. The explicit stencil runs on CPU. |
 | 04 · Tunneling | Dense complex transforms and phase multiplications make a natural first comparison. Keep intermediate states resident between observations. |
 | 05 · Wells | The Hermitian eigensolver stays on CPU. Complex state operations have separate placement decisions. |

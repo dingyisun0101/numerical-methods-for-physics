@@ -1,6 +1,6 @@
 # 09 · Capacitance and fringing fields
 
-[Previous](08-ising.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md) · [Next](10-lennard-jones.md)
+[Previous](05-quantum-wells.md) · [Basic usage](../README.md#basic-usage) · [Sample results](../../results/basic/09-capacitor/README.md) · [All projects](../README.md) · [Campaign design](../workflow-and-campaigns.md) · [Suite support](../suite.md)
 
 **How far does the ideal parallel-plate law survive when the plates have edges?** Estimate capacitance per unit length from two observables and determine where the geometry changes the scaling.
 
@@ -12,11 +12,11 @@
 
 Up to 512 intervals on each axis, with nine gaps on the 384-interval plate grid. Open `index.html` in the printed results directory for the numbers, plots and data tables. Add `--quick` for a compact run of the same campaign.
 
-**[finite-plate-capacitance](../../cases/09-capacitor/campaigns/finite-plate-capacitance/campaign.json)** · How does fringing change the dependence of capacitance on plate spacing?
+**[finite-plate-capacitance](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/campaign.json)** · How does fringing change the dependence of capacitance on plate spacing?
 
-Study inputs include [`fringing`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/fringing/wf_configs/parameters.json), [`uniform`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/mesh/wf_configs/parameters.json), [`enclosure`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/enclosure/wf_configs/parameters.json), [`spacing`](../../cases/09-capacitor/campaigns/finite-plate-capacitance/studies/spacing/wf_configs/parameters.json).
+Study inputs include [`fringing`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/fringing/wf_configs/parameters.json), [`uniform`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/mesh/wf_configs/parameters.json), [`enclosure`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/enclosure/wf_configs/parameters.json), [`spacing`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/spacing/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/09-capacitor/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Model and analysis](../../cases/basic/09-capacitor/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The model uses unit voltage difference and permittivity. It eliminates fixed values before the matrix-free solve. `uniform` uses a linear boundary profile and `harmonic` a smooth analytic solution. `mesh` varies resolution and tolerance independently. Check `residual` against `threshold` and compare `C_charge` with `C_energy`. Each `potential row` stores horizontal coordinate and potential. A `field row` contains the two field components in increasing interior column order.
 

@@ -15,6 +15,12 @@ fn main() -> UnitResult {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("--analyze-oscillator") => report::analyze(),
+        Some("--brownian-displacement") => {
+            studies::brownian_estimate(physics_models::brownian_motion::late_diffusion)
+        }
+        Some("--brownian-velocity") => {
+            studies::brownian_estimate(physics_models::brownian_motion::short_diffusion)
+        }
         Some("--analyze-study") => studies::analyze(),
         Some(command) if command.starts_with("--workflow-") => {
             Ok(scientific_workflow::run(Path::new("."))?)
