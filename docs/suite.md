@@ -69,9 +69,9 @@ The examples leave some specialized features open. The heat case uses a periodic
 
 ## Updating the suite
 
-When an upstream change is needed, publish and verify its crate first, then yank superseded versions before developing against the new release. Repeat in dependency order for each affected package. Update exact versions in this workspace and regenerate the lockfile. Check both execution modes using the [verification procedure](verification.md). A clone needs no sibling repositories or Cargo source overrides.
+When an upstream change is needed, publish and verify its crate before developing against the new release. Older releases can remain available for other consumers. Repeat in dependency order for each affected package. Update exact versions in this workspace and regenerate the lockfile. Check both execution modes using the [verification procedure](verification.md). A clone needs no sibling repositories or Cargo source overrides.
 
-Maintainers can run the [release check](../tools/check_releases.py) with Python 3.11 or later. It reads the workspace manifests, lockfile and crates.io index. The online check requires a single active version of each suite package with a matching checksum. Use the offline option to check a historical checkout after the active versions change.
+Maintainers can run the [release check](../tools/check_releases.py) with Python 3.11 or later. It reads the workspace manifests, lockfile and crates.io index. Require exactly one locked crates.io version of each suite package. The online check verifies that each selected release is unyanked and its checksum matches. Check the legacy staged-cubecl-cpu backend only in lockfiles that still contain it. Use the offline option for historical checkouts.
 
 ```sh
 python3 tools/check_releases.py

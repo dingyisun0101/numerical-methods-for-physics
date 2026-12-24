@@ -10,7 +10,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 DIRECT = {"scientific-workflow", "staged-math", "staged-physics"}
-UPSTREAM = DIRECT | {"staged-compute", "staged-cubecl-cpu", "scientific-workflow-macros"}
+REQUIRED = DIRECT | {"staged-compute", "scientific-workflow-macros"}
+LEGACY = {"staged-cubecl-cpu"}
+UPSTREAM = REQUIRED | LEGACY
 
 
 def read(path):
@@ -31,7 +33,9 @@ def check(offline):
                     raise ValueError(f"{member} must inherit {name} from the workspace")
 
     lock = read(ROOT / "Cargo.lock")["package"]
-    for name in sorted(UPSTREAM):
+    problems = []
+    present = {p["name"] for p in lock}
+    for name in sorted(REQUIRED | (LEGACY & present)):
         versions = [p for p in lock if p["name"] == name]
         if len(versions) != 1 or versions[0].get("source") != REGISTRY:
             raise ValueError(f"Expected exactly one crates.io release of {name}")
@@ -50,13 +54,26 @@ def check(offline):
             request = Request(url, headers={"User-Agent": "numerical-methods-for-physics"})
             with urlopen(request, timeout=30) as response:
                 releases = [json.loads(line) for line in response]
-            active = {r["vers"]: r["cksum"] for r in releases if not r["yanked"]}
-            if active != {version: package["checksum"]}:
-                raise ValueError(f"Review {name} release status and checksum, active {list(active)}")
-        print(name, version, "lock checked" if offline else "sole active version and checksum verified")
+            release = next((r for r in releases if r["vers"] == version), None)
+            if release is None:
+                problems.append(f"{name} {version} is missing from crates.io")
+                continue
+            if release["yanked"]:
+                problems.append(f"{name} {version} was yanked")
+                continue
+            if release["cksum"] != package.get("checksum"):
+                problems.append(f"{name} {version} has a checksum mismatch")
+                continue
+        status = "lock checked" if offline else "locked version unyanked and checksum verified"
+        print(name, version, status)
+    if problems:
+        raise ValueError("\n".join(problems))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="Only check manifests and lockfile")
-    check(parser.parse_args().offline)
+    try:
+        check(parser.parse_args().offline)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
