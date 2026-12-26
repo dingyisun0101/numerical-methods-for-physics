@@ -49,7 +49,17 @@ For maintainers, `python3 tools/refresh_samples.py runs/full-cpu/results runs/qu
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
 
-## Workflow 0.22 and deferred precision
+## Named state and deferred precision
+
+The [algorithm](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) computes one Euler update with named position and velocity. The [simulation](../cases/basic/01-harmonic-oscillator/src/simulation.rs) attaches its declared state to a particular precision. The oscillator tests exercise both integrators and both geometries, reject an input that disappears at single precision and verify checkpoint continuation. A restart at a different precision must fail.
+
+Use two comparisons when revising a case. First compare the same profile, precision, provider and scientific objective before and after the change. Match reports by the model and objective in `answers.json`. Compare CSV tables, SVG plots, per-study JSON summaries and final answers. Then compare host and mixed execution for the new version with `verify_campaigns.py`. This second comparison checks plan counters, seed assignments and the allowed numerical differences between providers.
+
+### Workflow 0.22 and deferred precision
+
+The [readability refactor](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/2d0f489ec498ecfd1933233e16e9b97e972008f5) uses Workflow 0.22.1. The earlier [Workflow 0.22.0 runs](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/e3d7d6328db133260ba7748045fcfc722ba6ebce/results/reference) provide the baseline for each profile, precision and provider.
+
+Across 88 campaign reports, all 736 CSV tables, 368 SVG plots, 368 study summaries and 88 final `answers.json` files matched the baseline byte for byte. This includes the oscillator checkpoint and comparison key. The comparison excludes run directories, timestamps and HTML navigation pages. It checks numerical reproducibility under the refactor. The [independent checks](#independent-checks) assess the physical and numerical methods.
 
 The current cases use [registry releases](suite.md#packages-and-responsibilities). To compare single precision, add `--precision f32` to both invocations in the loop. Keep a separate output root for each precision. The comparison requires explicit precision metadata, which older archived runs lack.
 
@@ -57,10 +67,10 @@ Each build produces 11 campaign reports and 46 products from 44 studies. The Bro
 
 | Profile and simulation width | Tasks per build | Chain GPU steps | Packet GPU steps | Largest absolute CPU to mixed difference |
 | --- | ---: | ---: | ---: | ---: |
-| [Quick f64](../results/reference/workflow-022-quick-f64.json) | 543 | 13,824 | 16,028 | 1.52 × 10⁻¹³ |
-| [Quick f32](../results/reference/workflow-022-quick-f32.json) | 543 | 13,824 | 16,028 | 2.51 × 10⁻⁴ |
-| [Full f64](../results/reference/workflow-022-full-f64.json) | 876 | 52,224 | 67,056 | 2.91 × 10⁻¹³ |
-| [Full f32](../results/reference/workflow-022-full-f32.json) | 876 | 52,224 | 67,056 | 6.66 × 10⁻⁴ |
+| [Quick f64](../results/reference/workflow-0221-quick-f64.json) | 543 | 13,824 | 16,028 | 1.52 × 10⁻¹³ |
+| [Quick f32](../results/reference/workflow-0221-quick-f32.json) | 543 | 13,824 | 16,028 | 2.51 × 10⁻⁴ |
+| [Full f64](../results/reference/workflow-0221-full-f64.json) | 876 | 52,224 | 67,056 | 2.91 × 10⁻¹³ |
+| [Full f32](../results/reference/workflow-0221-full-f32.json) | 876 | 52,224 | 67,056 | 6.66 × 10⁻⁴ |
 
 The CPU and CUDA chain results matched exactly at both widths. The largest full single-precision difference occurred in the intercept of the wave packet's log transmission fit. These absolute differences span different quantities and units. Use the linked records to check the product of interest.
 
@@ -76,7 +86,7 @@ The full CPU reports below use identical physical inputs and seed assignments wi
 | [Ising critical temperature](cases/08-ising.md) | 2.230 ± 0.025 | 2.251 ± 0.015 |
 | Ising magnetization exponent β | 0.081 ± 0.018 | 0.100 ± 0.014 |
 
-For Ising, the [indexed random generator](https://github.com/dingyisun0101/staged-math/blob/v0.6.0/src/random/indexed.rs) takes the highest 24 or 53 bits of a draw. The acceptance probability also uses the selected width. One different Metropolis decision can change the rest of a trajectory. Compare observables and uncertainties across widths. The table alone cannot isolate a systematic precision bias.
+For Ising, the [indexed random generator](https://github.com/dingyisun0101/staged-math/blob/v0.6.1/src/random/indexed.rs) takes the highest 24 or 53 bits of a draw. The acceptance probability also uses the selected width. One different Metropolis decision can change the rest of a trajectory. Compare observables and uncertainties across widths. The table alone cannot isolate a systematic precision bias.
 
 ### Precision and reuse
 
@@ -109,7 +119,9 @@ For that migration, the measured values, fitted parameters and plotted points we
 
 ## Toolchain and archive checks
 
-The physics workspace uses Rust 1.101.0. An independent consumer used Rust 1.97.0 and a new crates.io lockfile to check the four upstream releases together. Its 17 integration tests passed with CUDA enabled. Native and staged-only builds also compiled, and the native dependency tree excluded the staged crates.
+The physics workspace uses Rust 1.101.0. For Workflow 0.22.1, the CPU and CUDA builds each passed 44 Rust tests. A clean archive of the source commit passed the same tests with all features and validated the oscillator and chain plans. The one-command launcher also ran the single-precision phase study on CPU and the pulse study on CUDA. All 768 quick pulse steps ran on the device.
+
+For the earlier Workflow 0.21 migration, an independent consumer used Rust 1.97.0 and a new crates.io lockfile to check the four upstream releases together. Its 17 integration tests passed with CUDA enabled. Native and staged-only builds also compiled, and the native dependency tree excluded the staged crates.
 
 A full export of the compact chain campaign through Workflow’s `export` command reproduced the launcher’s 12 processed files byte for byte. Re-exporting the phase study with `./physics export` reproduced its figures, data, report page and answers. Both commands reject an existing destination.
 
