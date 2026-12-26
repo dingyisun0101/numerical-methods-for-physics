@@ -1,4 +1,46 @@
-use staged_physics::{Mass, Stiffness, TimeStep, periodic};
+staged_math::site_model! {
+    parameters Dynamics { stiffness: Real, mass: Real, dt: Real }
+    state Phase { position: Real, velocity: Real }
+
+    /// Symplectic Euler kicks the velocity before drifting the position.
+    fn advance(site: Site, p: &Dynamics) -> Phase {
+        let laplacian = site.left.position + site.right.position - 2. * site.center.position;
+        let acceleration = p.stiffness / p.mass * laplacian;
+        let velocity = site.center.velocity + p.dt * acceleration;
+        let position = site.center.position + p.dt * velocity;
+        Phase { position, velocity }
+    }
+}
+
+/// A unit displacement with the uniform translation mode removed.
+fn pulse(site: usize, origin: usize, n: usize) -> Real {
+    Real::from(site == origin) - 1. / n as Real
+}
+
+/// Superpose positive-frequency modes to form a traveling packet.
+fn wave_packet(n: usize) -> impl Fn(usize) -> (Complex, Complex) {
+    let carrier = n / 4;
+    let modes: Vec<_> = (1..n / 2)
+        .map(|j| {
+            let q = TAU * j as Real / n as Real;
+            (
+                q,
+                2. * (q / 2.).sin(),
+                (-0.5 * ((j as Real - carrier as Real) / 1.35).powi(2)).exp(),
+            )
+        })
+        .collect();
+    move |i| {
+        let mut z = Complex::default();
+        let mut w = z;
+        for &(q, omega, a) in &modes {
+            let f = phase(q * (i as Real - n as Real / 4.)) * a;
+            z += f;
+            w += f * Complex::new(0., -omega);
+        }
+        (z, w)
+    }
+}
 
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
@@ -42,50 +84,13 @@ pub(crate) async fn solve(
     d.add("eigen_residual", residual);
     d.add("n", n as Real);
     d.add("h", h);
-    // Columns 0..3 hold the original experiment. Each remaining column
-    // solves the same initial value problem shifted by one more site.
-    let columns = if s.translated_pulses { n + 2 } else { 3 };
     let mut translation_error = Real::default();
-    let mut u = vec![];
-    let mut v = vec![];
-    // Columns 1 and 2 form a complex traveling packet.
-    let carrier = n / 4;
-    let modes: Vec<_> = (1..n / 2)
-        .map(|j| {
-            let q = TAU * j as Real / n as Real;
-            (
-                q,
-                2. * (q / 2.).sin(),
-                (-0.5 * ((j as Real - carrier as Real) / 1.35).powi(2)).exp(),
-            )
-        })
-        .collect();
-    for i in 0..n {
-        let mut z = Complex::default();
-        let mut w = z;
-        for &(q, omega, a) in &modes {
-            let f = phase(q * (i as Real - n as Real / 4.)) * a;
-            z += f;
-            w += f * Complex::new(0., -omega);
-        }
-        u.extend([Real::from(i == 0) - 1. / n as Real, z.re, z.im]);
-        v.extend([0., w.re, w.im]);
-        for shift in 1..columns - 2 {
-            u.push(Real::from(i == shift) - 1. / n as Real);
-            v.push(0.);
-        }
-    }
-    let initial = periodic::Planes {
-        position: u,
-        velocity: v,
+    let dynamics = Dynamics {
+        stiffness: 1.,
+        mass: 1.,
+        dt: h,
     };
-    let dynamics = periodic::Step {
-        mass: Mass(1.),
-        stiffness: Stiffness(1.),
-        dt: TimeStep(h),
-        method: periodic::Euler::Symplectic,
-    };
-    let mut state = experiment.start([n, columns], initial, dynamics)?;
+    let mut state = experiment.start(dynamics)?;
     let basis: Vec<Vec<_>> = (1..=n / 2)
         .map(|j| {
             (0..n)
@@ -100,13 +105,13 @@ pub(crate) async fn solve(
         }
         {
             let snapshot = state.sample()?;
-            let x = snapshot.position();
+            let x = experiment.displacements(&snapshot);
             let t = step as Real * h;
             if s.translated_pulses {
                 for i in 0..n {
                     for shift in 1..n {
-                        let reference = x[columns * ((i + n - shift) % n)];
-                        let shifted = x[columns * i + 2 + shift];
+                        let reference = x.pulse((i + n - shift) % n, 0);
+                        let shifted = x.pulse(i, shift);
                         require(
                             shifted.is_finite() && reference.is_finite(),
                             "nonfinite pulse",
@@ -117,15 +122,12 @@ pub(crate) async fn solve(
                 d.point("maximum translation error", t, translation_error);
             }
             for (j, b) in basis.iter().enumerate() {
-                let val: Real = b.iter().enumerate().map(|(i, w)| x[columns * i] * w).sum();
+                let val: Real = b.iter().enumerate().map(|(i, w)| x.pulse(i, 0) * w).sum();
                 signals[j].push((t, val));
             }
             if t < n as Real * 0.42 {
                 let z: Complex = (0..n)
-                    .map(|i| {
-                        phase(TAU * i as Real / n as Real)
-                            * (x[columns * i + 1].powi(2) + x[columns * i + 2].powi(2))
-                    })
+                    .map(|i| phase(TAU * i as Real / n as Real) * x.packet_power(i))
                     .sum();
                 d.point(
                     "packet center",
@@ -138,7 +140,7 @@ pub(crate) async fn solve(
                     d.point(
                         &format!("displacement step {step}"),
                         i as Real,
-                        x[columns * i],
+                        x.pulse(i, 0),
                     );
                 }
             }
@@ -183,4 +185,36 @@ pub(crate) async fn solve(
     );
     d.add("group_reference", (PI / 4.).cos());
     Ok(d)
+}
+
+#[test]
+fn kick_precedes_drift() {
+    let dynamics = Dynamics {
+        stiffness: 4.,
+        mass: 2.,
+        dt: 0.25,
+    };
+    let site = Site {
+        left: Phase {
+            position: 1.,
+            velocity: -2.,
+        },
+        center: Phase {
+            position: 2.,
+            velocity: 0.5,
+        },
+        right: Phase {
+            position: 0.,
+            velocity: 1.,
+        },
+    };
+    // Acceleration is -6. The new velocity determines this step's displacement.
+    let next = advance(site, &dynamics);
+    assert_eq!(
+        next,
+        Phase {
+            position: 1.75,
+            velocity: -1.
+        }
+    );
 }

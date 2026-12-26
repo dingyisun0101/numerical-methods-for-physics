@@ -55,6 +55,19 @@ The [algorithm](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) computes
 
 Use two comparisons when revising a case. First compare the same profile, precision, provider and scientific objective before and after the change. Match reports by the model and objective in `answers.json`. Compare CSV tables, SVG plots, per-study JSON summaries and final answers. Then compare host and mixed execution for the new version with `verify_campaigns.py`. This second comparison checks plan counters, seed assignments and the allowed numerical differences between providers.
 
+### Coupled chain on the shared site stencil
+
+The [site rule comparison](../results/reference/chain-site-rules.json) covers the complete wave-transport campaign on CPU and required CUDA at both precisions. The [baseline](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/5fbe635cd15e1a6ea69561b587d0bf70dd03dee8) used a dedicated spring kernel. The current [site equation](../cases/advanced/02-coupled-chain/algorithm.rs) uses staged-math 0.6.2 and the workspace pins staged-physics 0.4.2.
+
+| Profile | Widths tested | Trajectories per run | Confirmed GPU steps per width | Largest absolute CPU to GPU difference |
+| --- | --- | ---: | ---: | ---: |
+| Quick | `f32` and `f64` | 8 | 13,824 | 0 |
+| Full | `f32` and `f64` | 10 | 52,224 | 0 |
+
+Each trajectory completed every requested device step on an RTX 4090 under an MPS active thread limit of 60%. Across eight reports, all 48 CSV tables, 24 SVG plots and eight `answers.json` files matched the baseline byte for byte. The 24 study summaries matched after changing only the old CUDA provider name to `cuda-site-stencil` in the comparison. All 128 origins in the full pulse study had zero sampled translation error. These checks cover the chain. The earlier suite-wide results below retain their original provider names.
+
+The workspace passed 46 Rust tests in each build, including a direct test of the velocity-first update with unequal mass and stiffness at each precision. The five Python comparison tests also passed.
+
 ### Workflow 0.22 and deferred precision
 
 The [readability refactor](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/2d0f489ec498ecfd1933233e16e9b97e972008f5) uses Workflow 0.22.1. The earlier [Workflow 0.22.0 runs](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/e3d7d6328db133260ba7748045fcfc722ba6ebce/results/reference) provide the baseline for each profile, precision and provider.
@@ -86,7 +99,7 @@ The full CPU reports below use identical physical inputs and seed assignments wi
 | [Ising critical temperature](cases/08-ising.md) | 2.230 ± 0.025 | 2.251 ± 0.015 |
 | Ising magnetization exponent β | 0.081 ± 0.018 | 0.100 ± 0.014 |
 
-For Ising, the [indexed random generator](https://github.com/dingyisun0101/staged-math/blob/v0.6.1/src/random/indexed.rs) takes the highest 24 or 53 bits of a draw. The acceptance probability also uses the selected width. One different Metropolis decision can change the rest of a trajectory. Compare observables and uncertainties across widths. The table alone cannot isolate a systematic precision bias.
+For Ising, the [indexed random generator](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/random/indexed.rs) takes the highest 24 or 53 bits of a draw. The acceptance probability also uses the selected width. One different Metropolis decision can change the rest of a trajectory. Compare observables and uncertainties across widths. The table alone cannot isolate a systematic precision bias.
 
 ### Precision and reuse
 

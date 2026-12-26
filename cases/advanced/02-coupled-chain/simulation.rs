@@ -10,33 +10,58 @@ real_module! {
         const TAU: Real = crate::common::TAU as Real;
         include!("algorithm.rs");
 
+        use staged_math::stencil::{Boundary, Running, Snapshot};
+
         pub(crate) struct Experiment<'a> {
             pub(crate) fields: Fields,
             pub(crate) ctx: &'a dyn Executor,
+            pub(crate) shape: [usize; 2],
         }
 
-        struct Ring {
-            batch: periodic::Batch<Real>,
-            run: Box<dyn staged_math::compute::Evolution>,
-        }
         impl Experiment<'_> {
-            fn start(
-                self,
-                shape: [usize; 2],
-                initial: periodic::Planes<Real>,
-                step: periodic::Step<Real>,
-            ) -> Result<Ring> {
-                let batch = step.manifest(self.fields, shape, initial)?;
-                let run = batch.start(self.ctx)?;
-                Ok(Ring { batch, run })
+            fn start(&self, dynamics: Dynamics) -> Result<Running<Real, { Dynamics::COMPONENTS }>> {
+                let [sites, columns] = self.shape;
+                let packet = wave_packet(sites);
+                let mut position = Vec::with_capacity(sites * columns);
+                let mut velocity = Vec::with_capacity(sites * columns);
+                for site in 0..sites {
+                    // The reference pulse and two packet quadratures come first.
+                    let (z, w) = packet(site);
+                    position.extend([pulse(site, 0, sites), z.re, z.im]);
+                    velocity.extend([0., w.re, w.im]);
+                    for origin in 1..columns - 2 {
+                        position.push(pulse(site, origin, sites));
+                        velocity.push(0.);
+                    }
+                }
+                let initial = Phase { position, velocity };
+                let batch = dynamics.initialize(initial)
+                    .manifest(self.fields, self.shape, Boundary::Periodic)?;
+                batch.start(self.ctx)
+            }
+
+            fn displacements<'a>(
+                &self,
+                sample: &'a Snapshot<Real, { Dynamics::COMPONENTS }>,
+            ) -> Displacements<'a> {
+                Displacements { values: Phase::view(sample).position, columns: self.shape[1] }
             }
         }
-        impl Ring {
-            fn sample(&self) -> Result<periodic::Snapshot<Real>> {
-                Ok(self.batch.sample(self.run.state())?)
+
+        struct Displacements<'a> {
+            values: &'a [Real],
+            columns: usize,
+        }
+
+        impl Displacements<'_> {
+            fn pulse(&self, site: usize, origin: usize) -> Real {
+                let column = if origin == 0 { 0 } else { 2 + origin };
+                self.values[site * self.columns + column]
             }
-            fn advance(&mut self, steps: u64) -> Result<()> {
-                self.run.advance(steps)
+
+            fn packet_power(&self, site: usize) -> Real {
+                let start = site * self.columns;
+                self.values[start + 1].powi(2) + self.values[start + 2].powi(2)
             }
         }
     }
@@ -52,9 +77,18 @@ pub async fn solve(
     s.validate()?;
     specialize!(ctx.manifest(), resolved, |fields, model| {
         let parameters = s.resolve(fields)?;
+        let columns = if parameters.translated_pulses {
+            parameters.n + 2
+        } else {
+            3
+        };
         model::solve(
             &parameters,
-            model::Experiment { fields, ctx },
+            model::Experiment {
+                fields,
+                ctx,
+                shape: [parameters.n, columns],
+            },
             FourierPlan::resolve(
                 fields,
                 parameters.steps / parameters.stride,

@@ -1,0 +1,133 @@
+{
+  "model": "coupled-chain",
+  "objective": "wave-transport",
+  "baseline": "5fbe635cd15e1a6ea69561b587d0bf70dd03dee8",
+  "packages": {
+    "staged-math": "0.6.2",
+    "staged-physics": "0.4.2",
+    "staged-compute": "0.5.1",
+    "scientific-workflow": "0.22.1"
+  },
+  "provider": "cuda-site-stencil",
+  "device": "NVIDIA GeForce RTX 4090",
+  "mps_active_thread_percentage": 60,
+  "comparison": "All 48 CSVs, 24 SVGs and 8 answers.json files match the baseline byte for byte. The 24 study summaries match after replacing cuda-periodic-euler with cuda-site-stencil in the mixed baseline summaries.",
+  "campaigns": [
+    {
+      "profile": "quick",
+      "precision": "f32",
+      "cpu_run": "20261226T225436.289565120Z",
+      "mixed_run": "20261226T225459.619580592Z",
+      "baseline_cpu_run": "20261226T210239.935271076Z",
+      "baseline_mixed_run": "20261226T210239.985673187Z",
+      "studies": [
+        {
+          "study": "dispersion",
+          "trajectories": 3,
+          "confirmed_gpu_steps": 6912,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "pulse",
+          "trajectories": 1,
+          "confirmed_gpu_steps": 768,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "resolution",
+          "trajectories": 4,
+          "confirmed_gpu_steps": 6144,
+          "max_absolute_difference": 0
+        }
+      ],
+      "confirmed_gpu_steps": 13824
+    },
+    {
+      "profile": "quick",
+      "precision": "f64",
+      "cpu_run": "20261226T225437.477101498Z",
+      "mixed_run": "20261226T225504.003819555Z",
+      "baseline_cpu_run": "20261226T210329.660759968Z",
+      "baseline_mixed_run": "20261226T210502.905823406Z",
+      "studies": [
+        {
+          "study": "dispersion",
+          "trajectories": 3,
+          "confirmed_gpu_steps": 6912,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "pulse",
+          "trajectories": 1,
+          "confirmed_gpu_steps": 768,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "resolution",
+          "trajectories": 4,
+          "confirmed_gpu_steps": 6144,
+          "max_absolute_difference": 0
+        }
+      ],
+      "confirmed_gpu_steps": 13824
+    },
+    {
+      "profile": "full",
+      "precision": "f32",
+      "cpu_run": "20261226T225438.659484904Z",
+      "mixed_run": "20261226T225508.366736343Z",
+      "baseline_cpu_run": "20261226T210813.819366390Z",
+      "baseline_mixed_run": "20261226T210622.976705813Z",
+      "studies": [
+        {
+          "study": "dispersion",
+          "trajectories": 5,
+          "confirmed_gpu_steps": 30720,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "pulse",
+          "trajectories": 1,
+          "confirmed_gpu_steps": 3072,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "resolution",
+          "trajectories": 4,
+          "confirmed_gpu_steps": 18432,
+          "max_absolute_difference": 0
+        }
+      ],
+      "confirmed_gpu_steps": 52224
+    },
+    {
+      "profile": "full",
+      "precision": "f64",
+      "cpu_run": "20261226T225440.852451395Z",
+      "mixed_run": "20261226T225514.637806062Z",
+      "baseline_cpu_run": "20261226T210429.597076681Z",
+      "baseline_mixed_run": "20261226T210533.461040454Z",
+      "studies": [
+        {
+          "study": "dispersion",
+          "trajectories": 5,
+          "confirmed_gpu_steps": 30720,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "pulse",
+          "trajectories": 1,
+          "confirmed_gpu_steps": 3072,
+          "max_absolute_difference": 0
+        },
+        {
+          "study": "resolution",
+          "trajectories": 4,
+          "confirmed_gpu_steps": 18432,
+          "max_absolute_difference": 0
+        }
+      ],
+      "confirmed_gpu_steps": 52224
+    }
+  ]
+}

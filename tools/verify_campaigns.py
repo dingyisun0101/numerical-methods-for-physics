@@ -8,7 +8,7 @@ from pathlib import Path
 from compare import compare, packet_tolerance, require
 
 ROOT = Path(__file__).resolve().parents[1]
-ACCELERATED = {"coupled-chain": "cuda-periodic-euler", "quantum-tunneling": "cuda-spectral"}
+ACCELERATED = {"coupled-chain": "cuda-site-stencil", "quantum-tunneling": "cuda-spectral"}
 
 
 def campaigns(root, profile):

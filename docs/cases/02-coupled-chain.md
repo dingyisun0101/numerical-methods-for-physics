@@ -4,9 +4,15 @@
 
 **Can a movie of the masses reveal the dispersion relation?** Estimate the frequency of each mode from the motion, then compare it with the stiffness spectrum and the exact periodic-chain prediction.
 
+## Read one update
+
+Start with [`advance`](../../cases/advanced/02-coupled-chain/algorithm.rs). Each call sees the previous positions of three adjacent masses and the center velocity. The spring forces add to give the discrete Laplacian times the stiffness. Divide by the mass, kick the velocity, then drift with that new velocity. Drifting with the old velocity would give forward Euler.
+
+The [simulation](../../cases/advanced/02-coupled-chain/simulation.rs) chooses periodic edges, groups the pulse and packet experiments into columns and binds their initial conditions at the study precision. The same equation advances each column. Use `./physics run coupled-chain --quick --precision f32` to change the simulation width.
+
 ## Translating a pulse around the ring
 
-The `pulse` study uses independent columns of one spring network. The first three columns retain the reference displacement and the real and imaginary packet components. Extra columns start with the same mean-free unit displacement shifted around the periodic ring, all at rest. The network, step size and boundary conditions are common to every column. Translation commutes with this discrete evolution. Compare each shifted displacement with the correspondingly translated reference at the sampled times and report the largest absolute discrepancy. CPU and mixed runs use identical initial data. Run `./physics run coupled-chain --study pulse --require-gpu` with [NVRTC available](../execution.md). Check `pulse-summary.json` for positive `execution.gpu_steps` and the `cuda-periodic-euler` provider. In `answers.json` look for 128 pulse origins in the full profile or 32 with `--quick`. The study rejects a maximum translation error at or above 1e−8.
+The `pulse` study uses independent columns of one spring network. The first three columns retain the reference displacement and the real and imaginary packet components. Extra columns start with the same mean-free unit displacement shifted around the periodic ring, all at rest. The network, step size and boundary conditions are common to every column. Translation commutes with this discrete evolution. Compare each shifted displacement with the correspondingly translated reference at the sampled times and report the largest absolute discrepancy. CPU and mixed runs use identical initial data. Run `./physics run coupled-chain --study pulse --require-gpu` with [NVRTC available](../execution.md). Check `pulse-summary.json` for positive `execution.gpu_steps` and the `cuda-site-stencil` provider. In `answers.json` look for 128 pulse origins in the full profile or 32 with `--quick`. The study rejects a maximum translation error at or above 1e−8.
 
 ## Run the experiments
 
@@ -38,7 +44,7 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [periodic stencil](https://github.com/dingyisun0101/staged-physics/blob/v0.4.1/src/periodic.rs) advances all columns from the same old state on the host or in a [resident CUDA block](https://github.com/dingyisun0101/staged-physics/blob/v0.4.1/src/periodic/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/stencil/batch.rs) reads the same old generation on the host and in the [resident CUDA block](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/stencil/resident.rs). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
 ## Experiments and further checks
 

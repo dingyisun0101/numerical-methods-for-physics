@@ -46,7 +46,7 @@ Combine several capabilities in one investigation, from batched updates and devi
 
 | Project | Main numerical choice | What to recover from the data |
 | --- | --- | --- |
-| [02 · Coupled chain](cases/02-coupled-chain.md) | Batched matrix evolution, eigensystems and Fourier analysis | Dispersion, sound speed and group velocity |
+| [02 · Coupled chain](cases/02-coupled-chain.md) | Named site updates on CPU and CUDA, eigensystems and Fourier analysis | Dispersion, sound speed and group velocity |
 | [04 · Quantum tunneling](cases/04-quantum-tunneling.md) | Split-operator propagation | Transmission and its attenuation with barrier width |
 | [06 · Brownian motion](cases/06-brownian-motion.md) | Replicated Langevin ensembles and two analysis branches | Relaxation time, transport exponents and diffusion coefficient |
 | [08 · Ising magnet](cases/08-ising.md) | Metropolis sampling and finite-size scaling | Critical temperature and six static critical exponents |
