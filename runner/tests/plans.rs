@@ -125,6 +125,29 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
     ] {
         assert!(!invoke("lennard-jones", args)?.status.success());
     }
+    if cfg!(feature = "cuda") {
+        for profile in [vec![], vec!["--quick"]] {
+            let mut args = profile;
+            args.push("--require-gpu");
+            let whole = invoke("heat-equation", &args)?;
+            assert!(!whole.status.success());
+            assert!(String::from_utf8_lossy(&whole.stderr).contains("CPU Fourier methods"));
+            args.push("--study");
+            args.push("alternating");
+            let strict = &check("heat-equation", &args)?[0];
+            assert_eq!(strict.members.len(), 1);
+            assert_eq!(
+                strict.members[0].placements,
+                [scientific_workflow::Placement::Require(
+                    scientific_workflow::Device::Gpu
+                )]
+            );
+            for study in ["cooling", "grid", "spreading", "relaxation"] {
+                *args.last_mut().unwrap() = study;
+                assert!(!invoke("heat-equation", &args)?.status.success());
+            }
+        }
+    }
     assert!(output.path().read_dir()?.next().is_none());
     Ok(())
 }

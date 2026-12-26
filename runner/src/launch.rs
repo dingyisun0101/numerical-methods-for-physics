@@ -19,7 +19,8 @@ pub const HELP: &str = "Usage
 Run all objectives for one model on CPU. Use --quick for smaller inputs.
 The study selects real precision. --precision overrides it for this run.
 Use --gpu to prefer CUDA, --require-device to require initialization, or
---require-gpu to require numerical CUDA steps on the chain or wave packet.
+--require-gpu for the chain, wave packet or a forward-only heat study.
+For heat, use --gpu for all methods or --study alternating --require-gpu.
 Use --reuse-from with a prior standalone study in the same store.
 
 Basic usage
@@ -119,7 +120,7 @@ impl<'a> Options<'a> {
     }
 }
 
-const ACCELERATED: &[&str] = &["coupled-chain", "quantum-tunneling"];
+const ACCELERATED: &[&str] = &["coupled-chain", "heat-equation", "quantum-tunneling"];
 
 fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered> {
     let mut project = Project::new(source, root)?.parallel_sweeps();
@@ -147,7 +148,22 @@ fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered
         "profile":if settings.quick {"quick"} else {"full"},
         "study_only":settings.study,
     });
-    project.render_with(settings.study, |_, parameters| {
+    project.render_with(settings.study, |id, parameters| {
+        // A strict placement applies to every trajectory in this study, including sweeps.
+        if settings.policy == Policy::Require
+            && let Some(heat) = parameters.get("heat-equation")
+        {
+            let method = &heat["method"];
+            let forward_only = method == "forward"
+                || method["$sweep"].as_array().is_some_and(|methods| {
+                    !methods.is_empty() && methods.iter().all(|m| m == "forward")
+                });
+            if !forward_only {
+                return Err(format!(
+                    "Heat study {id} includes CPU Fourier methods. Use --gpu for the full campaign or --study alternating --require-gpu for forward Euler."
+                ).into());
+            }
+        }
         parameters["analysis"]["objective"] = objective.clone();
         Ok(())
     })

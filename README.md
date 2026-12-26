@@ -52,7 +52,7 @@ The [capacitor solver](cases/basic/09-capacitor/algorithm.rs) returns a solution
 
 ## Run any model
 
-Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Use `--gpu` to prefer CUDA. For the chain and wave packet, `--require-gpu` requires numerical CUDA execution. On any model, `--require-device` requires device initialization and allows CPU execution. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
+Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Use `--gpu` to prefer CUDA. Use `--require-gpu` to require numerical CUDA execution for the chain, wave packet or a forward Euler heat study. For example, run `./physics run heat-equation --study alternating --require-gpu`. The full heat campaign uses `--gpu` to accelerate forward Euler while the two Fourier methods stay on CPU. On any model, `--require-device` requires device initialization and allows CPU execution. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
 
 Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers.
 

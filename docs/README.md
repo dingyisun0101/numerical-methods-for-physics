@@ -16,7 +16,7 @@ These examples teach the **staged-science suite and Scientific Workflow** throug
 | Save a numerical state and verify a restart | [Oscillator checkpoint](cases/01-harmonic-oscillator.md#checkpoint-control) | Compare the continuous and restored trajectories starting at step 200 |
 | Reuse prior work in a new study run | [Task reuse](execution.md#reuse-completed-tasks) | Give Workflow a source run ID and inspect which tasks it reused |
 | Repeat a graph with two independent analyses | [Brownian motion](cases/06-brownian-motion.md) | Track a shared calculation result through both estimates in each replicate |
-| Check whether numerical work reached CUDA | [Coupled chain](cases/02-coupled-chain.md) or [quantum tunneling](cases/04-quantum-tunneling.md) | Check provider, placement and confirmed steps using the [execution guide](execution.md) |
+| Check whether numerical work reached CUDA | [Heat diffusion](cases/03-heat-equation.md), [coupled chain](cases/02-coupled-chain.md) or [quantum tunneling](cases/04-quantum-tunneling.md) | Check provider, placement and confirmed steps using the [execution guide](execution.md) |
 | Combine independent random trials in one fit | [Ising scaling](cases/08-ising.md) | Match the swept sizes, temperatures and seeds to the Binder crossings and uncertainty estimates |
 | Use individual algorithms in an existing solver | [Capacitor](../cases/basic/09-capacitor/algorithm.rs) and [fluid](../cases/advanced/10-lennard-jones/algorithm.rs) | Supply a stencil to conjugate gradients or compose a Verlet step from kicks, drift and periodic pair forces |
 
@@ -36,7 +36,7 @@ Start with the oscillator to see where the model hands measurements to Workflow.
 | --- | --- | --- |
 | [01 · Harmonic oscillator](cases/01-harmonic-oscillator.md) | Forward and symplectic Euler | How the period depends on mass and stiffness |
 | [07 · Kepler orbits](cases/07-kepler.md) | Symplectic Euler and velocity Verlet | Three orbital laws and the gravitational parameter |
-| [03 · Heat equation](cases/03-heat-equation.md) | Explicit, implicit and Fourier evolution | Thermal diffusivity and the dynamic exponent |
+| [03 · Heat equation](cases/03-heat-equation.md) | A forward Euler site rule and two Fourier integrators | Thermal diffusivity and the dynamic exponent |
 | [05 · Quantum wells](cases/05-quantum-wells.md) | Hermitian eigenproblem and independent time evolution | Energy scaling and tunnel splitting |
 | [09 · Capacitor](cases/09-capacitor.md) | Finite differences and conjugate gradients | Capacitance per unit length and the effect of fringing |
 

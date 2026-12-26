@@ -41,7 +41,7 @@ for profile in quick full; do
 done
 ```
 
-The [campaign checker](../tools/verify_campaigns.py) pairs reports by model, objective and profile. It checks the 44 study identities, three separate Brownian crossover products and expected task counts. For each chain and packet trajectory, the provider must match the model and the confirmed device step count must equal the requested step count. A successful device probe alone cannot pass that check.
+The [campaign checker](../tools/verify_campaigns.py) pairs reports by model, objective and profile. It checks the 44 study identities, three separate Brownian crossover products and expected task counts. For the chain, wave packet and forward Euler heat trajectories, the provider must match the model and the confirmed device step count must equal the requested step count. The heat midpoint and exact trajectories must report zero GPU steps, including when they share a study with forward Euler. A successful device probe alone cannot pass that check.
 
 Both checkers require matching study and trajectory precision and compare controls and seeds exactly. They compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. For the single-precision wave packet, the two FFT implementations accumulate rounding differences. The comparison uses an absolute or relative tolerance of $\min(0.002, 4N\,2^{-23})$ for that case alone, where $N$ is the longest trajectory in the study. This empirical allowance counts two transforms per step on each of the two backends. An initial allowance counting only one backend missed the full attenuation fit intercept and some resonance measurements. The saved comparison includes both the limit and the observed maximum absolute difference. Use the double-precision runs when small transmission differences matter. They also check the report links, execution summaries and SVG syntax. The checker reconciles each execution total with the per-plan record of valid bindings. For the oscillator, staged-compute validates each checkpoint on import and derives a comparison key that excludes the provider name. The checker verifies the SHA-256 digest of the opaque checkpoint bytes and requires exact equality of the two state keys. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
 
@@ -54,6 +54,27 @@ Run the regression tests for the comparison tools with `python3 -m unittest disc
 The [algorithm](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) computes one Euler update with named position and velocity. The [simulation](../cases/basic/01-harmonic-oscillator/src/simulation.rs) attaches its declared state to a particular precision. The oscillator tests exercise both integrators and both geometries, reject an input that disappears at single precision and verify checkpoint continuation. A restart at a different precision must fail.
 
 Use two comparisons when revising a case. First compare the same profile, precision, provider and scientific objective before and after the change. Match reports by the model and objective in `answers.json`. Compare CSV tables, SVG plots, per-study JSON summaries and final answers. Then compare host and mixed execution for the new version with `verify_campaigns.py`. This second comparison checks plan counters, seed assignments and the allowed numerical differences between providers.
+
+### Forward Euler heat diffusion
+
+The [heat comparison](../results/reference/heat-site-rule.json) covers all five studies at both precisions. The [baseline](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/5fbe635cd15e1a6ea69561b587d0bf70dd03dee8) used a manually indexed loop. The [new update](../cases/basic/03-heat-equation/algorithm.rs) reads the left, center and right temperatures. Every forward trajectory in the mixed runs used `cuda-site-stencil` on a GeForce RTX 4090 with the MPS active thread percentage set to 60. Midpoint and exact propagation stayed on the CPU.
+
+| Profile | Trajectories per run | Forward trajectories | Confirmed GPU steps per width | Largest absolute CPU to mixed difference |
+| --- | ---: | ---: | ---: | ---: |
+| Quick | 31 | 9 | 488 | 0 |
+| Full | 44 | 11 | 3,152 | 0 |
+
+The eight reports reproduced all 80 baseline CSVs and 40 SVGs byte for byte. The 40 summaries and eight final answer files matched after excluding execution metadata. The forward Euler plan now records the actual temperature updates. The alternating check evolves the expected amplitude independently on the host. Its reference calculation contributes no managed steps. A separate pointwise field test covers stable and unstable modes at both widths.
+
+The workspace passed 47 Rust tests in each build and six Python tests. Two additional `--study alternating --require-gpu` runs confirmed all 80 steps per width across the two ratios. A compact `--gpu` run confirmed 488 steps. To reproduce the full comparison, run the following commands from the project root and supply the printed report directories to the last command.
+
+```sh
+./physics run heat-equation --precision f64
+./physics run heat-equation --precision f64 --require-device
+python3 tools/compare.py runs/results/CPU_RUN_ID runs/results/MIXED_RUN_ID --require-dispatch
+```
+
+Repeat with `f32` and add `--quick` to both launcher commands for the smaller profile. The device step counts verify execution. The solver reads each step for diagnostics, and these checks do not measure a speed advantage.
 
 ### Coupled chain on the shared site stencil
 
@@ -76,7 +97,7 @@ Across 88 campaign reports, all 736 CSV tables, 368 SVG plots, 368 study summari
 
 The current cases use [registry releases](suite.md#packages-and-responsibilities). To compare single precision, add `--precision f32` to both invocations in the loop. Keep a separate output root for each precision. The comparison requires explicit precision metadata, which older archived runs lack.
 
-Each build produces 11 campaign reports and 46 products from 44 studies. The Brownian crossover contributes three replicates. The CPU and mixed jobs used logical CPUs 0–8. The CUDA tests ran on a GeForce RTX 4090 with the MPS active thread percentage set to 60. The chain and packet require confirmed GPU execution. The other eight cases run their equations on CPU in both builds.
+Each build produces 11 campaign reports and 46 products from 44 studies. The Brownian crossover contributes three replicates. The CPU and mixed jobs used logical CPUs 0–8. The CUDA tests ran on a GeForce RTX 4090 with the MPS active thread percentage set to 60. In these earlier runs, the chain and packet required confirmed GPU execution. The other eight cases ran their equations on CPU in both builds.
 
 | Profile and simulation width | Tasks per build | Chain GPU steps | Packet GPU steps | Largest absolute CPU to mixed difference |
 | --- | ---: | ---: | ---: | ---: |

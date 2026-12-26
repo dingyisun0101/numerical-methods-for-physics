@@ -1,0 +1,198 @@
+{
+  "model": "heat-equation",
+  "objective": "thermal-diffusion",
+  "baseline": "5fbe635cd15e1a6ea69561b587d0bf70dd03dee8",
+  "packages": {
+    "staged-math": "0.6.2",
+    "staged-physics": "0.4.2",
+    "staged-compute": "0.5.1",
+    "scientific-workflow": "0.22.1"
+  },
+  "forward_provider": "cuda-site-stencil",
+  "device": "NVIDIA GeForce RTX 4090",
+  "mps_active_thread_percentage": 60,
+  "comparison": "All 80 CSVs and 40 SVGs match the baseline byte for byte. The 40 study summaries and 8 answers.json files match after excluding execution and per-trajectory usage metadata.",
+  "campaigns": [
+    {
+      "profile": "quick",
+      "precision": "f32",
+      "cpu_run": "20261226T230627.621658409Z",
+      "mixed_run": "20261226T230639.116803570Z",
+      "baseline_cpu_run": "20261226T210243.492946539Z",
+      "baseline_mixed_run": "20261226T210301.983044577Z",
+      "studies": [
+        {
+          "study": "alternating",
+          "trajectories": 2,
+          "forward_trajectories": 2,
+          "gpu_steps": 40
+        },
+        {
+          "study": "cooling",
+          "trajectories": 3,
+          "forward_trajectories": 1,
+          "gpu_steps": 64
+        },
+        {
+          "study": "grid",
+          "trajectories": 18,
+          "forward_trajectories": 6,
+          "gpu_steps": 384
+        },
+        {
+          "study": "relaxation",
+          "trajectories": 6,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        },
+        {
+          "study": "spreading",
+          "trajectories": 2,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        }
+      ],
+      "confirmed_gpu_steps": 488,
+      "max_absolute_difference": 0
+    },
+    {
+      "profile": "quick",
+      "precision": "f64",
+      "cpu_run": "20261226T230629.701228899Z",
+      "mixed_run": "20261226T230646.860728367Z",
+      "baseline_cpu_run": "20261226T210333.224315570Z",
+      "baseline_mixed_run": "20261226T210526.593911332Z",
+      "studies": [
+        {
+          "study": "alternating",
+          "trajectories": 2,
+          "forward_trajectories": 2,
+          "gpu_steps": 40
+        },
+        {
+          "study": "cooling",
+          "trajectories": 3,
+          "forward_trajectories": 1,
+          "gpu_steps": 64
+        },
+        {
+          "study": "grid",
+          "trajectories": 18,
+          "forward_trajectories": 6,
+          "gpu_steps": 384
+        },
+        {
+          "study": "relaxation",
+          "trajectories": 6,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        },
+        {
+          "study": "spreading",
+          "trajectories": 2,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        }
+      ],
+      "confirmed_gpu_steps": 488,
+      "max_absolute_difference": 0,
+      "preferred_run": "20261226T230717.702932010Z"
+    },
+    {
+      "profile": "full",
+      "precision": "f32",
+      "cpu_run": "20261226T230631.786103211Z",
+      "mixed_run": "20261226T230654.687489768Z",
+      "baseline_cpu_run": "20261226T210822.358947766Z",
+      "baseline_mixed_run": "20261226T210704.741015384Z",
+      "studies": [
+        {
+          "study": "alternating",
+          "trajectories": 2,
+          "forward_trajectories": 2,
+          "gpu_steps": 80
+        },
+        {
+          "study": "cooling",
+          "trajectories": 3,
+          "forward_trajectories": 1,
+          "gpu_steps": 1024
+        },
+        {
+          "study": "grid",
+          "trajectories": 24,
+          "forward_trajectories": 8,
+          "gpu_steps": 2048
+        },
+        {
+          "study": "relaxation",
+          "trajectories": 12,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        },
+        {
+          "study": "spreading",
+          "trajectories": 3,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        }
+      ],
+      "confirmed_gpu_steps": 3152,
+      "max_absolute_difference": 0
+    },
+    {
+      "profile": "full",
+      "precision": "f64",
+      "cpu_run": "20261226T230634.331056142Z",
+      "mixed_run": "20261226T230704.396391741Z",
+      "baseline_cpu_run": "20261226T210439.425090263Z",
+      "baseline_mixed_run": "20261226T210622.962470539Z",
+      "studies": [
+        {
+          "study": "alternating",
+          "trajectories": 2,
+          "forward_trajectories": 2,
+          "gpu_steps": 80
+        },
+        {
+          "study": "cooling",
+          "trajectories": 3,
+          "forward_trajectories": 1,
+          "gpu_steps": 1024
+        },
+        {
+          "study": "grid",
+          "trajectories": 24,
+          "forward_trajectories": 8,
+          "gpu_steps": 2048
+        },
+        {
+          "study": "relaxation",
+          "trajectories": 12,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        },
+        {
+          "study": "spreading",
+          "trajectories": 3,
+          "forward_trajectories": 0,
+          "gpu_steps": 0
+        }
+      ],
+      "confirmed_gpu_steps": 3152,
+      "max_absolute_difference": 0
+    }
+  ],
+  "strict_checks": [
+    {
+      "precision": "f32",
+      "strict_alternating_run": "20261226T230714.231647841Z",
+      "confirmed_gpu_steps": 80
+    },
+    {
+      "precision": "f64",
+      "strict_alternating_run": "20261226T230715.938547175Z",
+      "confirmed_gpu_steps": 80
+    }
+  ]
+}

@@ -11,32 +11,54 @@ real_module! {
         const TAU: Real = crate::common::TAU as Real;
         include!("algorithm.rs");
 
-        /// The alternating mode is an eigenvector of the periodic forward stencil.
-        /// Propagate its known multiplier on a scalar field independently of the stencil.
-        pub(crate) fn alternating_field(
-            fields: Fields,
-            s: &Settings<Real>,
-            ctx: &dyn Executor,
-        ) -> Result<Vec<Real>> {
-            let mut field = fields.real([s.n])?;
-            let mut inputs = Inputs::new();
-            inputs.bind(
-                &field,
-                (0..s.n)
-                    .map(|i| {
-                        if (i + s.mode).is_multiple_of(2) {
-                            1.0
-                        } else {
-                            -1.0
-                        }
-                    })
-                    .collect::<Vec<_>>(),
-            )?;
-            let multiplier = 1. - 4. * s.ratio;
-            let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
-            let mut run = ctx.start(&fields.program().transition(scale), &inputs)?;
-            run.advance(s.steps as u64)?;
-            Ok(run.state().observe(&field)?)
+        use staged_math::stencil::{Boundary, Running};
+
+        pub(crate) struct Experiment<'a> {
+            pub(crate) fields: Fields,
+            pub(crate) ctx: &'a dyn Executor,
+        }
+
+        impl Experiment<'_> {
+            fn start(
+                &self,
+                diffusion: Diffusion,
+                temperature: Vec<Real>,
+            ) -> Result<Running<Real, { Diffusion::COMPONENTS }>> {
+                let shape = [temperature.len(), 1];
+                let batch = diffusion.initialize(Cell { temperature })
+                    .manifest(self.fields, shape, Boundary::Periodic)?;
+                batch.start(self.ctx)
+            }
+
+            fn fourier(&self, n: usize) -> Result<FourierPlan<Real>> {
+                Ok(FourierPlan::resolve(self.fields, n, Normalization::Inverse)?)
+            }
+
+            #[cfg(test)]
+            pub(crate) fn check_stencil(&self) -> Result<()> {
+                let mut run = self.start(Diffusion { ratio: 0.25 }, vec![1., 0., 0., 0.])?;
+                run.advance(1)?;
+                let sample = run.sample()?;
+                assert_eq!(Cell::view(&sample).temperature, &[0.5, 0.25, 0., 0.25]);
+
+                // Compare two sides of the stability limit against an independent
+                // pointwise evolution of the alternating eigenmode.
+                for ratio in [0.375, 0.625] {
+                    let pulse = vec![-1., 1., -1., 1., -1., 1.];
+                    let mut run = self.start(Diffusion { ratio }, pulse.clone())?;
+                    let mut field = self.fields.real([pulse.len()])?;
+                    let mut inputs = Inputs::new();
+                    inputs.bind(&field, pulse)?;
+                    let multiplier = 1. - 4. * ratio;
+                    let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
+                    let mut reference = self.ctx.start(&self.fields.program().transition(scale), &inputs)?;
+                    run.advance(5)?;
+                    reference.advance(5)?;
+                    let sample = run.sample()?;
+                    assert_eq!(Cell::view(&sample).temperature, reference.state().observe(&field)?);
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -46,11 +68,18 @@ pub fn solve(s: &Settings, _seed: u64, ctx: &dyn Executor) -> Result<Data> {
     s.validate()?;
     specialize!(ctx.manifest(), resolved, |fields, model| {
         let parameters = s.resolve(fields)?;
-        model::solve(
-            &parameters,
-            FourierPlan::resolve(fields, parameters.n, Normalization::Inverse)?,
-            || model::alternating_field(fields, &parameters, ctx),
-        )?
-        .export()
+        model::solve(&parameters, model::Experiment { fields, ctx })?.export()
     })
+}
+
+#[test]
+fn periodic_impulse_and_alternating_modes() -> Result<()> {
+    use staged_math::compute::{ExecutionContext, Precision};
+    for precision in [Precision::Single, Precision::Double] {
+        let ctx = ExecutionContext::declare().with_precision(precision);
+        specialize!(ctx.manifest(), resolved, |fields, model| {
+            model::Experiment { fields, ctx: &ctx }.check_stencil()?
+        });
+    }
+    Ok(())
 }

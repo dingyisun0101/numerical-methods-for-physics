@@ -8,7 +8,23 @@ from pathlib import Path
 from compare import compare, packet_tolerance, require
 
 ROOT = Path(__file__).resolve().parents[1]
-ACCELERATED = {"coupled-chain": "cuda-site-stencil", "quantum-tunneling": "cuda-spectral"}
+ACCELERATED = {"coupled-chain": "cuda-site-stencil", "heat-equation": "cuda-site-stencil",
+               "quantum-tunneling": "cuda-spectral"}
+
+
+def verify_placement(model, study, row):
+    """Require device work only for trajectories with a resident evolution."""
+    run = row.get("conditions", row)
+    usage = run["usage"]
+    provider = ACCELERATED.get(model)
+    if model == "heat-equation" and run["parameters"]["method"] != "forward":
+        provider = None
+    if provider is None:
+        require(usage["gpu_steps"] == 0, f"Unexpected accelerator work for {model}/{study}")
+    else:
+        require(usage["provider"] == provider and usage["placement"] == "gpu"
+                and usage["gpu_steps"] == run["parameters"]["steps"],
+                f"Incomplete resident execution for {model}/{study}")
 
 
 def campaigns(root, profile):
@@ -52,15 +68,8 @@ def verify(cpu_root, gpu_root, profile):
             summary = json.loads((gpu[key] / f"{name}-summary.json").read_text())
             devices.update(summary["execution"]["devices"])
             providers = {r.get("conditions", r)["usage"]["provider"] for r in summary["series"]}
-            if model in ACCELERATED:
-                for row in summary["series"]:
-                    usage = row["usage"]
-                    require(usage["provider"] == ACCELERATED[model]
-                            and usage["placement"] == "gpu"
-                            and usage["gpu_steps"] == row["parameters"]["steps"],
-                            f"Incomplete resident execution for {model}/{name}")
-            else:
-                require(steps == 0, f"Unexpected accelerator work for {model}/{name}")
+            for row in summary["series"]:
+                verify_placement(model, name, row)
             products.append(dict(product=name, precision=summary["precision"], series=count,
                                  mixed_providers=sorted(providers),
                                  gpu_steps=steps,

@@ -39,6 +39,8 @@ The [full comparison](reference/workflow-022-full-f64.json) identifies the CPU r
 
 The [single-precision full](reference/workflow-022-full-f32.json) and [single-precision compact](reference/workflow-022-quick-f32.json) comparisons cover the same studies. Check [the precision limits](../docs/verification.md#interpretation) before interpreting their differences.
 
+The [heat site rule comparison](reference/heat-site-rule.json) tracks CUDA execution by integration method. Forward Euler runs on the device while midpoint and exact Fourier propagation stay on the CPU. The [heat checks](../docs/verification.md#forward-euler-heat-diffusion) cover both widths and both profiles.
+
 The [chain site rule comparison](reference/chain-site-rules.json) covers the newer `cuda-site-stencil` provider. The chain tables, plots and final numbers reproduce the archived results at both precisions. See the [verification notes](../docs/verification.md#coupled-chain-on-the-shared-site-stencil).
 
 The previous Workflow 0.21 [full](reference/workflow-021-full.json) and [compact](reference/workflow-021-quick.json) comparisons remain available. The preceding schema 3 implementation has separate [full](reference/schema3-full.json) and [quick](reference/schema3-quick.json) comparisons.

@@ -39,7 +39,7 @@ if (( ${#features[@]} )) && [[ ${1:-} == run ]]; then
     fi
     libraries=()
     case "${2:-}" in
-        coupled-chain|quantum-tunneling)
+        coupled-chain|heat-equation|quantum-tunneling)
             libraries+=("${PHYSICS_NVRTC:-}" "${PHYSICS_NVRTC_BUILTINS:-}")
             if [[ $2 == quantum-tunneling ]]; then
                 libraries+=("${PHYSICS_CUFFT:-}" "${PHYSICS_NVJITLINK:-}")

@@ -6,6 +6,7 @@ import unittest
 import hashlib
 from pathlib import Path
 
+from verify_campaigns import verify_placement
 from compare import check_plans, check_summary, checkpoint_content, difference, packet_tolerance
 
 
@@ -15,6 +16,22 @@ def checkpoint(wire, key=b"state"):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_heat_dispatch_depends_on_the_trajectory_method(self):
+        def check(method, provider, placement, steps):
+            verify_placement("heat-equation", "cooling", {
+                "parameters": dict(method=method, steps=64),
+                "usage": dict(provider=provider, placement=placement, gpu_steps=steps),
+            })
+
+        check("forward", "cuda-site-stencil", "gpu", 64)
+        for method in ("midpoint", "exact"):
+            check(method, "native", "cpu", 0)
+            with self.assertRaisesRegex(ValueError, "Unexpected accelerator"):
+                check(method, "cuda-site-stencil", "gpu", 64)
+        for provider, steps in (("native", 0), ("cuda-spectral", 64), ("cuda-site-stencil", 63)):
+            with self.assertRaisesRegex(ValueError, "Incomplete resident"):
+                check("forward", provider, "gpu", steps)
+
     def test_only_single_precision_fft_uses_accumulated_roundoff(self):
         summary = dict(precision="f32", model="quantum-tunneling",
                        series=[dict(parameters=dict(steps=800))])

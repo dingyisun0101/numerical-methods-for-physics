@@ -30,9 +30,15 @@ A homogeneous ring of circumference $L$ has no sources or losses. Its temperatur
 
 Start with $T(x,0)=T_0+A\cos(qx)$, where $q=2\pi j/L$ and $j\ne0$. The continuum contrast decays at rate $Dq^2$. On the grid the rate is $D\lambda_j$. Preserve the mean temperature.
 
+## One update on the ring
+
+The [site rule](../../cases/basic/03-heat-equation/algorithm.rs) reads three temperatures at the same time. With $r=Dh/a^2$, the center changes by $r(T_{i-1}+T_{i+1}-2T_i)$. The [simulation](../../cases/basic/03-heat-equation/simulation.rs) binds the initial temperatures as one periodic column in the [study precision](../execution.md#choose-precision). A separate output buffer makes all updates simultaneous. A unit pulse at site zero with $r=1/4$ leaves half its heat there and sends a quarter to each neighbor, including the last site.
+
+Use `./physics run heat-equation --gpu` for the complete campaign. Forward Euler can run on CUDA, while midpoint and exact propagation use CPU Fourier transforms. For a strict device check, run `./physics run heat-equation --study alternating --require-gpu`. Each forward trajectory should show `cuda-site-stencil` with one confirmed step per physical update. The solver observes the field after each step, so a positive GPU count establishes dispatch without measuring speedup.
+
 ## A periodic field as a check on the stencil
 
-Run `./physics run heat-equation --study alternating`. The [implementation](../../cases/basic/03-heat-equation/algorithm.rs) represents alternating signs as a one-dimensional real field in the [study precision](../execution.md#choose-precision) indexed in periodic site order. One staged update multiplies this field by the known amplification factor $1-4r$, where $r=Dh/a^2$, for the highest frequency. A second calculation evolves the original neighbor stencil. The final `field_error` is the largest absolute difference over all sites. Check the one-step factors of −0.8 and −1.2 in `answers.json`. Agreement in the second case confirms that the unstable mode grows as predicted.
+Run `./physics run heat-equation --study alternating`. At the highest spatial frequency, each neighbor has the opposite sign from the center. The forward update therefore multiplies the field by $1-4r$. The solver independently multiplies a scalar amplitude by this factor once per step, restores the alternating signs, and compares the result with every cell of the evolved ring. The test suite also checks both sides of the stability limit using a separate `stencil::pointwise` field. The final `field_error` is the largest absolute difference over all sites. Check the one-step factors of −0.8 and −1.2 in `answers.json`. Agreement in the second case confirms that the unstable mode grows as predicted.
 
 ## Experiments and further checks
 
