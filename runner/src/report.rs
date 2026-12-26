@@ -234,7 +234,7 @@ fn publish(folder: &Path, study: Study, objective: &Value, rows: &[Row]) -> Unit
     let accelerated = usage.filter(|u| u.gpu_steps > 0).count();
     let first = &rows[0].conditions.usage;
     let summary = json!({"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":"f64",
-        "execution":{"mode":first.mode,"cuda_build":first.cuda_build,"devices":devices,
+        "execution":{"mode":first.mode,"cuda_build":cfg!(feature="cuda"),"devices":devices,
                      "fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),
                      "trajectories_with_gpu_steps":accelerated},
         "fits":estimates,"series":rows});

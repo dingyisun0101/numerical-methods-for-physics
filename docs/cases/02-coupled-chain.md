@@ -38,7 +38,7 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [periodic stencil](../../cases/advanced/02-coupled-chain/model.rs) advances all columns from the same old state on the host or in a [resident CUDA block](../../cases/src/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [periodic stencil](../../cases/advanced/02-coupled-chain/model.rs) advances all columns from the same old state on the host or in a [resident CUDA block](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/src/periodic/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
 ## Experiments and further checks
 

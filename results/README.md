@@ -33,6 +33,8 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 ## Measurement history
 
-The [full comparison](reference/schema3-full.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/schema3-quick.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
+The [full comparison](reference/workflow-021-full.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/workflow-021-quick.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
+
+The previous schema 3 implementation has separate [full](reference/schema3-full.json) and [quick](reference/schema3-quick.json) comparisons.
 
 The [original full runs](reference/full.json), [five study upgrades](reference/upgrades.json) and [original compact runs](reference/verification.json) document earlier implementations. Their [historical analysis](../docs/verification-legacy.md) uses a different GPU counter.

@@ -5,7 +5,7 @@ import argparse
 import csv
 import json
 import math
-import zlib
+import hashlib
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
@@ -33,26 +33,39 @@ def difference(a, b, key):
     return 0
 
 
-def checkpoint_content(record, provider):
-    """Compare v1 state and plan bytes across the host and Rayon providers.
+def checkpoint_content(restart):
+    """Verify the opaque archive bytes and compare the model's validated state key."""
+    wire = bytes(restart.pop("checkpoint"))
+    digest = bytes(restart.pop("checkpoint_sha256"))
+    require(wire and hashlib.sha256(wire).digest() == digest, "Corrupt oscillator checkpoint")
+    key = bytes(restart.pop("comparison_key"))
+    require(key, "Missing checkpoint comparison key")
+    return key
 
-    staged-compute 0.3.1 stores length-prefixed model and provider names
-    separated by a u64 revision. Each original must pass its own CRC first.
-    The comparison key below is never written back or used for restoration.
-    """
-    wire = bytes(record)
-    magic = b"staged-compute/checkpoint/v1\0"
-    require(wire.startswith(magic), "Unknown checkpoint format")
-    require(zlib.crc32(wire[:-4]) == int.from_bytes(wire[-4:], "little"),
-            "Corrupt oscillator checkpoint")
-    model_length = int.from_bytes(wire[len(magic):len(magic) + 8], "little")
-    offset = len(magic) + 8 + model_length + 8
-    require(provider in {"host", "rayon"}, "Unexpected oscillator provider")
-    name = provider.encode()
-    field = len(name).to_bytes(8, "little") + name
-    require(wire[offset:].startswith(field), "Checkpoint provider mismatch")
-    require(offset + len(field) + 28 < len(wire), "Truncated oscillator state")
-    return wire[:offset] + wire[offset + len(field):-4]
+
+def check_plans(usage, path):
+    """Reconcile execution totals with confirmed work on every managed binding."""
+    confirmed = device = 0
+    providers = set()
+    placements = set()
+    for index, plan in enumerate(usage["plans"]):
+        require(plan["plan"] == index and plan["placement"] in {"cpu", "gpu", "mixed"},
+                f"Invalid plan in {path}")
+        providers.add(plan["provider"])
+        placements.add(plan["placement"])
+        for run in plan["runs"]:
+            steps = run["confirmed_steps"]
+            require(run["valid"] and type(steps) is int and steps >= 0 and run["start"] >= 0,
+                    f"Unconfirmed run in {path}")
+            # A resumed run's start is already included in its predecessor.
+            confirmed += steps
+            if plan["placement"] != "cpu":
+                device += steps
+    provider = next(iter(providers), "native") if len(providers) <= 1 else "multiple"
+    placement = next(iter(placements), "cpu") if len(placements) <= 1 else "mixed"
+    require((confirmed, device, provider, placement) ==
+            (usage["confirmed_steps"], usage["gpu_steps"], usage["provider"], usage["placement"]),
+            f"Plan evidence differs from totals in {path}")
 
 
 def check_summary(path, gpu):
@@ -72,12 +85,13 @@ def check_summary(path, gpu):
         if "restart" in conditions:
             restart = conditions["restart"]
             require(restart["verified_steps"] > 0, f"Missing restart check in {path}")
-            restart["checkpoint"] = checkpoint_content(restart["checkpoint"], usage["provider"])
+            restart["checkpoint"] = checkpoint_content(restart)
         count = usage["gpu_steps"]
         require(usage["placement"] in {"cpu","gpu","mixed"} and usage["provider"],
                 f"Missing plan in {path}")
         require((count == 0 if usage["placement"] == "cpu" else
                  0 < count <= usage["confirmed_steps"]), f"Invalid placement evidence in {path}")
+        check_plans(usage, path)
         steps += count
         accelerated += count > 0
     require(accelerated == info["trajectories_with_gpu_steps"], f"Wrong number of GPU series in {path}")

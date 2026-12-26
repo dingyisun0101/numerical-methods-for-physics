@@ -1,18 +1,9 @@
 //! Split propagation with a periodic discrete Laplacian and a rectangular barrier.
 use crate::common::*;
-use staged_math::fourier::{Direction, transform as fft};
-
-/// One local phase, composed with the two reusable Fourier transitions below.
-fn rotate(psi: &mut Field<Complex>, phase: &Field<Complex>) -> Result<Transition> {
-    Ok(Transition::ordered(psi, |mut dst| {
-        dst.update_with("phase rotation", phase, |old, phase, out| {
-            for ((z, b), a) in out.iter_mut().zip(phase).zip(old) {
-                *z = *a * *b;
-            }
-            Ok(())
-        })
-    })?)
-}
+use staged_math::spectral::{
+    self,
+    Operation::{Forward, Inverse, Multiply},
+};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -59,7 +50,12 @@ fn stationary(e: f64, v: f64, b: f64) -> f64 {
     (1. + v * v * ratio / (4. * e)).recip()
 }
 /// Compute one result, yielding between complete numerical blocks.
-pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
+pub async fn solve(
+    s: &Settings,
+    _: u64,
+    ctx: &dyn Executor,
+    mut progress: impl AsyncFnMut(),
+) -> Result<Data> {
     let (n, a, h) = (s.n, s.dx, s.step);
     let mut d = Data::default();
     let x: Vec<_> = (0..n)
@@ -145,20 +141,22 @@ pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
         &kinetic,
         (0..n).map(|i| phase(-h * energy(i))).collect::<Vec<_>>(),
     )?;
-    let program = Program::declare()
-        .transition(rotate(&mut psi, &half)?)
-        .transition(fft(&mut psi, Direction::Forward, Normalization::Inverse)?)
-        .transition(rotate(&mut psi, &kinetic)?)
-        .transition(fft(&mut psi, Direction::Inverse, Normalization::Inverse)?)
-        .transition(rotate(&mut psi, &half)?);
-    #[cfg(feature = "cuda")]
-    let program = crate::cuda::wave_packet(program, &psi, &half, &kinetic, n)?;
+    let program = spectral::program(
+        &mut psi,
+        &[
+            Multiply(&half),
+            Forward,
+            Multiply(&kinetic),
+            Inverse,
+            Multiply(&half),
+        ],
+    )?;
     let mut state = ctx.start(&program, &inputs)?;
     let mut worst = 0f64;
     let mut previous = 0;
     for t in (0..s.steps).step_by(s.steps / 40).chain([s.steps]) {
         if t > 0 {
-            crate::execution::boundary().await;
+            progress().await;
         }
         if t > previous {
             state.advance((t - previous) as u64)?;

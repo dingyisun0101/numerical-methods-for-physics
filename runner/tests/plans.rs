@@ -26,7 +26,7 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
             .collect::<Result<_, _>>()?)
     };
     let mut totals = (0, 0, 0);
-    let mut tasks = [0usize; 2];
+    let mut tasks = [0u64; 2];
     for group in ["basic", "advanced"] {
         let before = totals.0;
         for entry in root.join("cases").join(group).read_dir()? {
@@ -71,38 +71,26 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                         args.push("--quick");
                     }
                     if cfg!(feature = "cuda") {
-                        args.push("--require-gpu");
+                        args.push(if matches!(model, "coupled-chain" | "quantum-tunneling") {
+                            "--require-gpu"
+                        } else {
+                            "--require-device"
+                        });
                     }
-                    assert_eq!(check(model, &args)?[0].studies, plan.studies);
-                    for study in &plan.studies {
+                    let campaign = &check(model, &args)?[0];
+                    assert_eq!(campaign.studies, plan.studies);
+                    assert_eq!(campaign.members.len(), plan.studies.len());
+                    *total += campaign.numerical_tasks()?;
+                    for (study, member) in plan.studies.iter().zip(&campaign.members) {
+                        assert_eq!(member.id, *study);
+                        assert!(member.programs >= 1 && member.numerical_tasks()? > 0);
+                        assert_eq!(member.simulations > 0, model == "harmonic-oscillator");
+                        assert_eq!(member.calculations > 0, model != "harmonic-oscillator");
                         let mut opts = args.clone();
                         opts.extend(["--study", study.as_str()]);
-                        let tasks = check(model, &opts)?[0].tasks.unwrap();
-                        assert!(tasks >= 2);
-                        // check() counts tasks in one graph. Each replicate runs all phases.
-                        let graph: serde_json::Value = serde_json::from_slice(&std::fs::read(
-                            folder
-                                .join("studies")
-                                .join(study)
-                                .join("wf_configs/study.json"),
-                        )?)?;
-                        assert_eq!(graph["workflow_schema"], 3);
-                        let task = &graph["phases"]["simulate"]["tasks"][0];
-                        if model == "harmonic-oscillator" {
-                            assert_eq!(task["simulation"], model);
-                            assert!(task["record"].is_object() && task["run_until"].is_object());
-                        } else {
-                            assert_eq!(task, &serde_json::json!({"calculation": model}));
-                        }
-                        let programs = graph["phases"]
-                            .as_object()
-                            .unwrap()
-                            .values()
-                            .flat_map(|phase| phase["tasks"].as_array().unwrap())
-                            .filter(|task| task.get("program").is_some())
-                            .count();
-                        let replicates = graph["replicates"].as_u64().unwrap_or(1) as usize;
-                        *total += (tasks - programs) * replicates;
+                        let single = &check(model, &opts)?[0];
+                        assert_eq!(single.numerical_tasks()?, member.numerical_tasks()?);
+                        assert_eq!(single.members[0].placements, member.placements);
                     }
                 }
             }
@@ -120,6 +108,7 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
         &["validation"][..],
         &["equation-of-state", "--study", "transport"],
         &["--quick", "--quick"],
+        &["--require-gpu"],
     ] {
         assert!(!invoke("lennard-jones", args)?.status.success());
     }

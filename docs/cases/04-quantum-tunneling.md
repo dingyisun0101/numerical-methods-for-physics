@@ -18,7 +18,7 @@ Study inputs include [`scattering`](../../cases/advanced/04-quantum-tunneling/ca
 
 [Model and analysis](../../cases/advanced/04-quantum-tunneling/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-The model composes five transitions per step. A [resident CUDA block](../../cases/src/cuda.rs) can execute the whole sequence with a reusable cuFFT plan. `free-spectrum` is a large free-packet phase check suitable for [testing CUDA](../execution.md). `attenuation` selects widths of at least 1.5 with transmission above 1e−10, incident over-barrier weight below 10% of transmission and final plateau change below 5%. `resonances` reports only sampled local maxima, with neighboring energies as brackets. The [small-grid test](../../cases/tests/reference.rs) compares the split propagator with independent periodic diagonalization.
+The model composes five transitions per step. A [resident CUDA block](https://github.com/dingyisun0101/staged-math/blob/v0.5.0/src/spectral/resident.rs) can execute the whole sequence with a reusable cuFFT plan. `free-spectrum` is a large free-packet phase check suitable for [testing CUDA](../execution.md). `attenuation` selects widths of at least 1.5 with transmission above 1e−10, incident over-barrier weight below 10% of transmission and final plateau change below 5%. `resonances` reports only sampled local maxima, with neighboring energies as brackets. The [small-grid test](../../cases/tests/reference.rs) compares the split propagator with independent periodic diagonalization.
 
 ![The time-dependent scattering fractions and width-dependent transmission compared with the continuum average.](../figures/04-quantum-tunneling.svg)
 

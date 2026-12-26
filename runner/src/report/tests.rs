@@ -13,7 +13,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         equation: Equation::Displacement,
     };
     let usage = Usage {
-        cuda_build: false,
+        plans: Vec::new(),
         threads: 1,
         mode: "Cpu".into(),
         device: None,
@@ -21,7 +21,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         confirmed_steps: 0,
         gpu_steps: 0,
         preference: Default::default(),
-        placement: "cpu".into(),
+        placement: scientific_workflow::Device::Cpu,
         provider: "test".into(),
     };
     let conditions = Conditions {

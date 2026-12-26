@@ -2,7 +2,7 @@
   "spacing": {
     "objective": "finite-plate-capacitance",
     "study": "spacing",
-    "cpu_run": "20261226T080901.575111960Z",
+    "cpu_run": "20261226T121029.289377662Z",
     "profile": "full",
     "series": 9,
     "estimates": {

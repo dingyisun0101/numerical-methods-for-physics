@@ -189,7 +189,12 @@ fn staged_energy(values: &[i32], adj: &[[usize; 4]], ctx: &dyn Executor) -> Resu
     Ok(run.state().observe(&energy)?[0])
 }
 /// Compute one result, yielding between complete numerical blocks.
-pub async fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> {
+pub async fn solve(
+    s: &Settings,
+    seed: u64,
+    ctx: &dyn Executor,
+    mut progress: impl AsyncFnMut(),
+) -> Result<Data> {
     let (n, t, h) = (s.n, s.temperature, s.field);
     let count = n * n;
     let nf = count as f64;
@@ -218,7 +223,7 @@ pub async fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> 
         let mut levels = std::collections::BTreeSet::new();
         for mask in 0..65536 {
             if mask > 0 && mask % 4096 == 0 {
-                crate::execution::boundary().await;
+                progress().await;
             }
             for (i, z) in spins.iter_mut().enumerate() {
                 *z = 2 * ((mask >> i) & 1) - 1;
@@ -265,7 +270,7 @@ pub async fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> 
     let (mut bonds, mut m) = sums(&spins, &adj);
     for sweep in 0..s.warmup + s.sweeps {
         if sweep > 0 && sweep.is_multiple_of(256) {
-            crate::execution::boundary().await;
+            progress().await;
         }
         let proposals = random.at(sweep as u64, 2);
         let acceptance = random.at(sweep as u64, 3);

@@ -905,7 +905,6 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 name = "physics-models"
 version = "0.1.0"
 dependencies = [
- "cudarc",
  "serde",
  "serde_json",
  "staged-math",
@@ -916,12 +915,12 @@ dependencies = [
 name = "physics-runner"
 version = "0.1.0"
 dependencies = [
- "cudarc",
  "harmonic-oscillator",
  "physics-models",
  "scientific-workflow",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
 ]
 
@@ -1196,7 +1195,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1306,9 +1305,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow"
-version = "0.20.1"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54d6d92bf708c88d79bb80d6bcea50a8de532a0164ecfff10f20bb1b1e317235"
+checksum = "f191942e4c39f3ab54f14a4019bd5c90d0a597a589dfb8d2a3fc9acc75a75eba"
 dependencies = [
  "erased-serde",
  "fs4",
@@ -1321,6 +1320,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "staged-compute",
+ "tempfile",
  "thiserror",
  "time",
 ]
@@ -1497,19 +1497,20 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "staged-compute"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c8391a5f09d742b56ed5969a7ed2063dcc75fd65ca413e32e93abaf0fd52561"
+checksum = "d53923abb8a077c8e9144d7fcc42f9280c89bd4c7029cb9f9790bcc3a84ed192"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "staged-math"
-version = "0.4.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69a136ec6344d69e9294a15d4ea82eb79f04412e3d4e5beaea31b27d79c1c5d4"
+checksum = "098eb47911e111ca41ebcf00b2d8d8b3a0cc41d0323eb51cae897e7330332ff9"
 dependencies = [
+ "cudarc",
  "nalgebra",
  "realfft",
  "rustfft",
@@ -1518,9 +1519,9 @@ dependencies = [
 
 [[package]]
 name = "staged-physics"
-version = "0.2.2"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "665b964c6573840c11a1b7b211a587d087e2e680fd0262b34938605dc6567099"
+checksum = "e34ce371399257b0452af6d524fe7efb8981cf68826912f5a28ba8fd2c579a3a"
 dependencies = [
  "cudarc",
  "staged-math",

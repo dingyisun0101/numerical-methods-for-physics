@@ -7,7 +7,7 @@ use crate::{
 use physics_models::Data;
 use scientific_workflow::{
     Calculation, CalculationStep, ComputeRequirement, InitializationContext, UnitResult,
-    task::TaskContext,
+    task::{Bounded, TaskContext, progress},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -49,7 +49,7 @@ macro_rules! bind {
                     parameters: serde_json::to_value(&self.0)?,
                     seed,
                     data,
-                    usage: ctx.usage(),
+                    usage: ctx.report()?,
                 })
             }
         }
@@ -62,26 +62,9 @@ bind!(Capacitor, capacitor, "capacitor");
 
 /// A suspended calculation is task-local. The only suspension points are
 /// completed numerical blocks. Workflow controls cancellation and repolling.
-type Work = std::pin::Pin<Box<dyn std::future::Future<Output = UnitResult<Observation>>>>;
-
 enum Solve<P> {
     Initial(P),
-    Active { work: Work, blocks: u64 },
-}
-impl<P> Solve<P> {
-    fn advance(&mut self) -> UnitResult<CalculationStep<Observation>> {
-        use std::task::{Context, Poll, Waker};
-        let Self::Active { work, blocks } = self else {
-            return Err("uninitialized calculation".into());
-        };
-        match work.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
-            Poll::Ready(value) => Ok(CalculationStep::Complete(value?)),
-            Poll::Pending => {
-                *blocks += 1;
-                Ok(CalculationStep::Progress(*blocks))
-            }
-        }
-    }
+    Active(Bounded<Observation>),
 }
 
 macro_rules! bounded {
@@ -106,21 +89,21 @@ macro_rules! bounded {
                     let ctx = backend::admit(init)?;
                     let seed = init.shared_seed($id)?;
                     let p = p.clone();
-                    self.0 = Solve::Active {
-                        blocks: 0,
-                        work: Box::pin(async move {
-                            let data = $module::solve(&p, seed, &ctx).await?;
-                            data.validate()?;
-                            Ok(Observation {
-                                parameters: serde_json::to_value(&p)?,
-                                seed,
-                                data,
-                                usage: ctx.usage(),
-                            })
-                        }),
-                    };
+                    self.0 = Solve::Active(Bounded::new(async move {
+                        let data = $module::solve(&p, seed, &ctx, progress).await?;
+                        data.validate()?;
+                        Ok(Observation {
+                            parameters: serde_json::to_value(&p)?,
+                            seed,
+                            data,
+                            usage: ctx.report()?,
+                        })
+                    }));
                 }
-                self.0.advance()
+                let Solve::Active(work) = &mut self.0 else {
+                    return Err("calculation did not initialize".into());
+                };
+                work.advance()
             }
         }
     };
@@ -245,7 +228,7 @@ pub fn analyze() -> UnitResult {
     let fallback: BTreeSet<_> = usage.clone().filter_map(|u| u.fallback.as_ref()).collect();
     let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
     let accelerated = usage.filter(|u| u.gpu_steps != 0).count();
-    let execution = json!({"cuda_build":results[0].usage.cuda_build,"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
+    let execution = json!({"cuda_build":cfg!(feature="cuda"),"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
     let series:Vec<_>=rows.iter().zip(&results).map(|(row,o)|json!({"parameters":o.parameters,"seed":o.seed,"usage":o.usage,"metrics":row.values})).collect();
     fs::create_dir_all(folder)?;
     fs::write(

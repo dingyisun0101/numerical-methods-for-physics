@@ -31,7 +31,11 @@ for profile in quick full; do
         PHYSICS_OUTPUT="$cpu" ./physics run "$model" "${flags[@]}"
     done
     for model in "${models[@]}"; do
-        PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" --require-gpu
+        case "$model" in
+            coupled-chain|quantum-tunneling) device=--require-gpu ;;
+            *) device=--require-device ;;
+        esac
+        PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" "$device"
     done
     python3 tools/verify_campaigns.py "$profile" "$cpu/results" "$gpu/results" >"runs/$profile.json"
 done
@@ -39,24 +43,36 @@ done
 
 The [campaign checker](../tools/verify_campaigns.py) pairs reports by model, objective and profile. It checks the 44 study identities, three separate Brownian crossover products and expected task counts. For each chain and packet trajectory, the provider must match the model and the confirmed device step count must equal the requested step count. A successful device probe alone cannot pass that check.
 
-Both checkers compare controls and seeds exactly, then compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. They also check the report links, execution summaries and SVG syntax. The oscillator checkpoint contains a provider name. Each original checksum and provider must validate before comparing the remaining model, plan and state bytes exactly. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
+Both checkers compare controls and seeds exactly, then compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. They also check the report links, execution summaries and SVG syntax. The checker reconciles each execution total with the per-plan record of valid bindings. For the oscillator, staged-compute validates each checkpoint on import and derives a comparison key that excludes the provider name. The checker verifies the SHA-256 digest of the opaque checkpoint bytes and requires exact equality of the two state keys. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
 
 For maintainers, `python3 tools/refresh_samples.py runs/full-cpu/results runs/quick-cpu/results` replaces the selected [sample data](../results/README.md) and the compact figures in the model guides. Review the accompanying interpretations and archive the paired comparison JSON files when updating published examples.
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
 
-## Workflow schema 3 measurements
+## Workflow 0.21 measurements
 
-The reference runs used Linux, Rust 1.101.0 and the [locked crates.io releases](suite.md). The CPU set contained nine logical CPUs. Each execution scope had a 14 GiB memory ceiling. The CUDA runs used an NVIDIA GeForce RTX 4090 with the MPS active thread percentage set to 60. This controls the execution resources available to clients. These checks measure numerical agreement, with no speedup or utilization claim.
+The reference runs used Linux, Rust 1.101.0 and the [locked crates.io releases](suite.md). The CPU set contained nine logical CPUs. The CPU and mixed campaign batches shared a 14 GiB memory ceiling. The CUDA runs used an NVIDIA GeForce RTX 4090 with the MPS active thread percentage set to 60. This controls the execution resources available to clients. These checks measure numerical agreement, with no speedup or utilization claim.
 
 | Paired profile | Numerical tasks per build | Chain GPU steps | Packet GPU steps | Largest absolute CPU to mixed difference |
 | --- | ---: | ---: | ---: | ---: |
-| [Quick](../results/reference/schema3-quick.json) | 543 | 13,824 | 16,028 | 1.53 × 10⁻¹³ or less |
-| [Full](../results/reference/schema3-full.json) | 876 | 52,224 | 67,056 | 2.91 × 10⁻¹³ or less |
+| [Quick](../results/reference/workflow-021-quick.json) | 543 | 13,824 | 16,028 | 1.53 × 10⁻¹³ or less |
+| [Full](../results/reference/workflow-021-full.json) | 876 | 52,224 | 67,056 | 2.91 × 10⁻¹³ or less |
 
 Each build produced 11 campaign reports with 46 sets of tables, figures and summaries per profile. The two extra sets come from the three independent crossover replicates. Only the chain and wave packet used CUDA for numerical work. The eight other models ran their numerical operations on CPU with CUDA initialized in the mixed build. The periodic chain results matched exactly. The packet differences are consistent with different floating-point Fourier implementations.
 
-A separate launcher test ran the full chain with `--gpu` and the full packet with `--require-gpu` using the automatically detected local libraries. Both reproduced the step counts and numerical comparisons above. With local CUDA library discovery disabled and no system NVRTC, the quick chain pulse still initialized the RTX 4090, reported `NoGpuProvider` and completed on CPU with zero GPU steps.
+A separate launcher test ran the full chain with `--gpu` and the full packet with `--require-gpu` using the automatically detected local libraries. Both reproduced the step counts and numerical comparisons above. With local CUDA library discovery disabled and no system NVRTC, the quick chain pulse still initialized the RTX 4090, recorded `NoGpuProvider` in its plan diagnostics and completed on CPU with zero GPU steps under `--gpu`. With the same missing provider, `--require-gpu` rejected the run without publishing a result.
+
+## Comparison with the preceding implementation
+
+Across both profiles and both builds, the campaigns completed 2,838 numerical tasks. We compared the exports with the previous [quick](../results/reference/schema3-quick.json) and [full](../results/reference/schema3-full.json) runs, pairing each model, objective, profile and build. All 368 CSV tables and 184 SVG figures were byte-identical. All 184 study summaries and 44 answer files agreed after excluding execution metadata and the new checkpoint digest and comparison key. The original checkpoint bytes were included in that comparison.
+
+The [sample results](../results/README.md) now reference the new CPU run IDs. The measured values, fitted parameters and plotted points are unchanged. This comparison checks that moving numerical operations into the suite preserved known results. The independent physical checks below address the models themselves.
+
+## Toolchain and archive checks
+
+The physics workspace uses Rust 1.101.0. An independent consumer used Rust 1.97.0 and a new crates.io lockfile to check the four upstream releases together. Its 17 integration tests passed with CUDA enabled. Native and staged-only builds also compiled, and the native dependency tree excluded the staged crates.
+
+A full export of the compact chain campaign through Workflow’s `export` command reproduced the launcher’s 12 processed files byte for byte. Re-exporting the phase study with `./physics export` reproduced its figures, data, report page and answers. Both commands reject an existing destination.
 
 ## Independent checks
 

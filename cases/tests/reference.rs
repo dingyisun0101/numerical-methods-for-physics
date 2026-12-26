@@ -18,7 +18,12 @@ macro_rules! trial {
     (async $module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
-        let row = finish($module::solve(&p, 342_109, &ExecutionContext::declare()))?;
+        let row = finish($module::solve(
+            &p,
+            342_109,
+            &ExecutionContext::declare(),
+            async || {},
+        ))?;
         row.validate()?;
         row
     }};
@@ -270,10 +275,15 @@ fn dropping_a_suspended_ensemble_preserves_the_seeded_result() -> Result<()> {
     }))?;
     p.validate()?;
     let ctx = ExecutionContext::declare();
-    let solve = || brownian_motion::solve(&p, 123, &ctx);
+    let solve = || brownian_motion::solve(&p, 123, &ctx, async || {});
     let reference = finish(solve())?;
     {
-        let mut work = std::pin::pin!(solve());
+        let mut work = std::pin::pin!(brownian_motion::solve(
+            &p,
+            123,
+            &ctx,
+            std::future::pending::<()>
+        ));
         let mut cx = Context::from_waker(Waker::noop());
         for _ in 0..2 {
             assert!(work.as_mut().poll(&mut cx).is_pending());

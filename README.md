@@ -2,7 +2,7 @@
 
 This repository demonstrates **how to use the staged-science suite with Scientific Workflow** to run reproducible physics experiments. Ten models turn familiar questions into executable examples. Measure a spring’s period, infer Kepler’s third law from numerical orbits or estimate critical exponents from finite Ising lattices.
 
-The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow) runs the parameter sweeps, records observations and gives the analysis access to verified results.
+The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.21.0) runs the parameter sweeps, records observations and gives the analysis access to verified results.
 
 The **11 campaigns** each investigate one scientific question. Their **44 studies** include four oscillator simulations and forty studies using typed calculation results. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
 
@@ -18,6 +18,8 @@ Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands
 
 This one command builds the runner, simulates the oscillator, checks convergence and stability, fits the period law and saves the plots and numbers. Open the printed **`runs/results/<run-id>/index.html`** in a browser. Keep that directory together. It includes `answers.json`, an SVG figure for each study or replicate, CSV tables of measurements and samples, and JSON summaries with parameters, fits and execution details. Each new run gets its own directory.
 
+Workflow pauses when the workspace filesystem reaches 95% usage. To run on a different drive, use `PHYSICS_OUTPUT=/path/with/space ./physics run harmonic-oscillator`.
+
 ## Try a typed calculation
 
 ```sh
@@ -28,7 +30,7 @@ The [capacitor solver](cases/basic/09-capacitor/model.rs) returns a solution wit
 
 ## Run any model
 
-Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Append `--gpu` to enable CUDA preference for supported workloads or `--require-gpu` to require successful GPU initialization. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
+Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Use `--gpu` to prefer CUDA. For the chain and wave packet, `--require-gpu` requires numerical CUDA execution. On any model, `--require-device` requires device initialization and allows CPU execution. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
 
 Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers.
 

@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
+# Workflow's default workspace guard pauses a study at 95% usage. Warn
+# before capture so a quiet terminal does not look like a stalled solver.
+if [[ ${1:-} == run ]]; then
+    workspace="${PHYSICS_OUTPUT:-runs}/workspace"
+    while [[ ! -d $workspace && $workspace != / && $workspace != . ]]; do
+        workspace=$(dirname -- "$workspace")
+    done
+    if space=$(stat --file-system --format='%a %b' -- "$workspace" 2>/dev/null); then
+        read -r available total <<< "$space"
+        if (( total > 0 && available * 20 <= total )); then
+            printf 'Workflow will pause on this filesystem at 95%% usage. For a new run, set PHYSICS_OUTPUT to a directory on a drive with more free space.\n' >&2
+        fi
+    fi
+fi
 features=()
 for arg in "$@"; do
     case "$arg" in
-        devices|--gpu|--require-gpu) features=(--features cuda) ;;
+        devices|--gpu|--require-device|--require-gpu) features=(--features cuda) ;;
     esac
 done
 # Workflow captures linked libraries and isolates the worker loader path.

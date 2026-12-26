@@ -8,6 +8,7 @@ use scientific_workflow::{
     state::{StateSchemaProvider, StateTime},
 };
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 /// A validated scientific definition, without a numerical allocation.
 struct Spring(Definition);
@@ -23,6 +24,8 @@ struct Definition {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Restart {
     pub checkpoint: Vec<u8>,
+    pub checkpoint_sha256: [u8; 32],
+    pub comparison_key: Vec<u8>,
     pub verified_steps: u64,
 }
 
@@ -37,7 +40,7 @@ struct Running {
     run: ManagedRun,
     plan: Prepared,
     schema: CheckpointSchema,
-    usage: Usage,
+    context: scientific_workflow::staged::Context,
 }
 
 /// Recorded only at study boundaries, separate from frequent samples.
@@ -84,7 +87,7 @@ impl Simulation for Spring {
             plan,
             run,
             schema,
-            usage: context.usage(),
+            context,
         })
     }
 }
@@ -96,7 +99,6 @@ impl RunningSimulation for Running {
         self.model.check_step(self.run.run())?;
         self.run.execute_steps(1)?;
         let iteration = self.run.run().completed_steps();
-        self.usage.confirmed_steps = iteration;
         if self.checkpoint_at == Some(iteration) {
             let checkpoint = self.schema.export(&self.run.run().checkpoint()?)?;
             let restored = self
@@ -106,6 +108,8 @@ impl RunningSimulation for Running {
             self.replay = Some((
                 restored,
                 Restart {
+                    comparison_key: self.schema.comparison_key(&checkpoint)?,
+                    checkpoint_sha256: Sha256::digest(&checkpoint).into(),
                     checkpoint,
                     verified_steps: 0,
                 },
@@ -132,7 +136,7 @@ impl RunningSimulation for Running {
             "conditions" => Ok(Measurement::new(Conditions {
                 parameters: self.parameters,
                 restart: self.replay.as_ref().map(|(_, restart)| restart.clone()),
-                usage: self.usage.clone(),
+                usage: self.context.report()?,
             })),
             _ => Err(format!("unknown oscillator measurement {name}").into()),
         }

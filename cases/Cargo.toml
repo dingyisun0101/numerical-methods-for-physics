@@ -6,11 +6,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-cuda = ["staged-physics/cuda", "dep:cudarc"]
+cuda = ["staged-physics/cuda"]
 
 [dependencies]
 staged-physics.workspace = true
 staged-math.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-cudarc = { workspace = true, optional = true }

@@ -2,7 +2,7 @@
   "phase": {
     "objective": "period-scaling",
     "study": "phase",
-    "cpu_run": "20261226T080840.163662257Z",
+    "cpu_run": "20261226T120947.050035429Z",
     "profile": "full",
     "series": 2,
     "estimates": {
@@ -14,7 +14,7 @@
   "period-law": {
     "objective": "period-scaling",
     "study": "period-law",
-    "cpu_run": "20261226T080840.163662257Z",
+    "cpu_run": "20261226T120947.050035429Z",
     "profile": "full",
     "series": 144,
     "estimates": {

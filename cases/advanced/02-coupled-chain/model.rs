@@ -27,7 +27,12 @@ impl Settings {
     }
 }
 /// Compute one result, yielding between complete numerical blocks.
-pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
+pub async fn solve(
+    s: &Settings,
+    _: u64,
+    ctx: &dyn Executor,
+    mut progress: impl AsyncFnMut(),
+) -> Result<Data> {
     let (n, h) = (s.n, s.step);
     let mut k = vec![0.; n * n];
 
@@ -101,21 +106,14 @@ pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
     let mut inputs = Inputs::new();
     u.extend(v);
     inputs.bind_shaped(&field, [2, n, columns], u)?;
-    let step = Transition::ordered(&mut field, |mut dst| {
-        dst.update("periodic kick and drift", move |old, out| {
-            let (q, v) = old.split_at(size);
-            let (next_q, next_v) = out.split_at_mut(size);
-            for j in 0..size {
-                let a = q[(j + size - columns) % size] + q[(j + columns) % size] - 2. * q[j];
-                next_v[j] = v[j] + h * a;
-                next_q[j] = q[j] + h * next_v[j];
-            }
-            Ok(())
-        })
-    })?;
-    let program = Program::declare().transition(step);
-    #[cfg(feature = "cuda")]
-    let program = crate::cuda::periodic(program, &field, n, columns, h)?;
+    use staged_physics::{Mass, Stiffness, TimeStep, periodic};
+    let program = periodic::program(
+        &mut field,
+        Mass(1.),
+        Stiffness(1.),
+        TimeStep(h),
+        periodic::Euler::Symplectic,
+    )?;
     let mut state = ctx.start(&program, &inputs)?;
     let basis: Vec<Vec<_>> = (1..=n / 2)
         .map(|j| {
@@ -127,7 +125,7 @@ pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
     let mut signals = vec![vec![]; n / 2];
     for step in (0..s.steps).step_by(s.stride) {
         if step > 0 && (step / s.stride).is_multiple_of(32) {
-            crate::execution::boundary().await;
+            progress().await;
         }
         {
             let obs = state.state().observe(&field)?;

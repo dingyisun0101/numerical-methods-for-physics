@@ -22,27 +22,19 @@ fn pair(r: f64) -> (f64, f64) {
 impl Fluid {
     fn evaluate(&mut self, x: &[[f64; 3]]) -> Result<()> {
         let (uc, fc) = pair(self.cutoff);
-        self.forces.fill([0.; 3]);
-        self.potential = 0.;
-        self.virial = 0.;
-        for hit in self
-            .space
-            .neighbors(x, self.cutoff)?
-            .indexed_pairs(PairMode::Unordered, &mut self.scratch)?
-        {
-            let [i, j] = hit.pair.endpoints();
-            let r = hit.distance;
-            require(r > 0., "coincident fluid particles")?;
-            let (u, f) = pair(r);
-            let radial = f - fc;
-            self.potential += u - uc + (r - self.cutoff) * fc;
-            self.virial += r * radial;
-            for (k, d) in hit.displacement.into_iter().enumerate() {
-                let component = radial * d / r;
-                self.forces[i][k] -= component;
-                self.forces[j][k] += component;
-            }
-        }
+        let totals = staged_physics::radial_sum(
+            &self.space,
+            x,
+            self.cutoff,
+            &mut self.scratch,
+            &mut self.forces,
+            |r| {
+                let (u, f) = pair(r);
+                Ok((u - uc + (r - self.cutoff) * fc, f - fc))
+            },
+        )?;
+        self.potential = totals.potential;
+        self.virial = totals.virial;
         Ok(())
     }
 }
@@ -82,7 +74,12 @@ fn rescale(v: &mut [[f64; 3]], t: f64) {
     }
 }
 /// Compute one result, yielding between complete numerical blocks.
-pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
+pub async fn solve(
+    s: &Settings,
+    seed: u64,
+    _: &dyn Executor,
+    mut progress: impl AsyncFnMut(),
+) -> Result<Data> {
     let n = s.cells.pow(3);
     let side = (n as f64 / s.density).cbrt();
     let space = CartesianSpace::periodic([side; 3])?;
@@ -124,7 +121,7 @@ pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
     let dt = s.step;
     for i in 0..=s.warmup + s.steps {
         if i > 0 && i.is_multiple_of(64) {
-            crate::execution::boundary().await;
+            progress().await;
         }
         if i > 0 {
             kick(&mut v, &forces.forces, dt / 2.)?;
@@ -198,7 +195,7 @@ pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
     let mut short = 0.;
     for lag in 0..=frames / 2 {
         if lag > 0 && lag.is_multiple_of(32) {
-            crate::execution::boundary().await;
+            progress().await;
         }
         let (mut msd, mut vac, mut origins) = (0., 0., 0);
         for start in (0..frames - lag).step_by(3) {

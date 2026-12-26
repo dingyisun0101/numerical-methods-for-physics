@@ -1,8 +1,7 @@
 //! Shared numerical diagnostics for the dimensionless studies.
-pub(crate) use crate::execution::Executor;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use serde_json::{Value, json};
-pub(crate) use staged_math::compute::{Field, Inputs, Program, Transition};
+pub(crate) use staged_math::compute::{Executor, Field, Inputs, Program, Transition};
 use std::collections::BTreeMap;
 pub(crate) use std::f64::consts::{PI, TAU};
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

@@ -40,7 +40,7 @@ $$
 
 Set $x(0)=0$. Use a Maxwellian velocity component of variance $s^2=k_BT/m$ for equilibrium measurements. A separate relaxation study starts at $v(0)=0$. Keep the two ensembles distinct.
 
-For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.2.2/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
+For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
 
 ## Experiments and further checks
 

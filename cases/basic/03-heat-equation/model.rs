@@ -41,14 +41,7 @@ fn alternating_field(s: &Settings, ctx: &dyn Executor) -> Result<Vec<f64>> {
             .collect::<Vec<_>>(),
     )?;
     let multiplier = 1. - 4. * s.ratio;
-    let scale = Transition::ordered(&mut field, |mut target| {
-        target.update("alternating heat mode", move |prev, out| {
-            for (y, x) in out.iter_mut().zip(prev) {
-                *y = multiplier * x;
-            }
-            Ok(())
-        })
-    })?;
+    let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
     let mut run = ctx.start(&Program::declare().transition(scale), &inputs)?;
     run.advance(s.steps as u64)?;
     Ok(run.state().observe(&field)?.to_vec())

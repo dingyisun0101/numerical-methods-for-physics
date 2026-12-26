@@ -25,7 +25,12 @@ impl Settings {
     }
 }
 /// Compute one result, yielding between complete numerical blocks.
-pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
+pub async fn solve(
+    s: &Settings,
+    seed: u64,
+    _: &dyn Executor,
+    mut progress: impl AsyncFnMut(),
+) -> Result<Data> {
     let n = s.n;
     let h = s.step;
     let random = rng(seed);
@@ -37,23 +42,22 @@ pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
     let initial = v.clone();
     v.resize(2 * n, 0.);
     let mut x = vec![0.; n];
+    let mut next = vec![0.; 2 * n];
     let mut d = Data::default();
     let mut integral = 0.;
     let mut last = 0.;
     let mut peak = 0.;
     for t in 0..=s.steps {
         if t > 0 && t.is_multiple_of(16) {
-            crate::execution::boundary().await;
+            progress().await;
         }
         if t > 0 {
             let draws = random.at((t - 1) as u64, 2);
-            for (i, vel) in v.iter_mut().enumerate() {
-                let next = bath.apply(*vel, draws.event(i as u64, 0).standard_normal_f64())?;
-                if i < n {
-                    x[i] += h * (*vel + next) / 2.;
-                }
-                *vel = next;
+            bath.apply_indexed(&v, &mut next, draws, 0, 0)?;
+            for i in 0..n {
+                x[i] += h * (v[i] + next[i]) / 2.;
             }
+            std::mem::swap(&mut v, &mut next);
         }
         let time = t as f64 * h;
         let corr = initial.iter().zip(&v).map(|(a, b)| a * b).sum::<f64>() / n as f64;

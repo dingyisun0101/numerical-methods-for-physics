@@ -2,7 +2,7 @@
   "scaling": {
     "objective": "critical-behavior",
     "study": "scaling",
-    "cpu_run": "20261226T081058.126436667Z",
+    "cpu_run": "20261226T121156.333836863Z",
     "profile": "full",
     "series": 252,
     "estimates": {
@@ -2450,7 +2450,7 @@
   "field": {
     "objective": "critical-behavior",
     "study": "field",
-    "cpu_run": "20261226T081058.126436667Z",
+    "cpu_run": "20261226T121156.333836863Z",
     "profile": "full",
     "series": 144,
     "estimates": {
@@ -2535,7 +2535,7 @@
   "enumeration": {
     "objective": "critical-behavior",
     "study": "enumeration",
-    "cpu_run": "20261226T081058.126436667Z",
+    "cpu_run": "20261226T121156.333836863Z",
     "profile": "full",
     "series": 3,
     "estimates": {
