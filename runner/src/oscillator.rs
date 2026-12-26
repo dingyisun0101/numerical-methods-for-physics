@@ -1,13 +1,13 @@
 //! Typed observation streams for the independent oscillator library.
 use crate::backend::{self, Usage};
-use harmonic_oscillator::{Oscillator, Parameters, StateCheckpoint};
+use harmonic_oscillator::{Oscillator, Parameters};
+use scientific_workflow::staged::{ManagedRun, Prepared, compute::CheckpointSchema};
 use scientific_workflow::{
     ComputeRequirement, InitializationContext, UnitResult,
     simulation::{Measurement, RunningSimulation, Simulation},
     state::{StateSchemaProvider, StateTime},
 };
 use serde::{Deserialize, Serialize};
-use staged_physics::prelude::{ExecutionContext, ExecutionReport};
 
 /// A validated scientific definition, without a numerical allocation.
 struct Spring(Definition);
@@ -22,7 +22,7 @@ struct Definition {
 /// Retain the actual restart point with the evidence of the continuation check.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Restart {
-    pub checkpoint: StateCheckpoint,
+    pub checkpoint: Vec<u8>,
     pub verified_steps: u64,
 }
 
@@ -33,11 +33,11 @@ struct Running {
     /// Staged oscillator.
     model: Oscillator,
     checkpoint_at: Option<u64>,
-    replay: Option<(Oscillator, Restart)>,
-    /// Live resource owner shared by all operations.
-    context: ExecutionContext,
-    /// Counters immediately after preparation and initialization.
-    baseline: ExecutionReport,
+    replay: Option<(ManagedRun, Restart)>,
+    run: ManagedRun,
+    plan: Prepared,
+    schema: CheckpointSchema,
+    usage: Usage,
 }
 
 /// Recorded only at study boundaries, separate from frequent samples.
@@ -51,7 +51,7 @@ pub(crate) struct Conditions {
     pub restart: Option<Restart>,
 }
 
-#[scientific_workflow::simulation("harmonic-oscillator")]
+#[scientific_workflow::simulation("harmonic-oscillator", staged)]
 impl Simulation for Spring {
     type Parameters = Definition;
     type Running = Running;
@@ -59,7 +59,7 @@ impl Simulation for Spring {
 
     fn observation_schema() -> StateSchemaProvider {
         StateSchemaProvider::new(
-            "oscillator.v1",
+            "oscillator.v2",
             br#"{"fields":[{"name":"trajectory"},{"name":"conditions"}]}"#,
         )
     }
@@ -72,28 +72,37 @@ impl Simulation for Spring {
     }
     fn start(self, init: &InitializationContext) -> UnitResult<Running> {
         let context = backend::admit(init)?;
-        let model = Oscillator::start(self.0.parameters, &context)?;
-        let baseline = context.report();
+        let model = Oscillator::declare(self.0.parameters)?;
+        let plan = context.prepare(&model.program)?;
+        let schema = model.schema(plan.plan())?;
+        let run = plan.start(&model.inputs)?;
         Ok(Running {
             parameters: self.0.parameters,
             checkpoint_at: self.0.checkpoint_at,
             replay: None,
             model,
-            context,
-            baseline,
+            plan,
+            run,
+            schema,
+            usage: context.usage(),
         })
     }
 }
 impl RunningSimulation for Running {
     fn time(&self) -> StateTime {
-        StateTime::from_iteration(self.model.iteration())
+        StateTime::from_iteration(self.run.run().completed_steps())
     }
     fn advance(&mut self) -> UnitResult {
-        self.model.advance()?;
-        if self.checkpoint_at == Some(self.model.iteration()) {
-            let bytes = serde_json::to_vec(&self.model.checkpoint()?)?;
-            let checkpoint = serde_json::from_slice(&bytes)?;
-            let restored = Oscillator::restore(self.parameters, &self.context, &checkpoint)?;
+        self.model.check_step(self.run.run())?;
+        self.run.execute_steps(1)?;
+        let iteration = self.run.run().completed_steps();
+        self.usage.confirmed_steps = iteration;
+        if self.checkpoint_at == Some(iteration) {
+            let checkpoint = self.schema.export(&self.run.run().checkpoint()?)?;
+            let restored = self
+                .plan
+                .start(&self.model.inputs)?
+                .resume(&self.schema.import(&checkpoint)?)?;
             self.replay = Some((
                 restored,
                 Restart {
@@ -102,16 +111,15 @@ impl RunningSimulation for Running {
                 },
             ));
         } else if let Some((restored, restart)) = &mut self.replay {
-            restored.advance()?;
+            restored.execute_steps(1)?;
             restart.verified_steps += 1;
         }
         if let Some((restored, _)) = &self.replay {
-            let bits = |model: &Oscillator| -> UnitResult<_> {
-                let s = model.sample()?;
+            let bits = |model: &ManagedRun| -> UnitResult<_> {
+                let s = self.model.sample(model.run())?;
                 Ok([s.time, s.q, s.v, s.energy].map(f64::to_bits))
             };
-            if restored.iteration() != self.model.iteration()
-                || bits(restored)? != bits(&self.model)?
+            if restored.run().completed_steps() != iteration || bits(restored)? != bits(&self.run)?
             {
                 return Err("oscillator restart diverged from continuous trajectory".into());
             }
@@ -120,11 +128,11 @@ impl RunningSimulation for Running {
     }
     fn observe(&self, name: &str) -> UnitResult<Measurement> {
         match name {
-            "trajectory" => Ok(Measurement::new(self.model.sample()?)),
+            "trajectory" => Ok(Measurement::new(self.model.sample(self.run.run())?)),
             "conditions" => Ok(Measurement::new(Conditions {
                 parameters: self.parameters,
                 restart: self.replay.as_ref().map(|(_, restart)| restart.clone()),
-                usage: Usage::since(&self.baseline, self.context.report()),
+                usage: self.usage.clone(),
             })),
             _ => Err(format!("unknown oscillator measurement {name}").into()),
         }

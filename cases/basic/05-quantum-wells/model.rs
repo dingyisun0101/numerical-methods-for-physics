@@ -23,7 +23,7 @@ impl Settings {
         )
     }
 }
-pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
+pub fn solve(s: &Settings, _: u64, _: &dyn Executor) -> Result<Data> {
     let n = s.n;
     let a = s.length / (n + 1) as f64;
     let x: Vec<_> = (1..=n).map(|i| a * i as f64 - s.length / 2.).collect();
@@ -40,7 +40,7 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
             matrix[(i - 1) * n + i] = off;
         }
     }
-    let eigen = spectrum(matrix, n, ctx)?;
+    let eigen = spectrum(&matrix, n)?;
     let mut d = Data::default();
     let mut worst = 0f64;
     for (j, (e, v)) in eigen.iter().enumerate() {

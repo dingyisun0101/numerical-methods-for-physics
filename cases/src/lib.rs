@@ -1,5 +1,8 @@
 //! Numerical initial-value problems, stationary solves and estimators, independent of Workflow.
 mod common;
+#[cfg(feature = "cuda")]
+mod cuda;
+pub mod execution;
 pub use common::{Analysis, Chart, Data, Result};
 #[path = "../advanced/06-brownian-motion/model.rs"]
 pub mod brownian_motion;

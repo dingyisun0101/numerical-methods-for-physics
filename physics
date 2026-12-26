@@ -7,19 +7,37 @@ for arg in "$@"; do
         devices|--gpu|--require-gpu) features=(--features cuda) ;;
     esac
 done
-# Workflow isolates worker library paths. Preload only a user-selected
-# provider needed for this model when CUDA is outside the system loader path.
-if (( ${#features[@]} )); then
+# Workflow captures linked libraries and isolates the worker loader path.
+# Optional paths identify trusted CUDA libraries outside the system search path.
+if (( ${#features[@]} )) && [[ ${1:-} == run ]]; then
+    # An optional, project-local installation of the pinned CUDA 12 wheels.
+    # Explicit settings take priority over the local set.
+    lib=$PWD/target/cuda-runtime/nvidia
+    if [[ -z ${PHYSICS_NVRTC+x}${PHYSICS_NVRTC_BUILTINS+x}${PHYSICS_CUFFT+x}${PHYSICS_NVJITLINK+x} &&
+          -f $lib/cuda_nvrtc/lib/libnvrtc.so.12 &&
+          -f $lib/cuda_nvrtc/lib/libnvrtc-builtins.so.12.9 ]]; then
+        PHYSICS_NVRTC=$lib/cuda_nvrtc/lib/libnvrtc.so.12
+        PHYSICS_NVRTC_BUILTINS=$lib/cuda_nvrtc/lib/libnvrtc-builtins.so.12.9
+        if [[ -f $lib/cufft/lib/libcufft.so.11 && -f $lib/nvjitlink/lib/libnvJitLink.so.12 ]]; then
+            PHYSICS_CUFFT=$lib/cufft/lib/libcufft.so.11
+            PHYSICS_NVJITLINK=$lib/nvjitlink/lib/libnvJitLink.so.12
+        fi
+    fi
+    libraries=()
     case "${2:-}" in
-        coupled-chain) library=${PHYSICS_CUBLAS:-} ;;
-        *) library=${PHYSICS_CUFFT:-} ;;
+        coupled-chain|quantum-tunneling)
+            libraries+=("${PHYSICS_NVRTC:-}" "${PHYSICS_NVRTC_BUILTINS:-}")
+            if [[ $2 == quantum-tunneling ]]; then
+                libraries+=("${PHYSICS_CUFFT:-}" "${PHYSICS_NVJITLINK:-}")
+            fi ;;
     esac
-    if [[ -n $library ]]; then
+    for library in "${libraries[@]}"; do
+        [[ -z $library ]] && continue
         if [[ $library != /* || ! -f $library || $library == *[[:space:]:]* ]]; then
-            echo "Set the CUDA provider to one absolute library path without spaces or colons" >&2
+            echo "Set each CUDA library to one absolute file path without spaces or colons" >&2
             exit 2
         fi
         export LD_PRELOAD="${library}${LD_PRELOAD:+:$LD_PRELOAD}"
-    fi
+    done
 fi
 exec cargo run --quiet --locked -p physics-runner "${features[@]}" -- "$@"

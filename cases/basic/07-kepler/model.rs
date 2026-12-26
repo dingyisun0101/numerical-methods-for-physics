@@ -1,6 +1,6 @@
 //! Kepler motion in reduced coordinates, with mu = 1.
 use crate::common::*;
-use staged_physics::evolution::splitting::{drift, kick};
+use staged_physics::splitting::{drift, kick};
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
@@ -86,7 +86,7 @@ fn conic(points: &Points) -> Result<[f64; 5]> {
         .sqrt();
     Ok([axis, ecc, angle, offset, rms])
 }
-pub fn solve(s: &Settings, _: u64, _: &ExecutionContext) -> Result<Data> {
+pub fn solve(s: &Settings, _: u64, _: &dyn Executor) -> Result<Data> {
     let r = s.axis * (1. - s.e);
     let speed = ((1. + s.e) / r).sqrt();
     let mut x = [[r, 0.]];

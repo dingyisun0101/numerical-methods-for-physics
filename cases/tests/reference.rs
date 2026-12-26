@@ -1,13 +1,31 @@
 //! Independent references, limiting regimes and deterministic reproducibility.
 use physics_models::*;
 use serde_json::json;
-use staged_math::execution::ExecutionContext;
+use staged_math::compute::ExecutionContext;
+
+/// These models only suspend at completed, immediately resumable blocks.
+fn finish<F: std::future::Future>(work: F) -> F::Output {
+    use std::task::{Context, Poll, Waker};
+    let mut work = std::pin::pin!(work);
+    loop {
+        if let Poll::Ready(data) = work.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+            return data;
+        }
+    }
+}
 
 macro_rules! trial {
+    (async $module:ident,$settings:expr) => {{
+        let p: $module::Settings = serde_json::from_value($settings)?;
+        p.validate()?;
+        let row = finish($module::solve(&p, 342_109, &ExecutionContext::declare()))?;
+        row.validate()?;
+        row
+    }};
     ($module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
-        let row = $module::solve(&p, 342_109, &ExecutionContext::cpu()?)?;
+        let row = $module::solve(&p, 342_109, &ExecutionContext::declare())?;
         row.validate()?;
         row
     }};
@@ -15,12 +33,10 @@ macro_rules! trial {
 
 #[test]
 fn dispersion_and_group_velocity() -> Result<()> {
-    let d = trial!(
-        coupled_chain,
+    let d = trial!(async coupled_chain,
         json!({"n":16,"step":0.1,"steps":480,"stride":2})
     );
-    let batch = trial!(
-        coupled_chain,
+    let batch = trial!(async coupled_chain,
         json!({"n":16,"step":0.1,"steps":480,"stride":2,"translated_pulses":true})
     );
     assert_eq!(batch["pulse_origins"], 16.);
@@ -53,8 +69,7 @@ fn alternating_and_pulse_limits() -> Result<()> {
 
 #[test]
 fn free_packet_phase_and_box_transfer() -> Result<()> {
-    let d = trial!(
-        quantum_tunneling,
+    let d = trial!(async quantum_tunneling,
         json!({"n":512,"dx":0.5,"k":1.,"sigma":5.,"step":0.05,"steps":40,"height":0.,"width":2.})
     );
     assert!(d["phase_error"] < 1e-10);
@@ -70,8 +85,8 @@ fn free_packet_phase_and_box_transfer() -> Result<()> {
 #[test]
 fn equilibrium_ensemble_and_reproducibility() -> Result<()> {
     let p = json!({"n":2048,"steps":150,"step":0.1,"gamma":1.,"temperature":1.,"replica":0});
-    let d = trial!(brownian_motion, p.clone());
-    let again = trial!(brownian_motion, p);
+    let d = trial!(async brownian_motion, p.clone());
+    let again = trial!(async brownian_motion, p);
     assert_eq!(d.values, again.values);
     assert!((brownian_motion::short_diffusion(&d)? - d["D_gk_short"]).abs() < 1e-12);
     let mut linear = d.clone();
@@ -108,8 +123,7 @@ fn circular_and_eccentric_orbits() -> Result<()> {
 
 #[test]
 fn exact_ising_high_temperature_limit() -> Result<()> {
-    let d = trial!(
-        ising,
+    let d = trial!(async ising,
         json!({"n":4,"temperature":1e12,"field":0.,"warmup":0,"sweeps":64,"replica":0,"exact":true})
     );
     assert_eq!(d["checked_energy_levels"], 15.);
@@ -137,8 +151,7 @@ fn discrete_harmonic_convergence() -> Result<()> {
 
 #[test]
 fn fluid_momentum_energy_and_origin() -> Result<()> {
-    let d = trial!(
-        lennard_jones,
+    let d = trial!(async lennard_jones,
         json!({"cells":3,"density":0.4,"temperature":0.9,"cutoff":1.9,"warmup":40,"steps":220,"step":0.002,"replica":0})
     );
     assert!(d["momentum"] < 1e-10 && d["energy_max_drift_per_particle"] < 0.005);
@@ -151,8 +164,7 @@ fn fluid_momentum_energy_and_origin() -> Result<()> {
 fn periodic_barrier_has_second_order_phase_accuracy() -> Result<()> {
     let mut errors = vec![];
     for steps in [240, 480] {
-        let d = trial!(
-            quantum_tunneling,
+        let d = trial!(async quantum_tunneling,
             json!({"n":128,"dx":1.5,"k":0.85,"sigma":6.,"step":60./steps as f64,"steps":steps,"height":0.5,"width":3.})
         );
         errors.push(d["eigenmode_error"]);
@@ -242,10 +254,33 @@ fn field_estimator_pairs_opposite_signs() -> Result<()> {
 #[test]
 fn sampled_ising_matches_small_lattice_boltzmann_sum() -> Result<()> {
     let settings = |exact| json!({"n":4,"temperature":2.27,"field":0.,"warmup":500,"sweeps":16000,"replica":1,"exact":exact});
-    let truth = trial!(ising, settings(true));
-    let sampled = trial!(ising, settings(false));
+    let truth = trial!(async ising, settings(true));
+    let sampled = trial!(async ising, settings(false));
     for key in ["energy", "abs_m", "binder"] {
         assert!((sampled[key] - truth[key]).abs() < 0.035, "{key}");
     }
+    Ok(())
+}
+
+#[test]
+fn dropping_a_suspended_ensemble_preserves_the_seeded_result() -> Result<()> {
+    use std::task::{Context, Waker};
+    let p: brownian_motion::Settings = serde_json::from_value(json!({
+        "n": 256, "steps": 150, "step": 0.1, "gamma": 1., "temperature": 1., "replica": 0
+    }))?;
+    p.validate()?;
+    let ctx = ExecutionContext::declare();
+    let solve = || brownian_motion::solve(&p, 123, &ctx);
+    let reference = finish(solve())?;
+    {
+        let mut work = std::pin::pin!(solve());
+        let mut cx = Context::from_waker(Waker::noop());
+        for _ in 0..2 {
+            assert!(work.as_mut().poll(&mut cx).is_pending());
+        }
+    }
+    let repeated = finish(solve())?;
+    assert_eq!(repeated.values, reference.values);
+    assert_eq!(repeated.curves, reference.curves);
     Ok(())
 }

@@ -1,11 +1,20 @@
 //! Split propagation with a periodic discrete Laplacian and a rectangular barrier.
 use crate::common::*;
-use staged_math::{
-    MathematicalOperations, ThisObject, algorithm::fourier::FourierNormalization::Inverse,
-    domain::Axis, tensor::Tensor,
-};
+use staged_math::fourier::{Direction, transform as fft};
 
-#[derive(Serialize, Deserialize)]
+/// One local phase, composed with the two reusable Fourier transitions below.
+fn rotate(psi: &mut Field<Complex>, phase: &Field<Complex>) -> Result<Transition> {
+    Ok(Transition::ordered(psi, |mut dst| {
+        dst.update_with("phase rotation", phase, |old, phase, out| {
+            for ((z, b), a) in out.iter_mut().zip(phase).zip(old) {
+                *z = *a * *b;
+            }
+            Ok(())
+        })
+    })?)
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     n: usize,
@@ -49,7 +58,8 @@ fn stationary(e: f64, v: f64, b: f64) -> f64 {
     };
     (1. + v * v * ratio / (4. * e)).recip()
 }
-pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
+/// Compute one result, yielding between complete numerical blocks.
+pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
     let (n, a, h) = (s.n, s.dx, s.step);
     let mut d = Data::default();
     let x: Vec<_> = (0..n)
@@ -71,7 +81,7 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
     for v in &mut initial {
         *v /= norm;
     }
-    let spec = transform(initial.clone(), false, ctx)?;
+    let spec = transform(initial.clone(), false)?;
     let (mut neg, mut high, mut avg) = (0., 0., 0.);
     for (i, v) in spec.iter().enumerate() {
         let w = v.norm_sqr() * a / n as f64;
@@ -84,12 +94,6 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
             avg += w * stationary(mom(i).powi(2) / 2., s.height, s.width);
         }
     }
-    let axis = Axis::with_length(n)?;
-    let tensor = |v: Vec<Complex>| -> Result<_> {
-        let mut t = Tensor::declare([axis.clone()])?.with_representation::<Complex>()?;
-        t.with_initializer(v)?;
-        Ok(t)
-    };
     // For small validation grids, diagonalize an independently assembled cyclic
     // Hamiltonian. This checks the phase and the potential half steps together.
     let reference = if n <= 160 && s.height > 0. {
@@ -106,7 +110,7 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
             }
         }
         let mut exact = vec![Complex::default(); n];
-        for (e, v) in spectrum(matrix, n, ctx)? {
+        for (e, v) in spectrum(&matrix, n)? {
             let projection = v
                 .iter()
                 .zip(&initial)
@@ -120,51 +124,48 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
     } else {
         None
     };
-    let mut psi = tensor(initial)?;
-    let half = tensor(
+    let mut psi = Field::new([n])?;
+    let half = Field::new([n])?;
+    let kinetic = Field::new([n])?;
+    let mut inputs = Inputs::new();
+    inputs.bind(&psi, initial)?;
+    inputs.bind(
+        &half,
         x.iter()
             .map(|&q| {
-                phase(if q >= 0. && q < s.width {
+                phase(if (0.0..s.width).contains(&q) {
                     -s.height * h / 2.
                 } else {
                     0.
                 })
             })
-            .collect(),
+            .collect::<Vec<_>>(),
     )?;
-    let kinetic = tensor((0..n).map(|i| phase(-h * energy(i))).collect())?;
-    // Retain all five primitives so the provider can reuse FFT plans and device replicas.
-    let plan = staged_math::execution::UpdatePlan::ordered((
-        (&mut psi)
-            .hadamard_product(&half)
-            .write_result_to(ThisObject)?,
-        (&mut psi)
-            .discrete_fourier_transform(1, axis.clone(), Inverse)
-            .write_result_to(ThisObject)?,
-        (&mut psi)
-            .hadamard_product(&kinetic)
-            .write_result_to(ThisObject)?,
-        (&mut psi)
-            .inverse_discrete_fourier_transform(1, axis.clone(), Inverse)
-            .write_result_to(ThisObject)?,
-        (&mut psi)
-            .hadamard_product(&half)
-            .write_result_to(ThisObject)?,
-    ))
-    .retain(&half)
-    .retain(&kinetic)
-    .retain(&psi);
-    let mut state = plan.prepare(ctx)?.instantiate()?;
+    inputs.bind(
+        &kinetic,
+        (0..n).map(|i| phase(-h * energy(i))).collect::<Vec<_>>(),
+    )?;
+    let program = Program::declare()
+        .transition(rotate(&mut psi, &half)?)
+        .transition(fft(&mut psi, Direction::Forward, Normalization::Inverse)?)
+        .transition(rotate(&mut psi, &kinetic)?)
+        .transition(fft(&mut psi, Direction::Inverse, Normalization::Inverse)?)
+        .transition(rotate(&mut psi, &half)?);
+    #[cfg(feature = "cuda")]
+    let program = crate::cuda::wave_packet(program, &psi, &half, &kinetic, n)?;
+    let mut state = ctx.start(&program, &inputs)?;
     let mut worst = 0f64;
-    for t in 0..=s.steps {
+    let mut previous = 0;
+    for t in (0..s.steps).step_by(s.steps / 40).chain([s.steps]) {
         if t > 0 {
-            state.execute()?;
+            crate::execution::boundary().await;
         }
-        if t % (s.steps / 40) != 0 && t != s.steps {
-            continue;
+        if t > previous {
+            state.advance((t - previous) as u64)?;
         }
-        let obs = state.observe(&psi)?;
-        let wave = obs.native_values::<Complex>()?;
+        previous = t;
+        let obs = state.state().observe(&psi)?;
+        let wave = &obs[..];
         let mut probs = [0.; 3];
         let mut edge = 0.;
         for (&q, v) in x.iter().zip(wave) {
@@ -199,7 +200,6 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
                     .map(|(&z, &q)| if q >= s.width { z } else { Complex::default() })
                     .collect(),
                 false,
-                ctx,
             )?;
             d.add(
                 "outgoing_above_barrier",
@@ -217,7 +217,6 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
                         .map(|(i, z)| *z * phase(-h * t as f64 * energy(i)))
                         .collect(),
                     true,
-                    ctx,
                 )?;
                 let err = (a * wave
                     .iter()

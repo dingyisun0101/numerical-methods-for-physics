@@ -25,14 +25,7 @@ fn main() -> UnitResult {
         Some(command) if command.starts_with("--workflow-") => {
             Ok(scientific_workflow::run(Path::new("."))?)
         }
-        Some("devices") if args.len() == 1 => {
-            println!(
-                "CUDA build = {}\n{}",
-                cfg!(feature = "cuda"),
-                staged_physics::prelude::ComputeEnvironment::inspect()
-            );
-            Ok(())
-        }
+        Some("devices") if args.len() == 1 => backend::devices(),
         None | Some("--help" | "-h") => {
             println!("{}", launch::HELP);
             Ok(())

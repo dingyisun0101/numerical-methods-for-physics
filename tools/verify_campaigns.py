@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Compare two directories of complete exported campaigns, one per objective."""
+
+import argparse
+import json
+from pathlib import Path
+
+from compare import compare, require
+
+ROOT = Path(__file__).resolve().parents[1]
+ACCELERATED = {"coupled-chain": "cuda-periodic-euler", "quantum-tunneling": "cuda-split-packet"}
+
+
+def campaigns(root, profile):
+    """Index the reports by scientific identity, never timestamp order."""
+    expected = {}
+    for path in ROOT.glob("cases/*/*/campaigns/*/campaign.json"):
+        model = path.parents[2].name.split("-", 1)[1]
+        expected[model, path.parent.name] = {p.name for p in (path.parent / "studies").iterdir()
+                                             if p.is_dir()}
+    found = {}
+    for path in sorted(root.glob("*/answers.json")):
+        report = json.loads(path.read_text())
+        objective = report["objective"]
+        if objective["profile"] != profile or objective["study_only"] is not None:
+            continue
+        key = report["model"], objective["name"]
+        require(key in expected and key not in found, f"Unexpected or duplicate campaign {key} in {root}")
+        found[key] = path.parent
+        products = [json.loads(p.read_text())["study"]
+                    for p in path.parent.glob("*-summary.json")]
+        require(set(products) == expected[key], f"Missing or unexpected studies in {path}")
+        extra = 2 if key[0] == "brownian-motion" else 0
+        require(len(products) == len(expected[key]) + extra, f"Unexpected product count in {path}")
+        if key[0] == "brownian-motion":
+            require(products.count("crossover") == 3, "Expected three independent crossover results")
+    require(found.keys() == expected.keys(), f"Campaign mismatch in {root}: {found.keys() ^ expected.keys()}")
+    return found
+
+
+def verify(cpu_root, gpu_root, profile):
+    cpu = campaigns(cpu_root, profile)
+    gpu = campaigns(gpu_root, profile)
+    tasks = 0
+    records = []
+    for key in sorted(cpu):
+        model, objective = key
+        products = []
+        devices = set()
+        for name, count, steps, error in compare(cpu[key], gpu[key]):
+            tasks += count
+            summary = json.loads((gpu[key] / f"{name}-summary.json").read_text())
+            devices.update(summary["execution"]["devices"])
+            providers = {r.get("conditions", r)["usage"]["provider"] for r in summary["series"]}
+            if model in ACCELERATED:
+                for row in summary["series"]:
+                    usage = row["usage"]
+                    require(usage["provider"] == ACCELERATED[model]
+                            and usage["placement"] == "gpu"
+                            and usage["gpu_steps"] == row["parameters"]["steps"],
+                            f"Incomplete resident execution for {model}/{name}")
+            else:
+                require(steps == 0, f"Unexpected accelerator work for {model}/{name}")
+            products.append(dict(product=name, series=count, mixed_providers=sorted(providers),
+                                 gpu_steps=steps,
+                                 max_absolute_difference=error))
+        records.append(dict(model=model, objective=objective, cpu_run=cpu[key].name,
+                            mixed_run=gpu[key].name, devices=sorted(devices), products=products))
+    require(tasks == {"quick": 543, "full": 876}[profile], "Unexpected workload count")
+    return dict(profile=profile, tasks=tasks, campaigns=records)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", choices=("quick", "full"))
+    parser.add_argument("cpu", type=Path, help="Directory containing the CPU report directories")
+    parser.add_argument("gpu", type=Path, help="Directory containing the mixed report directories")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.cpu, args.gpu, args.profile), indent=2, allow_nan=False))

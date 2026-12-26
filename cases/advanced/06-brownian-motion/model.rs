@@ -1,9 +1,7 @@
 //! Separate equilibrium and cold-start Langevin ensembles. Unit mass and Boltzmann constant.
 use crate::common::*;
-use staged_physics::prelude::{
-    Axis, LangevinThermostat, Particles, Scalar, UpdatePlan, constant, zeros,
-};
-#[derive(Serialize, Deserialize)]
+use staged_physics::{FrictionRate, LangevinBath, Mass, ThermalEnergy, TimeStep};
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     n: usize,
@@ -26,46 +24,36 @@ impl Settings {
         )
     }
 }
-pub fn solve(s: &Settings, seed: u64, ctx: &ExecutionContext) -> Result<Data> {
+/// Compute one result, yielding between complete numerical blocks.
+pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
     let n = s.n;
     let h = s.step;
-    let random = rng(seed)?;
-    let mut p = Particles::declare(Axis::with_length(n * 2)?, Axis::with_length(1)?)?
-        .with_representation::<f64>()?;
+    let random = rng(seed);
+    let bath = LangevinBath::new(FrictionRate(s.gamma), ThermalEnergy(s.temperature))?
+        .velocity_step(Mass(1.), TimeStep(h))?;
     let mut v: Vec<_> = (0..n)
-        .map(|i| s.temperature.sqrt() * random.standard_normal_as::<f64>(0, 1, i as u64, 0))
+        .map(|i| s.temperature.sqrt() * random.at(0, 1).event(i as u64, 0).standard_normal_f64())
         .collect();
     let initial = v.clone();
     v.resize(2 * n, 0.);
-    p.positions_mut().with_initializer(zeros())?;
-    p.accelerations_mut().with_initializer(zeros())?;
-    p.velocities_mut().with_initializer(v.clone())?;
-    p.alive_mut().with_initializer(constant(true))?;
-    p.rigid_mut().with_initializer(constant(false))?;
-    p.inverse_masses_mut().with_initializer(constant(1.0_f64))?;
-    let mut bath = LangevinThermostat::declare(random, 2)?;
-    bath.friction_mut().with_initializer(s.gamma)?;
-    bath.thermal_energy_mut().with_initializer(s.temperature)?;
-    bath.counter_mut().with_initializer(0_u64)?;
-    let mut step = Scalar::declare()?;
-    step.with_initializer(h)?;
-    let mut run = UpdatePlan::ordered((bath.thermalize(&mut p, &step)?,))
-        .prepare(ctx)?
-        .instantiate()?;
     let mut x = vec![0.; n];
     let mut d = Data::default();
     let mut integral = 0.;
     let mut last = 0.;
     let mut peak = 0.;
     for t in 0..=s.steps {
+        if t > 0 && t.is_multiple_of(16) {
+            crate::execution::boundary().await;
+        }
         if t > 0 {
-            run.execute()?;
-            let obs = run.observe(p.velocities())?;
-            let next = obs.native_values::<f64>()?;
-            for i in 0..n {
-                x[i] += h * (v[i] + next[i]) / 2.;
+            let draws = random.at((t - 1) as u64, 2);
+            for (i, vel) in v.iter_mut().enumerate() {
+                let next = bath.apply(*vel, draws.event(i as u64, 0).standard_normal_f64())?;
+                if i < n {
+                    x[i] += h * (*vel + next) / 2.;
+                }
+                *vel = next;
             }
-            v.copy_from_slice(next);
         }
         let time = t as f64 * h;
         let corr = initial.iter().zip(&v).map(|(a, b)| a * b).sum::<f64>() / n as f64;

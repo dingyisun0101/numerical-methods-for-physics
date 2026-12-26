@@ -1,22 +1,11 @@
 {
-  "workflow_schema": 2,
+  "workflow_schema": 3,
   "seed": 924507,
   "phases": {
     "simulate": {
       "tasks": [
         {
-          "simulation": "brownian-motion",
-          "run_until": {
-            "iteration": 1
-          },
-          "record": {
-            "diagnostics": {
-              "at": [
-                "initial",
-                "final"
-              ]
-            }
-          }
+          "calculation": "brownian-motion"
         }
       ]
     },

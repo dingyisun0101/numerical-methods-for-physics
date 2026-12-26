@@ -4,13 +4,14 @@ members = ["cases", "cases/basic/01-harmonic-oscillator", "runner"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 publish = false
 
 [workspace.dependencies]
-staged-physics = { version = "=0.1.0", features = ["cpu", "particles", "stochastic", "networks", "serde"] }
-staged-math = { version = "=0.3.0", features = ["transforms", "formulations"] }
-scientific-workflow = "=0.19.0"
+staged-physics = { version = "=0.2.2", features = ["parallel"] }
+staged-math = { version = "=0.4.2", features = ["fourier", "linear-algebra", "parallel"] }
+scientific-workflow = { version = "=0.20.1", features = ["staged-suite"] }
+cudarc = { version = "=0.19.10", default-features = false, features = ["std", "driver", "nvrtc", "cufft", "dynamic-loading", "cuda-12040"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -38,4 +39,7 @@ opt-level = 2
 opt-level = 3
 
 [profile.dev.package.nalgebra]
+opt-level = 2
+
+[profile.dev.package.staged-compute]
 opt-level = 2

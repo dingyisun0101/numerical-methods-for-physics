@@ -1,4 +1,4 @@
-//! Workflow bindings for bounded trajectories and stationary solves.
+//! Typed calculation results for bounded trajectories and stationary solves.
 //! One local sweep member owns one solve. Only its final diagnostic bundle is recorded.
 use crate::{
     backend::{self, Usage},
@@ -6,15 +6,12 @@ use crate::{
 };
 use physics_models::Data;
 use scientific_workflow::{
-    ComputeRequirement, InitializationContext, UnitResult,
-    persistence::{JsonPayloadDecoderRegistry, StoredStateSeriesReader},
-    simulation::{Measurement, RunningSimulation, Simulation},
-    state::{StateSchemaProvider, StateTime},
+    Calculation, CalculationStep, ComputeRequirement, InitializationContext, UnitResult,
     task::TaskContext,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use staged_math::execution::ExecutionContext;
+
 use std::{
     collections::BTreeSet,
     fs,
@@ -25,84 +22,114 @@ use std::{
 struct Observation {
     parameters: Value,
     seed: u64,
-    data: Option<Data>,
+    data: Data,
     usage: Usage,
 }
-struct Trial<P> {
-    parameters: P,
-    seed: u64,
-    context: ExecutionContext,
-    solve: fn(&P, u64, &ExecutionContext) -> UnitResult<Data>,
-    result: Observation,
-}
-impl<P: Send + 'static> RunningSimulation for Trial<P> {
-    fn time(&self) -> StateTime {
-        StateTime::from_iteration(u64::from(self.result.data.is_some()))
-    }
-    fn advance(&mut self) -> UnitResult {
-        if self.result.data.is_some() {
-            return Err("a member advances one complete solve".into());
-        }
-        let before = self.context.report();
-        let data = (self.solve)(&self.parameters, self.seed, &self.context)?;
-        data.validate()?;
-        self.result.usage = Usage::since(&before, self.context.report());
-        self.result.data = Some(data);
-        Ok(())
-    }
-    fn observe(&self, name: &str) -> UnitResult<Measurement> {
-        if name != "diagnostics" {
-            return Err("unknown observable".into());
-        }
-        Ok(Measurement::new(self.result.clone()))
-    }
-}
-
+/// One typed result per parameter selection. The scientific seed and
+/// controls travel with the response through every dependent analysis.
 macro_rules! bind {
     ($tag:ident,$module:ident,$id:literal) => {
         use physics_models::$module;
         struct $tag($module::Settings);
-        #[scientific_workflow::simulation($id)]
-        impl Simulation for $tag {
+        #[scientific_workflow::calculation($id, staged)]
+        impl Calculation for $tag {
             type Parameters = $module::Settings;
-            type Running = Trial<Self::Parameters>;
+            type Output = Observation;
             const COMPUTE: ComputeRequirement = backend::REQUIREMENT;
-            fn observation_schema() -> StateSchemaProvider {
-                StateSchemaProvider::new($id, br#"{"fields":[{"name":"diagnostics"}]}"#)
+            fn define(parameters: Self::Parameters) -> UnitResult<Self> {
+                parameters.validate()?;
+                Ok(Self(parameters))
             }
-            fn define(p: Self::Parameters) -> UnitResult<Self> {
-                p.validate()?;
-                Ok(Self(p))
-            }
-            fn start(self, init: &InitializationContext) -> UnitResult<Self::Running> {
-                let context = backend::admit(init)?;
+            fn calculate(&mut self, init: &InitializationContext) -> UnitResult<Observation> {
+                let ctx = backend::admit(init)?;
                 let seed = init.shared_seed($id)?;
-                let result = Observation {
+                let data = $module::solve(&self.0, seed, &ctx)?;
+                data.validate()?;
+                Ok(Observation {
                     parameters: serde_json::to_value(&self.0)?,
                     seed,
-                    data: None,
-                    usage: Usage::since(&context.report(), context.report()),
-                };
-                Ok(Trial {
-                    context,
-                    seed,
-                    parameters: self.0,
-                    solve: $module::solve,
-                    result,
+                    data,
+                    usage: ctx.usage(),
                 })
             }
         }
     };
 }
-bind!(Model2, coupled_chain, "coupled-chain");
-bind!(Model3, heat_equation, "heat-equation");
-bind!(Model4, quantum_tunneling, "quantum-tunneling");
-bind!(Model5, quantum_wells, "quantum-wells");
-bind!(Model6, brownian_motion, "brownian-motion");
-bind!(Model7, kepler, "kepler");
-bind!(Model8, ising, "ising");
-bind!(Model9, capacitor, "capacitor");
-bind!(Model10, lennard_jones, "lennard-jones");
+bind!(Heat, heat_equation, "heat-equation");
+bind!(Wells, quantum_wells, "quantum-wells");
+bind!(Orbit, kepler, "kepler");
+bind!(Capacitor, capacitor, "capacitor");
+
+/// A suspended calculation is task-local. The only suspension points are
+/// completed numerical blocks. Workflow controls cancellation and repolling.
+type Work = std::pin::Pin<Box<dyn std::future::Future<Output = UnitResult<Observation>>>>;
+
+enum Solve<P> {
+    Initial(P),
+    Active { work: Work, blocks: u64 },
+}
+impl<P> Solve<P> {
+    fn advance(&mut self) -> UnitResult<CalculationStep<Observation>> {
+        use std::task::{Context, Poll, Waker};
+        let Self::Active { work, blocks } = self else {
+            return Err("uninitialized calculation".into());
+        };
+        match work.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(value) => Ok(CalculationStep::Complete(value?)),
+            Poll::Pending => {
+                *blocks += 1;
+                Ok(CalculationStep::Progress(*blocks))
+            }
+        }
+    }
+}
+
+macro_rules! bounded {
+    ($tag:ident,$module:ident,$id:literal) => {
+        use physics_models::$module;
+        struct $tag(Solve<$module::Settings>);
+        #[scientific_workflow::calculation($id, staged)]
+        impl Calculation for $tag {
+            type Parameters = $module::Settings;
+            type Output = Observation;
+            const COMPUTE: ComputeRequirement = backend::REQUIREMENT;
+            fn define(p: Self::Parameters) -> UnitResult<Self> {
+                p.validate()?;
+                Ok(Self(Solve::Initial(p)))
+            }
+            fn poll(
+                &mut self,
+                init: &InitializationContext,
+                _member: &str,
+            ) -> UnitResult<CalculationStep<Observation>> {
+                if let Solve::Initial(p) = &self.0 {
+                    let ctx = backend::admit(init)?;
+                    let seed = init.shared_seed($id)?;
+                    let p = p.clone();
+                    self.0 = Solve::Active {
+                        blocks: 0,
+                        work: Box::pin(async move {
+                            let data = $module::solve(&p, seed, &ctx).await?;
+                            data.validate()?;
+                            Ok(Observation {
+                                parameters: serde_json::to_value(&p)?,
+                                seed,
+                                data,
+                                usage: ctx.usage(),
+                            })
+                        }),
+                    };
+                }
+                self.0.advance()
+            }
+        }
+    };
+}
+bounded!(Ring, coupled_chain, "coupled-chain");
+bounded!(Packet, quantum_tunneling, "quantum-tunneling");
+bounded!(Brownian, brownian_motion, "brownian-motion");
+bounded!(Ising, ising, "ising");
+bounded!(Fluid, lennard_jones, "lennard-jones");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -115,21 +142,19 @@ struct Analysis {
 fn observations(ctx: &TaskContext, model: &str) -> UnitResult<(Vec<Observation>, Vec<Data>)> {
     let mut results = Vec::new();
     let mut rows = Vec::new();
-    for dep in ctx.dependencies().recordings().execution_unit(model).iter() {
-        let decoder =
-            JsonPayloadDecoderRegistry::new().with_json_field::<Observation>("diagnostics")?;
-        let reader = StoredStateSeriesReader::from_artifacts(dep.artifacts()?, decoder)?;
-        let states = reader.read_stream_as_state_series("diagnostics")?;
-        let last = states.iter().next_back().ok_or("missing observation")?;
-        if last.time().iteration() != 1 || dep.final_iteration() != 1 {
-            return Err("incomplete trajectory".into());
-        }
-        let mut obs = last.payload::<Observation>("diagnostics")?.clone();
-        rows.push(obs.data.take().ok_or("empty diagnostic bundle")?);
+    for dep in ctx
+        .dependencies()
+        .calculations()
+        .execution_unit(model)
+        .iter()
+    {
+        let mut obs = dep.result::<Observation>()?;
+        obs.data.validate()?;
+        rows.push(std::mem::take(&mut obs.data));
         results.push(obs);
     }
     if rows.is_empty() {
-        return Err("missing simulation dependencies".into());
+        return Err("missing calculation dependencies".into());
     }
     Ok((results, rows))
 }
@@ -140,7 +165,7 @@ struct Estimate {
     diffusion: f64,
 }
 
-/// Each branch consumes only the recording from this replicate's simulation.
+/// Each branch consumes only the result from this replicate's calculation.
 pub fn brownian_estimate(estimate: fn(&Data) -> UnitResult<f64>) -> UnitResult {
     let ctx = TaskContext::from_env()?;
     let (inputs, rows) = observations(&ctx, "brownian-motion")?;
@@ -218,9 +243,9 @@ pub fn analyze() -> UnitResult {
     let usage = results.iter().map(|o| &o.usage);
     let devices: BTreeSet<_> = usage.clone().filter_map(|u| u.device.as_ref()).collect();
     let fallback: BTreeSet<_> = usage.clone().filter_map(|u| u.fallback.as_ref()).collect();
-    let launches: u64 = usage.clone().map(|u| u.gpu_launches).sum();
-    let accelerated = usage.filter(|u| u.gpu_launches != 0).count();
-    let execution = json!({"cuda_build":results[0].usage.cuda_build,"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_launches":launches,"trajectories":rows.len(),"trajectories_with_gpu_launches":accelerated});
+    let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
+    let accelerated = usage.filter(|u| u.gpu_steps != 0).count();
+    let execution = json!({"cuda_build":results[0].usage.cuda_build,"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
     let series:Vec<_>=rows.iter().zip(&results).map(|(row,o)|json!({"parameters":o.parameters,"seed":o.seed,"usage":o.usage,"metrics":row.values})).collect();
     fs::create_dir_all(folder)?;
     fs::write(

@@ -1,12 +1,52 @@
 //! Force-shifted periodic fluid, velocity Verlet and multiple transport origins.
 use crate::common::*;
-use staged_math::structure::periodic::pairs;
-use staged_physics::{
-    evolution::splitting::{drift, kick},
-    interaction::pairs::periodic_forces,
-    law::shifted::ShiftedLennardJones,
-};
-#[derive(Serialize, Deserialize)]
+use staged_math::{CartesianSpace, PairMode, PairWorkspace};
+use staged_physics::splitting::{drift, kick};
+
+/// Observations and forces must use the same truncated pair law. The
+/// displacement supplied by CartesianSpace points from i towards j.
+struct Fluid {
+    space: CartesianSpace<3>,
+    scratch: PairWorkspace,
+    forces: Vec<[f64; 3]>,
+    potential: f64,
+    virial: f64,
+    cutoff: f64,
+}
+
+/// Potential and outward radial force in reduced units.
+fn pair(r: f64) -> (f64, f64) {
+    let inv6 = r.recip().powi(6);
+    (4. * inv6 * (inv6 - 1.), 24. * inv6 * (2. * inv6 - 1.) / r)
+}
+impl Fluid {
+    fn evaluate(&mut self, x: &[[f64; 3]]) -> Result<()> {
+        let (uc, fc) = pair(self.cutoff);
+        self.forces.fill([0.; 3]);
+        self.potential = 0.;
+        self.virial = 0.;
+        for hit in self
+            .space
+            .neighbors(x, self.cutoff)?
+            .indexed_pairs(PairMode::Unordered, &mut self.scratch)?
+        {
+            let [i, j] = hit.pair.endpoints();
+            let r = hit.distance;
+            require(r > 0., "coincident fluid particles")?;
+            let (u, f) = pair(r);
+            let radial = f - fc;
+            self.potential += u - uc + (r - self.cutoff) * fc;
+            self.virial += r * radial;
+            for (k, d) in hit.displacement.into_iter().enumerate() {
+                let component = radial * d / r;
+                self.forces[i][k] -= component;
+                self.forces[j][k] += component;
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     cells: usize,
@@ -41,11 +81,12 @@ fn rescale(v: &mut [[f64; 3]], t: f64) {
         *a *= factor;
     }
 }
-pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
+/// Compute one result, yielding between complete numerical blocks.
+pub async fn solve(s: &Settings, seed: u64, _: &dyn Executor) -> Result<Data> {
     let n = s.cells.pow(3);
     let side = (n as f64 / s.density).cbrt();
-    let law = ShiftedLennardJones::new(s.cutoff)?;
-    let random = rng(seed)?;
+    let space = CartesianSpace::periodic([side; 3])?;
+    let random = rng(seed);
     let mut x: Vec<[f64; 3]> = (0..n)
         .map(|i| {
             [1, s.cells, s.cells.pow(2)]
@@ -53,7 +94,7 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
         })
         .collect();
     let mut v: Vec<[f64; 3]> = (0..n)
-        .map(|i| [0, 1, 2].map(|j| random.standard_normal_as::<f64>(0, 6, i as u64, j)))
+        .map(|i| [0, 1, 2].map(|j| random.at(0, 6).event(i as u64, j).standard_normal_f64()))
         .collect();
     for k in 0..3 {
         let cm = v.iter().map(|v| v[k]).sum::<f64>() / n as f64;
@@ -62,7 +103,15 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
         }
     }
     rescale(&mut v, s.temperature);
-    let mut forces = periodic_forces(&x, side, law)?;
+    let mut forces = Fluid {
+        space,
+        scratch: PairWorkspace::new(n)?,
+        forces: vec![[0.; 3]; n],
+        potential: 0.,
+        virial: 0.,
+        cutoff: s.cutoff,
+    };
+    forces.evaluate(&x)?;
     let mut d = Data::default();
     let mut energies = vec![];
     let mut pressures = vec![];
@@ -74,10 +123,13 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
     let mut structure = [0.; 12];
     let dt = s.step;
     for i in 0..=s.warmup + s.steps {
+        if i > 0 && i.is_multiple_of(64) {
+            crate::execution::boundary().await;
+        }
         if i > 0 {
             kick(&mut v, &forces.forces, dt / 2.)?;
             drift(&mut x, &v, dt)?;
-            forces = periodic_forces(&x, side, law)?;
+            forces.evaluate(&x)?;
             kick(&mut v, &forces.forces, dt / 2.)?;
         }
         if i < s.warmup {
@@ -102,10 +154,12 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
         d.point("temperature", time, temp);
         d.point("pressure", time, p);
         snapshots.push((x.clone(), v.clone()));
-        pairs(&x, side, side * 0.5 * (1. - 1e-12), |pair| {
-            hist[(pair.squared.sqrt() / dr) as usize] += 1.;
-            Ok(())
-        })?;
+        for hit in space
+            .neighbors(&x, side * 0.5 * (1. - 1e-12))?
+            .indexed_pairs(PairMode::Unordered, &mut forces.scratch)?
+        {
+            hist[(hit.distance / dr) as usize] += 1.;
+        }
         for (m, shell) in structure.iter_mut().enumerate() {
             let q = TAU * (m + 1) as f64 / side;
             for k in 0..3 {
@@ -143,6 +197,9 @@ pub fn solve(s: &Settings, seed: u64, _: &ExecutionContext) -> Result<Data> {
     let mut last = 0.;
     let mut short = 0.;
     for lag in 0..=frames / 2 {
+        if lag > 0 && lag.is_multiple_of(32) {
+            crate::execution::boundary().await;
+        }
         let (mut msd, mut vac, mut origins) = (0., 0., 0);
         for start in (0..frames - lag).step_by(3) {
             let (a, b) = &snapshots[start];
@@ -215,4 +272,44 @@ pub fn analyze(rows: &[Data]) -> Analysis {
             trace(r, "MSD", "Lag", "Mean squared displacement"),
         ],
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn periodic_force_energy_and_virial_share_the_shifted_law() -> Result<()> {
+        let mut fluid = Fluid {
+            space: CartesianSpace::periodic([8.; 3])?,
+            scratch: PairWorkspace::new(2)?,
+            forces: vec![[0.; 3]; 2],
+            potential: 0.,
+            virial: 0.,
+            cutoff: 2.5,
+        };
+        let mut evaluate = |x: f64| -> Result<_> {
+            fluid.evaluate(&[[0.; 3], [x, 0., 0.]])?;
+            let [f, g] = [fluid.forces[0], fluid.forces[1]];
+            assert_eq!(f, g.map(|component| -component));
+            assert_eq!([f[1], f[2]], [0.; 2]);
+            Ok((fluid.potential, f[0], fluid.virial))
+        };
+        // The force on particle zero is dU/dr for this orientation.
+        for r in [1.0, 1.25, 2.25] {
+            let state = evaluate(r)?;
+            assert_eq!(state, evaluate(r - 8.)?);
+            let (_, force, virial) = state;
+            let h = 1e-6;
+            let derivative = (evaluate(r + h)?.0 - evaluate(r - h)?.0) / (2. * h);
+            assert!((derivative - force).abs() < 1e-7);
+            assert!((virial + r * force).abs() < 1e-12);
+        }
+        let (u, f, _) = evaluate(2.5 - 1e-7)?;
+        assert!(u.abs() < 1e-14 && f.abs() < 2e-8);
+        assert_eq!(evaluate(2.5)?, (0., 0., 0.));
+        assert_eq!(evaluate(2.51)?, (0., 0., 0.));
+        assert!(evaluate(8.).is_err());
+        Ok(())
+    }
 }

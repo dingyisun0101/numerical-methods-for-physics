@@ -20,7 +20,7 @@ def read(path):
         return tomllib.load(manifest)
 
 
-def check(offline):
+def check(offline, latest):
     manifest = read(ROOT / "Cargo.toml")
     workspace = manifest["workspace"]
     for member in [".", *workspace["members"]]:
@@ -35,7 +35,9 @@ def check(offline):
     lock = read(ROOT / "Cargo.lock")["package"]
     problems = []
     present = {p["name"] for p in lock}
-    for name in sorted(REQUIRED | (LEGACY & present)):
+    if present & LEGACY:
+        raise ValueError(f"Unexpected retired backend: {present & LEGACY}")
+    for name in sorted(REQUIRED):
         versions = [p for p in lock if p["name"] == name]
         if len(versions) != 1 or versions[0].get("source") != REGISTRY:
             raise ValueError(f"Expected exactly one crates.io release of {name}")
@@ -64,7 +66,15 @@ def check(offline):
             if release["cksum"] != package.get("checksum"):
                 problems.append(f"{name} {version} has a checksum mismatch")
                 continue
+            if latest:
+                stable = (r["vers"] for r in releases if not r["yanked"] and "-" not in r["vers"])
+                newest = max(stable, key=lambda v: tuple(map(int, v.split("+")[0].split("."))))
+                if version != newest:
+                    problems.append(f"{name} {version} is behind stable release {newest}")
+                    continue
         status = "lock checked" if offline else "locked version unyanked and checksum verified"
+        if latest:
+            status += " (latest stable)"
         print(name, version, status)
     if problems:
         raise ValueError("\n".join(problems))
@@ -72,8 +82,11 @@ def check(offline):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--offline", action="store_true", help="Only check manifests and lockfile")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Only check manifests and lockfile")
+    mode.add_argument("--latest", action="store_true", help="Also require the latest stable, unyanked releases")
+    args = parser.parse_args()
     try:
-        check(parser.parse_args().offline)
+        check(args.offline, args.latest)
     except ValueError as error:
         raise SystemExit(str(error)) from None

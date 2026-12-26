@@ -86,6 +86,14 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                                 .join(study)
                                 .join("wf_configs/study.json"),
                         )?)?;
+                        assert_eq!(graph["workflow_schema"], 3);
+                        let task = &graph["phases"]["simulate"]["tasks"][0];
+                        if model == "harmonic-oscillator" {
+                            assert_eq!(task["simulation"], model);
+                            assert!(task["record"].is_object() && task["run_until"].is_object());
+                        } else {
+                            assert_eq!(task, &serde_json::json!({"calculation": model}));
+                        }
                         let programs = graph["phases"]
                             .as_object()
                             .unwrap()

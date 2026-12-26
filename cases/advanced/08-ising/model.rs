@@ -1,6 +1,6 @@
 //! Sequential Metropolis sweeps with replacement on the periodic square lattice.
 use crate::common::*;
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     n: usize,
@@ -158,47 +158,46 @@ fn packed_correlations_match_direct_pairs() {
 
 /// Compare the periodic bond sum with an explicit undirected edge list.
 /// Each edge appears once, including bonds that wrap around the lattice.
-fn staged_energy(values: &[i32], adj: &[[usize; 4]], ctx: &ExecutionContext) -> Result<i64> {
-    use staged_physics::prelude::*;
-    let mut endpoints = Vec::new();
-    for (i, neighbors) in adj.iter().enumerate() {
-        for &j in neighbors {
-            if i < j {
-                endpoints.extend([i as u32, j as u32]);
-            }
-        }
-    }
-    let sites = Axis::with_length(values.len())?;
-    let edges = Axis::with_length(endpoints.len() / 2)?;
-    let mut spins = Tensor::declare([sites.clone()])?.with_representation::<i32>()?;
-    spins.with_initializer(values.to_vec())?;
-    let mut fields = Tensor::declare([sites])?.with_representation::<i32>()?;
-    fields.with_initializer(zeros())?;
-    let mut pairs =
-        Tensor::declare([edges.clone(), Axis::with_length(2)?])?.with_representation::<u32>()?;
-    pairs.with_initializer(endpoints)?;
-    let mut couplings = Tensor::declare([edges])?.with_representation::<i32>()?;
-    couplings.with_initializer(constant(1_i32))?;
-    let mut energy = Scalar::declare()?.with_representation::<i64>()?;
-    energy.with_initializer(0_i64)?;
-    let measure =
-        IsingEnergy::declare(&spins, &pairs, &couplings, &fields).write_result_to(&mut energy)?;
-    let mut run = UpdatePlan::ordered((measure,))
-        .prepare(ctx)?
-        .instantiate()?;
-    run.execute()?;
-    Ok(run.observe(&energy)?.native_value::<i64>()?)
+fn staged_energy(values: &[i32], adj: &[[usize; 4]], ctx: &dyn Executor) -> Result<i64> {
+    // Reduce an independently assembled bond list, in exact integer arithmetic.
+    let edges: Vec<_> = adj
+        .iter()
+        .enumerate()
+        .flat_map(|(i, ns)| {
+            ns.iter()
+                .copied()
+                .filter(move |&j| i < j)
+                .map(move |j| (i, j))
+        })
+        .collect();
+    let spins = Field::<i32>::new([values.len()])?;
+    let mut energy = Field::<i64>::new([1])?;
+    let mut inputs = Inputs::new();
+    inputs.bind(&spins, values.to_vec())?;
+    inputs.bind(&energy, [0])?;
+    let reduction = Transition::ordered(&mut energy, |mut e| {
+        e.update_with("Ising bond energy", &spins, move |_, v, out| {
+            out[0] = edges
+                .iter()
+                .map(|&(i, j)| -i64::from(v[i]) * i64::from(v[j]))
+                .sum();
+            Ok(())
+        })
+    })?;
+    let mut run = ctx.start(&Program::declare().transition(reduction), &inputs)?;
+    run.advance(1)?;
+    Ok(run.state().observe(&energy)?[0])
 }
-
-pub fn solve(s: &Settings, seed: u64, ctx: &ExecutionContext) -> Result<Data> {
+/// Compute one result, yielding between complete numerical blocks.
+pub async fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> {
     let (n, t, h) = (s.n, s.temperature, s.field);
     let count = n * n;
     let nf = count as f64;
     let adj = neighbors(n);
-    let random = rng(seed)?;
+    let random = rng(seed);
     let mut spins: Vec<i32> = (0..count)
         .map(|i| {
-            if s.replica % 2 == 1 && random.unit_as::<f64>(0, 1, i as u64, 0, 0) < 0.5 {
+            if s.replica % 2 == 1 && random.at(0, 1).event(i as u64, 0).unit_f64(0) < 0.5 {
                 -1
             } else {
                 1
@@ -218,6 +217,9 @@ pub fn solve(s: &Settings, seed: u64, ctx: &ExecutionContext) -> Result<Data> {
     if s.exact {
         let mut levels = std::collections::BTreeSet::new();
         for mask in 0..65536 {
+            if mask > 0 && mask % 4096 == 0 {
+                crate::execution::boundary().await;
+            }
             for (i, z) in spins.iter_mut().enumerate() {
                 *z = 2 * ((mask >> i) & 1) - 1;
             }
@@ -262,13 +264,19 @@ pub fn solve(s: &Settings, seed: u64, ctx: &ExecutionContext) -> Result<Data> {
     });
     let (mut bonds, mut m) = sums(&spins, &adj);
     for sweep in 0..s.warmup + s.sweeps {
+        if sweep > 0 && sweep.is_multiple_of(256) {
+            crate::execution::boundary().await;
+        }
+        let proposals = random.at(sweep as u64, 2);
+        let acceptance = random.at(sweep as u64, 3);
         for attempt in 0..count {
-            let i = random
-                .uniform_index(sweep as u64, 2, attempt as u64, 0, count)
-                .unwrap();
+            let i = proposals
+                .event(attempt as u64, 0)
+                .uniform_index(count as u64)?
+                .ok_or("empty lattice")? as usize;
             let db = local(&spins, &adj, i);
             let p = probabilities[usize::from(spins[i] > 0)][((db + 8) / 4) as usize];
-            if random.unit_as::<f64>(sweep as u64, 3, attempt as u64, 0, 0) < p {
+            if acceptance.event(attempt as u64, 0).unit_f64(0) < p {
                 m -= 2 * spins[i];
                 bonds -= db;
                 spins[i] *= -1;

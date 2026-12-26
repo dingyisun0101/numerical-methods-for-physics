@@ -1,7 +1,8 @@
 //! Shared numerical diagnostics for the dimensionless studies.
+pub(crate) use crate::execution::Executor;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use serde_json::{Value, json};
-pub(crate) use staged_math::execution::ExecutionContext;
+pub(crate) use staged_math::compute::{Field, Inputs, Program, Transition};
 use std::collections::BTreeMap;
 pub(crate) use std::f64::consts::{PI, TAU};
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -66,59 +67,18 @@ pub(crate) fn power(points: impl Iterator<Item = (f64, f64)>) -> Option<f64> {
         .collect::<Points>())
     .map(|p| p.0)
 }
-pub(crate) fn rng(seed: u64) -> Result<staged_math::algorithm::random::IndexedRng> {
-    use staged_math::algorithm::random::*;
-    Ok(IndexedRng::new(ResolvedRng::new(
-        seed,
-        RngMethod::IndexedSplitMix64,
-    ))?)
+pub(crate) fn rng(seed: u64) -> staged_math::random::IndexedRng {
+    staged_math::random::IndexedRng::splitmix64_v1(seed)
 }
+
 pub(crate) fn require(ok: bool, message: &str) -> Result<()> {
     if !ok {
         return Err(message.to_owned().into());
     }
     Ok(())
 }
-/// Ascending eigenpairs of a real symmetric matrix. Each vector is a column.
-pub(crate) fn spectrum(
-    matrix: Vec<f64>,
-    n: usize,
-    ctx: &ExecutionContext,
-) -> Result<Vec<(f64, Vec<f64>)>> {
-    use staged_math::{
-        MathematicalOperations, NewObject,
-        domain::{Axis, Real},
-        tensor::Matrix,
-    };
-    let mut a = Matrix::declare(
-        Axis::with_length(n)?.with_name("row")?,
-        Axis::with_length(n)?.with_name("column")?,
-    )?
-    .with_representation::<f64>()?;
-    a.with_initializer(matrix)?;
-    let eig = (&a)
-        .hermitian_eigendecomposition()
-        .write_result_to(NewObject)?
-        .prepare(ctx)?
-        .instantiate()?;
-    let values = (&eig)
-        .eigenvalues()
-        .write_result_to(NewObject.codomain::<Real>())?
-        .observe()?;
-    let vectors = (&eig)
-        .eigenvectors()
-        .write_result_to(NewObject)?
-        .observe()?;
-    let v = vectors.native_values::<f64>()?;
-    let mut pairs: Vec<_> = values
-        .native_values::<f64>()?
-        .iter()
-        .enumerate()
-        .map(|(j, &e)| (e, (0..n).map(|i| v[i * n + j]).collect()))
-        .collect();
-    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Ok(pairs)
-}
+pub(crate) use staged_math::linear::symmetric_eigenpairs as spectrum;
+
 /// Estimate periods from all downward crossings of an independently specified level.
 pub(crate) fn period(series: &[(f64, f64)], level: f64) -> Result<f64> {
     let times: Vec<_> = series
@@ -147,35 +107,20 @@ pub(crate) fn series(rows: &[Data], x: &str, y: &str) -> Points {
     points
 }
 
-pub(crate) use staged_math::scalar::ComplexValue as C64;
-pub(crate) type Complex = C64<f64>;
+pub(crate) type Complex = staged_math::fourier::Complex<f64>;
 pub(crate) fn phase(a: f64) -> Complex {
     Complex::new(a.cos(), a.sin())
 }
-/// Normalized inverse, unscaled forward. Axis zero is the sole spatial or temporal axis.
-pub(crate) fn transform(
-    v: Vec<Complex>,
-    inverse: bool,
-    ctx: &ExecutionContext,
-) -> Result<Vec<Complex>> {
-    use staged_math::{
-        MathematicalOperations, ThisObject, algorithm::fourier::FourierNormalization::Inverse,
-        domain::Axis, tensor::Tensor,
-    };
-    let axis = Axis::with_length(v.len())?;
-    let mut def = Tensor::declare([axis.clone()])?.with_representation::<Complex>()?;
-    def.with_initializer(v)?;
-    let mut signal = def.prepare(ctx)?.instantiate()?;
+pub(crate) use staged_math::fourier::{FourierPlan, Normalization};
+/// Forward spectra are unscaled. Inverse spectra have unit round-trip gain.
+pub(crate) fn transform(mut v: Vec<Complex>, inverse: bool) -> Result<Vec<Complex>> {
+    let mut plan = FourierPlan::new(v.len(), Normalization::Inverse)?;
     if inverse {
-        (&mut signal)
-            .inverse_discrete_fourier_transform(1, axis, Inverse)
-            .write_result_to(ThisObject)?;
+        plan.inverse(&mut v)?
     } else {
-        (&mut signal)
-            .discrete_fourier_transform(1, axis, Inverse)
-            .write_result_to(ThisObject)?;
+        plan.forward(&mut v)?
     }
-    Ok(signal.observe()?.native_values::<Complex>()?.to_vec())
+    Ok(v)
 }
 
 /// Across independent seeds only. Keep a separate estimate for each design point.

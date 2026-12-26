@@ -1,6 +1,6 @@
 //! Five-point Dirichlet systems. Unit permittivity and unit voltage difference.
 use crate::common::*;
-use staged_math::algorithm::iterative::conjugate_gradient;
+use staged_math::conjugate_gradient;
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
@@ -34,7 +34,7 @@ impl Settings {
         )
     }
 }
-pub fn solve(s: &Settings, _: u64, _: &ExecutionContext) -> Result<Data> {
+pub fn solve(s: &Settings, _: u64, _: &dyn Executor) -> Result<Data> {
     let (n, w) = (s.n, s.n + 1);
     let h = s.side / n as f64;
     let exact = |x: usize, y: usize| {
@@ -203,7 +203,7 @@ mod tests {
             tolerance: 1e-11,
             geometry: "parallel".into(),
         };
-        let d = solve(&p, 0, &ExecutionContext::cpu()?)?;
+        let d = solve(&p, 0, &staged_math::compute::ExecutionContext::declare())?;
         assert!((d["C_charge"] - 1.).abs() < 1e-9 && d["reference_error"] < 1e-9);
         Ok(())
     }

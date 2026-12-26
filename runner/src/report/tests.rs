@@ -18,12 +18,11 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         mode: "Cpu".into(),
         device: None,
         fallback: None,
-        gpu_launches: 0,
-        uploads: 0,
-        downloads: 0,
-        upload_bytes: 0,
-        download_bytes: 0,
-        synchronization_ns: 0,
+        confirmed_steps: 0,
+        gpu_steps: 0,
+        preference: Default::default(),
+        placement: "cpu".into(),
+        provider: "test".into(),
     };
     let conditions = Conditions {
         parameters: p,

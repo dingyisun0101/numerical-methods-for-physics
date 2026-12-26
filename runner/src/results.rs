@@ -227,9 +227,9 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
         write!(
             details,
             r#"<section><h2 id="{id}">{id}</h2><nav>{links}</nav>
-<p>{} trajectories · {} GPU launches</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
+<p>{} trajectories · {} confirmed GPU steps</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
             s["execution"]["trajectories"].as_u64().unwrap_or(0),
-            s["execution"]["gpu_launches"].as_u64().unwrap_or(0)
+            s["execution"]["gpu_steps"].as_u64().unwrap_or(0)
         )?;
     }
     if displayed {
@@ -287,7 +287,7 @@ mod tests {
         let study = json!({"study":"scaling","model":"ising",
             "objective":{"question":"Is T < 3?","profile":"quick"},
             "fits":{"Tc":2.26916789, "beta":null, "jackknife_se":{"Tc":0.01}},
-            "execution":{"trajectories":140, "gpu_launches":0}});
+            "execution":{"trajectories":140, "gpu_steps":0}});
         assert!(write(folder, std::slice::from_ref(&study)).is_err());
         for ext in ["samples.csv", "metrics.csv", "summary.json", "figure.svg"] {
             fs::write(folder.join(format!("scaling-{ext}")), "test")?;

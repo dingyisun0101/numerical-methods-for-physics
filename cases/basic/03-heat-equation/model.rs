@@ -25,34 +25,36 @@ impl Settings {
 }
 /// The alternating mode is an eigenvector of the periodic forward stencil.
 /// Propagate its known multiplier on a scalar field independently of the stencil.
-fn alternating_field(s: &Settings, ctx: &ExecutionContext) -> Result<Vec<f64>> {
-    use staged_math::prelude::*;
-    let lattice = CartesianLattice::declare([Axis::with_length(s.n)?], [true])?;
-    let mut field = Field::declare(lattice, [])?.with_representation::<f64>()?;
-    field.with_initializer(
+fn alternating_field(s: &Settings, ctx: &dyn Executor) -> Result<Vec<f64>> {
+    let mut field = Field::<f64>::new([s.n])?;
+    let mut inputs = Inputs::new();
+    inputs.bind(
+        &field,
         (0..s.n)
             .map(|i| {
                 if (i + s.mode).is_multiple_of(2) {
-                    1.0_f64
+                    1.0
                 } else {
-                    -1.
+                    -1.0
                 }
             })
             .collect::<Vec<_>>(),
     )?;
-    let mut factor = Scalar::declare()?;
-    factor.with_initializer(1. - 4. * s.ratio)?;
-    let scale = (&mut field)
-        .scalar_multiplication(&factor)
-        .write_result_to(ThisObject)?;
-    let mut run = UpdatePlan::ordered((scale,)).prepare(ctx)?.instantiate()?;
-    for _ in 0..s.steps {
-        run.execute()?;
-    }
-    Ok(run.observe(&field)?.native_values::<f64>()?.to_vec())
+    let multiplier = 1. - 4. * s.ratio;
+    let scale = Transition::ordered(&mut field, |mut target| {
+        target.update("alternating heat mode", move |prev, out| {
+            for (y, x) in out.iter_mut().zip(prev) {
+                *y = multiplier * x;
+            }
+            Ok(())
+        })
+    })?;
+    let mut run = ctx.start(&Program::declare().transition(scale), &inputs)?;
+    run.advance(s.steps as u64)?;
+    Ok(run.state().observe(&field)?.to_vec())
 }
 
-pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
+pub fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
     let n = s.n;
     let a = s.length / n as f64;
     let dt = s.ratio * a * a;
@@ -79,7 +81,8 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
         })
         .collect();
     let start = mean(&u);
-    let coef = transform(u.iter().map(|&t| Complex::new(t, 0.)).collect(), false, ctx)?;
+    let coef = transform(u.iter().map(|&t| Complex::new(t, 0.)).collect(), false)?;
+    let mut plan = FourierPlan::new(n, Normalization::Inverse)?;
     let mut d = Data::default();
     let mut drift = 0f64;
     for step in 0..=s.steps {
@@ -90,17 +93,13 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
                     .collect();
             } else {
                 // A fixed diagonal factorization applied to every mode.
-                u = transform(
-                    coef.iter()
-                        .enumerate()
-                        .map(|(j, z)| *z * factors[j].powf(step as f64))
-                        .collect(),
-                    true,
-                    ctx,
-                )?
-                .iter()
-                .map(|z| z.re)
-                .collect();
+                let mut signal: Vec<_> = coef
+                    .iter()
+                    .enumerate()
+                    .map(|(j, z)| *z * factors[j].powf(step as f64))
+                    .collect();
+                plan.inverse(&mut signal)?;
+                u = signal.iter().map(|z| z.re).collect();
             }
         }
         let t = dt * step as f64;

@@ -1,156 +1,72 @@
-//! Build a retained plan once. Only observations cross the staged-state boundary.
-use crate::{Equation, Method, Parameters, Result, Sample, StateCheckpoint};
-use staged_physics::prelude::*;
+//! A single atomic update of position and velocity. Only the caller owns the
+//! execution grant, so the same declaration runs in a test or a managed study.
+use crate::{Equation, Method, Parameters, Result, Sample};
+use staged_physics::{
+    LinearSpring,
+    compute::{CheckpointSchema, Field, Inputs, Plan, Program, Run, Transition},
+};
 
-/// Independent resident trajectory with immutable settings and observation handles.
+/// Immutable description of the moving coordinate and its initial state.
 pub struct Oscillator {
-    /// Sole numerical state owner.
-    run: StateProgramInstance,
-    /// Coordinates and velocity handles bound to this trajectory.
-    particles: Particles,
-    /// Controls the domain guard, time units and energy projection.
+    state: Field<f64>,
     parameters: Parameters,
+    origin: f64,
+    pub program: Program,
+    pub inputs: Inputs,
 }
-
 impl Oscillator {
-    /// Initialize after admission. The physical clock and iteration start at zero.
-    pub fn start(p: Parameters, context: &ExecutionContext) -> Result<Self> {
-        Self::build(p, context, None)
-    }
-
-    /// Restore into an independent instance of the same equations and parameter set.
-    pub fn restore(
-        p: Parameters,
-        context: &ExecutionContext,
-        saved: &StateCheckpoint,
-    ) -> Result<Self> {
-        Self::build(p, context, Some(saved))
-    }
-
-    /// Bump the revision if the force, update order or retained owners change.
-    fn revision(p: Parameters) -> Result<String> {
-        Ok(format!("oscillator-v1:{}", serde_json::to_string(&p)?))
-    }
-
-    /// Capture the step counter and all retained numerical owners.
-    pub fn checkpoint(&self) -> Result<StateCheckpoint> {
-        Ok(self.run.checkpoint(Self::revision(self.parameters)?)?)
-    }
-
-    fn build(
-        p: Parameters,
-        context: &ExecutionContext,
-        saved: Option<&StateCheckpoint>,
-    ) -> Result<Self> {
+    /// Use a fixed anchor for radial motion and zero origin for signed motion.
+    pub fn declare(p: Parameters) -> Result<Self> {
         p.validate()?;
-        let mut dt = Scalar::declare()?;
-        dt.with_initializer(p.step)?;
-        let scheme = match p.method {
-            Method::Forward => EulerScheme::Explicit,
-            Method::Symplectic => EulerScheme::SemiImplicit,
+        let origin = match p.equation {
+            Equation::Anchored { rest_length } => rest_length,
+            Equation::Displacement => 0.,
         };
-        let mut clock = Clock::declare()?;
-        clock.time_mut().with_initializer(0.0_f64)?;
-        clock.transitions_mut().with_initializer(0_u64)?;
-        let (xs, rigid, masses) = match p.equation {
-            Equation::Anchored { rest_length: l } => (
-                vec![0., l + p.amplitude],
-                vec![true, false],
-                vec![0., 1. / p.mass],
-            ),
-            Equation::Displacement => (vec![p.amplitude], vec![false], vec![1. / p.mass]),
-        };
-        let mut particles =
-            Particles::declare(Axis::with_length(xs.len())?, Axis::with_labels(["x"])?)?
-                .with_representation::<f64>()?;
-        particles.positions_mut().with_initializer(xs)?;
-        particles.velocities_mut().with_initializer(zeros())?;
-        particles.accelerations_mut().with_initializer(zeros())?;
-        particles.inverse_masses_mut().with_initializer(masses)?;
-        particles.alive_mut().with_initializer(constant(true))?;
-        particles.rigid_mut().with_initializer(rigid)?;
-        let transition = match p.equation {
-            Equation::Anchored { rest_length } => {
-                let mut spring = SpringNetwork::declare(
-                    particles.particle_axis().clone(),
-                    Axis::with_length(1)?,
-                )?;
-                spring
-                    .endpoint_ordinals_mut()
-                    .with_initializer(vec![0_u8, 1])?;
-                spring.stiffness_mut().with_initializer(vec![p.stiffness])?;
-                spring
-                    .rest_length_mut()
-                    .with_initializer(vec![rest_length])?;
-                spring.active_mut().with_initializer(constant(true))?;
-                spring.structural_mut().with_initializer(constant(true))?;
-                spring.window_mut().with_initializer(constant(false))?;
-                spring.minimum_mut().with_initializer(zeros())?;
-                spring.maximum_mut().with_initializer(zeros())?;
-                ParticleDynamics::declare(scheme).transition(
-                    &mut particles,
-                    &spring,
-                    None,
-                    &mut clock,
-                    &dt,
-                )?
-            }
-            Equation::Displacement => {
-                // No radial distance in this model. An oscillation may pass through q=0.
-                let mut coefficient = Scalar::declare()?;
-                coefficient.with_initializer(-p.stiffness / p.mass)?;
-                let position = particles.positions().clone();
-                let force = (&position)
-                    .scalar_multiplication(&coefficient)
-                    .write_result_to(particles.accelerations_mut())?;
-                let update = Euler::declare(scheme).advance(&mut particles, &dt)?;
-                UpdatePlan::ordered((force, update, advance_clock(&mut clock, &dt)?))
-                    .retain(&coefficient)
-            }
-        };
-        let plan = transition.prepare(context)?;
-        let run = match saved {
-            Some(saved) => plan.instantiate_from_checkpoint(saved, &Self::revision(p)?)?,
-            None => plan.instantiate()?,
-        };
+        let spring = LinearSpring::new(p.stiffness)?;
+        let mut state = Field::<f64>::new([2])?;
+        let mut inputs = Inputs::new();
+        inputs.bind(&state, [origin + p.amplitude, 0.])?;
+        let step = Transition::ordered(&mut state, |mut dst| {
+            dst.update("Euler step", move |old, next| {
+                let a = spring.force(old[0] - origin) / p.mass;
+                next[1] = old[1] + p.step * a;
+                let v = match p.method {
+                    Method::Forward => old[1],
+                    Method::Symplectic => next[1],
+                };
+                next[0] = old[0] + p.step * v;
+                Ok(())
+            })
+        })?;
         Ok(Self {
-            run,
-            particles,
+            state,
             parameters: p,
+            origin,
+            inputs,
+            program: Program::declare().transition(step),
         })
     }
-
-    /// Completed numerical transitions, independent of observation cadence.
-    pub fn iteration(&self) -> u64 {
-        self.run.completed_steps()
+    /// Changing any parameter invalidates a saved orbit, even at the same shape.
+    pub fn schema(&self, plan: &Plan) -> Result<CheckpointSchema> {
+        let name = format!("oscillator/{}", serde_json::to_string(&self.parameters)?);
+        let mut schema = plan.checkpoint_schema(&name, 2)?;
+        schema.field("position-velocity", &self.state)?;
+        Ok(schema)
     }
-
-    /// Check the radial domain before executing a complete transition.
-    pub fn advance(&mut self) -> Result<()> {
+    /// Exclude possible anchor crossings before publishing a new state.
+    pub fn check_step(&self, run: &Run) -> Result<()> {
         self.parameters.check_separation(
-            self.iteration()
+            run.completed_steps()
                 .checked_add(1)
                 .ok_or("step counter exhausted")?,
-        )?;
-        Ok(self.run.execute()?)
+        )
     }
-
-    /// Return the moving particle only. Recover time from the exact step count.
-    pub fn sample(&self) -> Result<Sample> {
-        let (moving, origin) = match self.parameters.equation {
-            Equation::Displacement => (0, 0.),
-            Equation::Anchored { rest_length } => (1, rest_length),
-        };
-        let q = self
-            .run
-            .observe(self.particles.positions())?
-            .native_values::<f64>()?[moving]
-            - origin;
-        let v = self
-            .run
-            .observe(self.particles.velocities())?
-            .native_values::<f64>()?[moving];
-        let time = self.iteration() as f64 * self.parameters.step;
+    /// Recover physical time from the completed step count.
+    pub fn sample(&self, run: &Run) -> Result<Sample> {
+        let state = run.observe(&self.state)?;
+        let q = state[0] - self.origin;
+        let v = state[1];
+        let time = run.completed_steps() as f64 * self.parameters.step;
         let energy = self.parameters.energy(q, v);
         if !time.is_finite() || !energy.is_finite() {
             return Err("non-finite time or oscillator energy".into());

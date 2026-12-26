@@ -155,6 +155,15 @@ fn render(source: &Path, target: &Path, root: &Path, settings: &Options) -> Unit
             document["phases"]["simulate"]["max_concurrency"] =
                 json!(std::thread::available_parallelism()?.get());
         }
+        if name.ends_with("study.json") && settings.policy != Policy::Cpu {
+            let task = &mut document["phases"]["simulate"]["tasks"][0];
+            if matches!(
+                task["calculation"].as_str(),
+                Some("coupled-chain" | "quantum-tunneling")
+            ) {
+                task["placement"] = json!({"prefer":"gpu"});
+            }
+        }
         fs::write(target.join(name), serde_json::to_vec_pretty(&document)?)?;
         Ok(())
     };

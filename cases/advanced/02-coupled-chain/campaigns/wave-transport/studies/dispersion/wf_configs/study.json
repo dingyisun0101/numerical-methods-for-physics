@@ -1,22 +1,11 @@
 {
-  "workflow_schema": 2,
+  "workflow_schema": 3,
   "seed": 924503,
   "phases": {
     "simulate": {
       "tasks": [
         {
-          "simulation": "coupled-chain",
-          "run_until": {
-            "iteration": 1
-          },
-          "record": {
-            "diagnostics": {
-              "at": [
-                "initial",
-                "final"
-              ]
-            }
-          }
+          "calculation": "coupled-chain"
         }
       ]
     },

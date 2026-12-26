@@ -1,8 +1,7 @@
 //! Unit spacing, mass and spring constant on a periodic chain.
 use crate::common::*;
-use staged_physics::prelude::{Axis, LinearSpringNetwork};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     n: usize,
@@ -27,18 +26,18 @@ impl Settings {
         )
     }
 }
-pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
+/// Compute one result, yielding between complete numerical blocks.
+pub async fn solve(s: &Settings, _: u64, ctx: &dyn Executor) -> Result<Data> {
     let (n, h) = (s.n, s.step);
     let mut k = vec![0.; n * n];
-    let mut weights = k.clone();
+
     for i in 0..n {
         k[i * n + i] = 2.;
         for j in [(i + 1) % n, (i + n - 1) % n] {
-            weights[i * n + j] = 1.;
             k[i * n + j] = -1.;
         }
     }
-    let eigen = spectrum(k, n, ctx)?;
+    let eigen = spectrum(&k, n)?;
     let mut d = Data::default();
     let mut residual = 0f64;
     let mut bins = [0usize; 12];
@@ -66,12 +65,6 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
     // solves the same initial value problem shifted by one more site.
     let columns = if s.translated_pulses { n + 2 } else { 3 };
     let mut translation_error = 0.0_f64;
-    let mut spring = LinearSpringNetwork::declare(
-        Axis::with_length(n)?,
-        Axis::with_length(columns)?,
-        weights,
-        h,
-    )?;
     let mut u = vec![];
     let mut v = vec![];
     // Columns 1 and 2 form a complex traveling packet.
@@ -101,9 +94,29 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
             v.push(0.);
         }
     }
-    spring.with_positions(u)?;
-    spring.with_velocities(v)?;
-    let mut state = spring.evolution()?.prepare(ctx)?.instantiate()?;
+    // Store a position plane followed by a velocity plane. Every column
+    // has periodic neighbors along the site axis only.
+    let size = n * columns;
+    let mut field = Field::<f64>::new([2, n, columns])?;
+    let mut inputs = Inputs::new();
+    u.extend(v);
+    inputs.bind_shaped(&field, [2, n, columns], u)?;
+    let step = Transition::ordered(&mut field, |mut dst| {
+        dst.update("periodic kick and drift", move |old, out| {
+            let (q, v) = old.split_at(size);
+            let (next_q, next_v) = out.split_at_mut(size);
+            for j in 0..size {
+                let a = q[(j + size - columns) % size] + q[(j + columns) % size] - 2. * q[j];
+                next_v[j] = v[j] + h * a;
+                next_q[j] = q[j] + h * next_v[j];
+            }
+            Ok(())
+        })
+    })?;
+    let program = Program::declare().transition(step);
+    #[cfg(feature = "cuda")]
+    let program = crate::cuda::periodic(program, &field, n, columns, h)?;
+    let mut state = ctx.start(&program, &inputs)?;
     let basis: Vec<Vec<_>> = (1..=n / 2)
         .map(|j| {
             (0..n)
@@ -112,10 +125,13 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
         })
         .collect();
     let mut signals = vec![vec![]; n / 2];
-    for step in 0..s.steps {
-        if step % s.stride == 0 {
-            let obs = state.observe(spring.positions())?;
-            let x = obs.native_values::<f64>()?;
+    for step in (0..s.steps).step_by(s.stride) {
+        if step > 0 && (step / s.stride).is_multiple_of(32) {
+            crate::execution::boundary().await;
+        }
+        {
+            let obs = state.state().observe(&field)?;
+            let x = &obs[..size];
             let t = step as f64 * h;
             if s.translated_pulses {
                 for i in 0..n {
@@ -154,7 +170,7 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
                 }
             }
         }
-        state.execute()?;
+        state.advance(s.stride as u64)?;
     }
     if s.translated_pulses {
         require(translation_error < 1e-8, "translated pulses disagree")?;
@@ -168,7 +184,6 @@ pub fn solve(s: &Settings, _: u64, ctx: &ExecutionContext) -> Result<Data> {
         let powers = transform(
             series.iter().map(|p| Complex::new(p.1, 0.)).collect(),
             false,
-            ctx,
         )?;
         let peak = (1..=powers.len() / 2)
             .max_by(|&a, &b| powers[a].norm_sqr().total_cmp(&powers[b].norm_sqr()))

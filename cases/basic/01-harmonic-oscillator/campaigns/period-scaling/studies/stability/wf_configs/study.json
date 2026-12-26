@@ -1,5 +1,5 @@
 {
-  "workflow_schema": 2,
+  "workflow_schema": 3,
   "phases": {
     "simulate": {
       "tasks": [

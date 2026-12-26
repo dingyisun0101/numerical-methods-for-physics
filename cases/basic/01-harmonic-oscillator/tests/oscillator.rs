@@ -1,6 +1,44 @@
 //! Independent discrete identities and comparison to the continuous initial-value problem.
-use harmonic_oscillator::{Equation, Method, Oscillator, Parameters, Result};
-use staged_physics::prelude::{CpuResources, ExecutionContext};
+use harmonic_oscillator::{Equation, Method, Oscillator as Definition, Parameters, Result, Sample};
+use staged_physics::compute::{CheckpointSchema, ExecutionContext, Run};
+
+/// Exercise the standalone execution path without importing the study runner.
+struct Oscillator {
+    definition: Definition,
+    run: Run,
+    schema: CheckpointSchema,
+}
+impl Oscillator {
+    fn start(p: Parameters, ctx: &ExecutionContext) -> Result<Self> {
+        let definition = Definition::declare(p)?;
+        let plan = definition.program.prepare(ctx)?;
+        let schema = definition.schema(&plan)?;
+        let run = plan.instantiate(&definition.inputs)?;
+        Ok(Self {
+            definition,
+            run,
+            schema,
+        })
+    }
+    fn restore(p: Parameters, ctx: &ExecutionContext, bytes: &[u8]) -> Result<Self> {
+        let mut saved = Self::start(p, ctx)?;
+        saved.run.restore(&saved.schema.import(bytes)?)?;
+        Ok(saved)
+    }
+    fn checkpoint(&self) -> Result<Vec<u8>> {
+        Ok(self.schema.export(&self.run.checkpoint()?)?)
+    }
+    fn iteration(&self) -> u64 {
+        self.run.completed_steps()
+    }
+    fn advance(&mut self) -> Result<()> {
+        self.definition.check_step(&self.run)?;
+        Ok(self.run.execute()?)
+    }
+    fn sample(&self) -> Result<Sample> {
+        self.definition.sample(&self.run)
+    }
+}
 
 /// Dimensionless unit scales. An exact binary amplitude isolates arithmetic order.
 fn base(method: Method, step: f64) -> Parameters {
@@ -16,9 +54,7 @@ fn base(method: Method, step: f64) -> Parameters {
 
 #[test]
 fn exact_first_kick_and_drift_in_both_geometries() -> Result<()> {
-    let ctx = ExecutionContext::builder()
-        .cpu_resources(CpuResources::bounded(1)?)
-        .build()?;
+    let ctx = ExecutionContext::declare();
     for (method, q) in [(Method::Forward, 0.125), (Method::Symplectic, 0.109375)] {
         for equation in [
             Equation::Anchored { rest_length: 1. },
@@ -43,7 +79,7 @@ fn exact_first_kick_and_drift_in_both_geometries() -> Result<()> {
 
 #[test]
 fn check_forward_growth_and_symplectic_quadratic_invariant() -> Result<()> {
-    let ctx = ExecutionContext::cpu()?;
+    let ctx = ExecutionContext::declare();
     for method in [Method::Forward, Method::Symplectic] {
         let p = base(method, 0.025);
         let mut run = Oscillator::start(p, &ctx)?;
@@ -65,7 +101,7 @@ fn check_forward_growth_and_symplectic_quadratic_invariant() -> Result<()> {
 
 #[test]
 fn joint_error_is_first_order_at_fixed_time() -> Result<()> {
-    let ctx = ExecutionContext::cpu()?;
+    let ctx = ExecutionContext::declare();
     for method in [Method::Forward, Method::Symplectic] {
         let mut errors = Vec::new();
         for steps in [80, 160, 320] {
@@ -86,7 +122,7 @@ fn joint_error_is_first_order_at_fixed_time() -> Result<()> {
 
 #[test]
 fn invalid_scales_and_anchor_crossing_do_not_advance() -> Result<()> {
-    let ctx = ExecutionContext::cpu()?;
+    let ctx = ExecutionContext::declare();
     let p = base(Method::Forward, 1.);
     for bad in [
         Parameters { mass: 0., ..p },
@@ -124,9 +160,7 @@ fn invalid_scales_and_anchor_crossing_do_not_advance() -> Result<()> {
 
 #[test]
 fn serialized_restart_matches_continuous_state_and_checks_revision() -> Result<()> {
-    let ctx = ExecutionContext::builder()
-        .cpu_resources(CpuResources::bounded(1)?)
-        .build()?;
+    let ctx = ExecutionContext::declare();
     for method in [Method::Forward, Method::Symplectic] {
         let p = base(method, 0.05);
         let mut run = Oscillator::start(p, &ctx)?;
@@ -134,7 +168,7 @@ fn serialized_restart_matches_continuous_state_and_checks_revision() -> Result<(
             run.advance()?;
         }
         let wire = serde_json::to_vec(&run.checkpoint()?)?;
-        let saved = serde_json::from_slice(&wire)?;
+        let saved: Vec<u8> = serde_json::from_slice(&wire)?;
         assert!(Oscillator::restore(Parameters { step: 0.025, ..p }, &ctx, &saved).is_err());
         let mut restored = Oscillator::restore(p, &ctx, &saved)?;
         for n in 7..=17 {
