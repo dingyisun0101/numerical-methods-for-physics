@@ -16,7 +16,7 @@ Up to 511 interior points, with 18,000 steps for the splitting scan. Open `index
 
 Study inputs include [`transfer`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/transfer/wf_configs/parameters.json), [`box`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/box/wf_configs/parameters.json), [`refine`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/refine/wf_configs/parameters.json), [`splitting`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/splitting/wf_configs/parameters.json).
 
-[Core algorithm](../../cases/basic/05-quantum-wells/algorithm.rs) · [Settings and analysis](../../cases/basic/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/05-quantum-wells/algorithm.rs) · [Simulation](../../cases/basic/05-quantum-wells/simulation.rs) · [Settings and analysis](../../cases/basic/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 `box` varies both grid size and length. It checks every level against the discrete spectrum and fits the lowest four modes of the first grid. For a symmetric barrier, compare the ground-doublet gap and predicted period with downward crossings of the left probability. The initial state uses the two lowest eigenvectors. The time evolution uses a separate tridiagonal solve. Inspect `parity_0`, `parity_1`, `residual` and `norm_error` as well as the period ratio.
 

@@ -41,7 +41,65 @@ fn refine_low_modes(modes: &mut [(Real, Vec<Real>)], potential: &[Real], couplin
     }
 }
 
-pub(crate) fn solve(_fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executor) -> Result<Data> {
+// Factor (I + i dt H / 2) once and reuse it at every midpoint step.
+struct Midpoint<'a> {
+    potential: &'a [Real],
+    hopping: Real,
+    z: Complex,
+    coupling: Complex,
+    inverse_pivot: Vec<Complex>,
+    rhs: Vec<Complex>,
+}
+
+impl<'a> Midpoint<'a> {
+    fn factor(potential: &'a [Real], diagonal: &[Real], hopping: Real, step: Real) -> Self {
+        let z = Complex::new(0., step / 2.);
+        let coupling = z * hopping;
+        let mut inverse_pivot = vec![Complex::default(); diagonal.len()];
+        for (i, &entry) in diagonal.iter().enumerate() {
+            let correction = if i == 0 {
+                Complex::default()
+            } else {
+                coupling * coupling * inverse_pivot[i - 1]
+            };
+            inverse_pivot[i] = (1. + z * entry - correction).inv();
+        }
+        Self {
+            potential,
+            hopping,
+            z,
+            coupling,
+            inverse_pivot,
+            rhs: vec![Complex::default(); diagonal.len()],
+        }
+    }
+
+    fn advance(&mut self, psi: &mut [Complex]) {
+        // Solve for the increment (I + z H) delta = -2 z H psi.
+        // First differences avoid cancellation after scaling by 1/a².
+        let mut left = Complex::default();
+        for i in 0..psi.len() {
+            let right = psi.get(i + 1).copied().unwrap_or_default();
+            let laplacian = (left - psi[i]) + (right - psi[i]);
+            let h_psi = laplacian * self.hopping + psi[i] * self.potential[i];
+            let change = -2. * self.z * h_psi;
+            let correction = if i == 0 {
+                Complex::default()
+            } else {
+                self.coupling * self.rhs[i - 1]
+            };
+            self.rhs[i] = (change - correction) * self.inverse_pivot[i];
+            left = psi[i];
+        }
+        let mut delta = Complex::default();
+        for i in (0..psi.len()).rev() {
+            delta = self.rhs[i] - self.inverse_pivot[i] * self.coupling * delta;
+            psi[i] += delta;
+        }
+    }
+}
+
+pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
     let n = s.n;
     let a = s.length / (n + 1) as Real;
     let x: Vec<_> = (1..=n).map(|i| a * i as Real - s.length / 2.).collect();
@@ -120,43 +178,11 @@ pub(crate) fn solve(_fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executo
             )
         })
         .collect();
-    let z = Complex::new(0., s.step / 2.);
-    let c = z * off;
-    let mut inv = vec![Complex::default(); n];
-    for i in 0..n {
-        inv[i] = (1. + z * diag[i]
-            - if i == 0 {
-                Complex::default()
-            } else {
-                c * c * inv[i - 1]
-            })
-        .inv();
-    }
-    let mut rhs = vec![Complex::default(); n];
+    let mut midpoint = Midpoint::factor(&potential, &diag, off, s.step);
     let mut err = Real::default();
     for t in 0..=s.steps {
         if t > 0 {
-            // Solve for the increment (I+zH) delta = -2 z H psi.
-            // Taking first differences before applying the large 1/a² factor
-            // avoids subtracting nearly equal terms during the midpoint solve.
-            let mut prev = Complex::default();
-            for i in 0..n {
-                let right = psi.get(i + 1).copied().unwrap_or_default();
-                let laplacian = (prev - psi[i]) + (right - psi[i]);
-                let change = -2. * z * (laplacian * off + psi[i] * potential[i]);
-                let correction = if i == 0 {
-                    Complex::default()
-                } else {
-                    c * rhs[i - 1]
-                };
-                rhs[i] = (change - correction) * inv[i];
-                prev = psi[i];
-            }
-            let mut delta = Complex::default();
-            for i in (0..n).rev() {
-                delta = rhs[i] - inv[i] * c * delta;
-                psi[i] += delta;
-            }
+            midpoint.advance(&mut psi);
         }
         if t % 4 == 0 {
             let left = psi[..n / 2].iter().map(|z| z.norm_sqr()).sum::<Real>()

@@ -76,9 +76,9 @@ impl Simulation for Spring {
     fn start(self, init: &InitializationContext) -> UnitResult<Running> {
         let context = backend::admit(init)?;
         let model = Oscillator::resolve(self.0.parameters, &context)?;
-        let plan = context.prepare(&model.program)?;
+        let plan = context.prepare(&model.simulation.program)?;
         let schema = model.schema(plan.plan())?;
-        let run = plan.start(&model.inputs)?;
+        let run = plan.start(&model.simulation.inputs)?;
         Ok(Running {
             parameters: self.0.parameters,
             checkpoint_at: self.0.checkpoint_at,
@@ -103,7 +103,7 @@ impl RunningSimulation for Running {
             let checkpoint = self.schema.export(&self.run.run().checkpoint()?)?;
             let restored = self
                 .plan
-                .start(&self.model.inputs)?
+                .start(&self.model.simulation.inputs)?
                 .resume(&self.schema.import(&checkpoint)?)?;
             self.replay = Some((
                 restored,

@@ -1,13 +1,19 @@
 //! Periodic heat equation. The discrete Fourier basis diagonalizes the cyclic solve.
 use crate::common::*;
-inputs! {
-    n: usize,
-    length: Real,
-    ratio: Real,
-    mode: usize,
-    steps: usize,
-    method: String,
+
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        n: usize,
+        length: Real,
+        ratio: Real,
+        mode: usize,
+        steps: usize,
+        method: String,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
@@ -22,26 +28,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        type Points = crate::common::Points<Real>;
-        type Complex = crate::common::Complex<Real>;
-        type Data = crate::common::Measurements<Real>;
-        const PI: Real = crate::common::PI as Real;
-        const TAU: Real = crate::common::TAU as Real;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx)?.export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 pub fn analyze(rows: &[Data]) -> Analysis {
     let law = |cap: Input| {

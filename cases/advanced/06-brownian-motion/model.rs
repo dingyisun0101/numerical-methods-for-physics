@@ -1,14 +1,20 @@
 //! Separate equilibrium and cold-start Langevin ensembles. Unit mass and Boltzmann constant.
 use crate::common::*;
 use staged_physics::{FrictionRate, LangevinBath, Mass, ThermalEnergy, TimeStep};
-inputs! {
-    n: usize,
-    steps: usize,
-    step: Real,
-    gamma: Real,
-    temperature: Real,
-    replica: usize,
+
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        n: usize,
+        steps: usize,
+        step: Real,
+        gamma: Real,
+        temperature: Real,
+        replica: usize,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
@@ -23,30 +29,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        type Points = crate::common::Points<Real>;
-        type Data = crate::common::Measurements<Real>;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub async fn solve(
-    s: &Settings,
-    seed: u64,
-    ctx: &dyn Executor,
-    progress: impl AsyncFnMut(),
-) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx, progress)
-            .await?
-            .export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 /// A later fit window checks sensitivity to the ballistic transient.
 pub fn late_diffusion(data: &Data) -> Result<Input> {

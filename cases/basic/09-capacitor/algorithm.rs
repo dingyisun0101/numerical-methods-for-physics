@@ -1,4 +1,4 @@
-pub(crate) fn solve(fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executor) -> Result<Data> {
+pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
     let (n, w) = (s.n, s.n + 1);
     let h = s.side / n as Real;
     let exact = |x: usize, y: usize| {
@@ -38,26 +38,28 @@ pub(crate) fn solve(fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executor
         .iter()
         .map(|&i| adjacent(i).iter().map(|&j| phi[j]).sum::<Real>())
         .collect();
-    let solution = conjugate_gradient(&rhs, s.tolerance, 1e-14, n * 12, |v, b| {
+    // Matrix-free negative Laplacian on the free nodes. Prescribed
+    // neighbor potentials already contribute to the right-hand side.
+    let laplacian = |potential: &[Real], result: &mut [Real]| {
         for (k, &i) in free.iter().enumerate() {
-            b[k] = 4. * v[k]
-                - adjacent(i)
-                    .iter()
-                    .filter_map(|&j| id[j])
-                    .map(|j| v[j])
-                    .sum::<Real>();
+            let neighbors = adjacent(i)
+                .iter()
+                .filter_map(|&j| id[j])
+                .map(|j| potential[j])
+                .sum::<Real>();
+            result[k] = 4. * potential[k] - neighbors;
         }
         Ok(())
-    })?;
+    };
+    let solution = conjugate_gradient(&rhs, s.tolerance, 1e-14, n * 12, laplacian)?;
     // Report the actual CG test separately. At single precision the authored
     // residual target can lie below roundoff for the discrete Laplacian.
     // Its maximum absolute row sum is 8 for a full interior stencil.
     let scale =
         8. * solution.solution.iter().map(|v| v * v).sum::<Real>().sqrt() + solution.history[0];
     let scaled_residual = solution.residual / scale.max(Real::MIN_POSITIVE);
-    let single = fields.precision() == staged_math::compute::Precision::Single;
     require(
-        solution.converged || (single && scaled_residual <= 8. * Real::EPSILON),
+        solution.converged || (allow_roundoff && scaled_residual <= 8. * Real::EPSILON),
         "true CG residual exceeded the precision budget",
     )?;
     for (&i, &v) in free.iter().zip(&solution.solution) {

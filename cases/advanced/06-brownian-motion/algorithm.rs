@@ -1,11 +1,29 @@
-use staged_math::random::RandomReal;
+use staged_math::random::{RandomReal, RandomStep};
+use staged_physics::BathStep;
+
+// The two velocity ensembles share a draw sequence. Only the initially
+// thermal particles need positions for the displacement measurement.
+struct Ensemble {
+    position: Vec<Real>,
+    velocity: Vec<Real>,
+    next_velocity: Vec<Real>,
+}
+
+impl Ensemble {
+    fn advance(&mut self, bath: BathStep<Real>, step: Real, draws: RandomStep) -> Result<()> {
+        bath.apply_indexed(&self.velocity, &mut self.next_velocity, draws, 0, 0)?;
+        for (i, x) in self.position.iter_mut().enumerate() {
+            *x += step * (self.velocity[i] + self.next_velocity[i]) / 2.;
+        }
+        std::mem::swap(&mut self.velocity, &mut self.next_velocity);
+        Ok(())
+    }
+}
 
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
-    _fields: Fields,
     s: &Settings<Real>,
     seed: u64,
-    _: &dyn Executor,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let n = s.n;
@@ -13,13 +31,16 @@ pub(crate) async fn solve(
     let random = rng(seed);
     let bath = LangevinBath::new(FrictionRate(s.gamma), ThermalEnergy(s.temperature))?
         .velocity_step(Mass(1.), TimeStep(h))?;
-    let mut v: Vec<_> = (0..n)
+    let initial: Vec<_> = (0..n)
         .map(|i| s.temperature.sqrt() * Real::normal(random.at(0, 1).event(i as u64, 0)))
         .collect();
-    let initial = v.clone();
-    v.resize(2 * n, 0.);
-    let mut x = vec![0.; n];
-    let mut next = vec![0.; 2 * n];
+    let mut velocity = initial.clone();
+    velocity.resize(2 * n, 0.);
+    let mut state = Ensemble {
+        position: vec![0.; n],
+        velocity,
+        next_velocity: vec![0.; 2 * n],
+    };
     let mut d = Data::default();
     let mut integral = 0.;
     let mut last = 0.;
@@ -30,16 +51,18 @@ pub(crate) async fn solve(
         }
         if t > 0 {
             let draws = random.at((t - 1) as u64, 2);
-            bath.apply_indexed(&v, &mut next, draws, 0, 0)?;
-            for i in 0..n {
-                x[i] += h * (v[i] + next[i]) / 2.;
-            }
-            std::mem::swap(&mut v, &mut next);
+            state.advance(bath, h, draws)?;
         }
         let time = t as Real * h;
-        let corr = initial.iter().zip(&v).map(|(a, b)| a * b).sum::<Real>() / n as Real;
-        let msd = x.iter().map(|x| x * x).sum::<Real>() / n as Real;
-        let cold = v[n..].iter().map(|v| v * v).sum::<Real>() / n as Real;
+        let (thermal, from_rest) = state.velocity.split_at(n);
+        let corr = initial
+            .iter()
+            .zip(thermal)
+            .map(|(a, b)| a * b)
+            .sum::<Real>()
+            / n as Real;
+        let msd = state.position.iter().map(|x| x * x).sum::<Real>() / n as Real;
+        let cold = from_rest.iter().map(|v| v * v).sum::<Real>() / n as Real;
         if t > 0 && time * s.gamma <= 5. {
             integral += (last + corr) * h / 2.;
         }

@@ -1,15 +1,20 @@
 //! Unit spacing, mass and spring constant on a periodic chain.
 use crate::common::*;
 
-inputs! {
-    n: usize,
-    step: Real,
-    steps: usize,
-    stride: usize,
-    /// Include a pulse from every possible source site in the same update.
-    #[serde(default)]
-    translated_pulses: bool,
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        n: usize,
+        step: Real,
+        steps: usize,
+        stride: usize,
+        /// Include a pulse from every possible source site in the same update.
+        #[serde(default)]
+        translated_pulses: bool,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
@@ -25,32 +30,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        type Complex = crate::common::Complex<Real>;
-        type Data = crate::common::Measurements<Real>;
-        const PI: Real = crate::common::PI as Real;
-        const TAU: Real = crate::common::TAU as Real;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub async fn solve(
-    s: &Settings,
-    seed: u64,
-    ctx: &dyn Executor,
-    progress: impl AsyncFnMut(),
-) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx, progress)
-            .await?
-            .export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 pub fn analyze(rows: &[Data]) -> Analysis {
     let r = rows.last().unwrap();

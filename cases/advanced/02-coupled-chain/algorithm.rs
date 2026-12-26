@@ -1,9 +1,10 @@
+use staged_physics::{Mass, Stiffness, TimeStep, periodic};
+
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
-    fields: Fields,
     s: &Settings<Real>,
-    _: u64,
-    ctx: &dyn Executor,
+    experiment: Experiment<'_>,
+    mut fourier: FourierPlan<Real>,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let (n, h) = (s.n, s.step);
@@ -74,22 +75,17 @@ pub(crate) async fn solve(
             v.push(0.);
         }
     }
-    // Store a position plane followed by a velocity plane. Every column
-    // has periodic neighbors along the site axis only.
-    let size = n * columns;
-    let mut field = fields.real([2, n, columns])?;
-    let mut inputs = Inputs::new();
-    u.extend(v);
-    inputs.bind_shaped(&field, [2, n, columns], u)?;
-    use staged_physics::{Mass, Stiffness, TimeStep, periodic};
-    let program = periodic::program(
-        &mut field,
-        Mass(1.),
-        Stiffness(1.),
-        TimeStep(h),
-        periodic::Euler::Symplectic,
-    )?;
-    let mut state = ctx.start(&program, &inputs)?;
+    let initial = periodic::Planes {
+        position: u,
+        velocity: v,
+    };
+    let dynamics = periodic::Step {
+        mass: Mass(1.),
+        stiffness: Stiffness(1.),
+        dt: TimeStep(h),
+        method: periodic::Euler::Symplectic,
+    };
+    let mut state = experiment.start([n, columns], initial, dynamics)?;
     let basis: Vec<Vec<_>> = (1..=n / 2)
         .map(|j| {
             (0..n)
@@ -103,8 +99,8 @@ pub(crate) async fn solve(
             progress().await;
         }
         {
-            let obs = state.state().observe(&field)?;
-            let x = &obs[..size];
+            let snapshot = state.sample()?;
+            let x = snapshot.position();
             let t = step as Real * h;
             if s.translated_pulses {
                 for i in 0..n {
@@ -158,11 +154,8 @@ pub(crate) async fn solve(
     let resolution = TAU / (s.steps as Real * h);
     for (j, series) in signals.iter().enumerate() {
         let q = TAU * (j + 1) as Real / n as Real;
-        let powers = transform(
-            fields,
-            series.iter().map(|p| Complex::new(p.1, 0.)).collect(),
-            false,
-        )?;
+        let mut powers: Vec<_> = series.iter().map(|p| Complex::new(p.1, 0.)).collect();
+        fourier.forward(&mut powers)?;
         let peak = (1..=powers.len() / 2)
             .max_by(|&a, &b| powers[a].norm_sqr().total_cmp(&powers[b].norm_sqr()))
             .unwrap();

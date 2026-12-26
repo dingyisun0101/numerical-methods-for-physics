@@ -1,14 +1,20 @@
 //! Five-point Dirichlet systems. Unit permittivity and unit voltage difference.
 use crate::common::*;
 use staged_math::conjugate_gradient;
-inputs! {
-    n: usize,
-    side: Real,
-    gap: Real,
-    width: Real,
-    tolerance: Real,
-    geometry: String,
+
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        n: usize,
+        side: Real,
+        gap: Real,
+        width: Real,
+        tolerance: Real,
+        geometry: String,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         let aligned = |v: Input| {
@@ -33,23 +39,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        type Data = crate::common::Measurements<Real>;
-        const PI: Real = crate::common::PI as Real;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub fn solve(s: &Settings, seed: u64, ctx: &dyn Executor) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx)?.export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 pub fn analyze(rows: &[Data]) -> Analysis {
     let r = &rows[0];

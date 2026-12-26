@@ -16,6 +16,19 @@ fn pair(r: Real) -> (Real, Real) {
     (4. * inv6 * (inv6 - 1.), 24. * inv6 * (2. * inv6 - 1.) / r)
 }
 impl Fluid {
+    fn velocity_verlet(
+        &mut self,
+        position: &mut [[Real; 3]],
+        velocity: &mut [[Real; 3]],
+        dt: Real,
+    ) -> Result<()> {
+        kick(velocity, &self.forces, dt / 2.)?;
+        drift(position, velocity, dt)?;
+        self.evaluate(position)?;
+        kick(velocity, &self.forces, dt / 2.)?;
+        Ok(())
+    }
+
     fn evaluate(&mut self, x: &[[Real; 3]]) -> Result<()> {
         let (uc, fc) = pair(self.cutoff);
         let totals = staged_physics::radial_sum(
@@ -46,33 +59,31 @@ fn rescale(v: &mut [[Real; 3]], t: Real) {
 }
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
-    _fields: Fields,
     s: &Settings<Real>,
     seed: u64,
-    _: &dyn Executor,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let n = s.cells.pow(3);
     let side = (n as Real / s.density).cbrt();
     let space = CoordinateSpace::periodic([side; 3])?;
     let random = rng(seed);
-    let mut x: Vec<[Real; 3]> = (0..n)
+    let mut position: Vec<[Real; 3]> = (0..n)
         .map(|i| {
             [1, s.cells, s.cells.pow(2)]
                 .map(|stride| ((i / stride % s.cells) as Real + 0.5) * side / s.cells as Real)
         })
         .collect();
-    let mut v: Vec<[Real; 3]> = (0..n)
+    let mut velocity: Vec<[Real; 3]> = (0..n)
         .map(|i| [0, 1, 2].map(|j| Real::normal(random.at(0, 6).event(i as u64, j))))
         .collect();
     for k in 0..3 {
-        let cm = v.iter().map(|v| v[k]).sum::<Real>() / n as Real;
-        for u in &mut v {
+        let cm = velocity.iter().map(|v| v[k]).sum::<Real>() / n as Real;
+        for u in &mut velocity {
             u[k] -= cm;
         }
     }
-    rescale(&mut v, s.temperature);
-    let mut forces = Fluid {
+    rescale(&mut velocity, s.temperature);
+    let mut fluid = Fluid {
         space,
         scratch: PairBuffer::new(n)?,
         forces: vec![[0.; 3]; n],
@@ -80,7 +91,7 @@ pub(crate) async fn solve(
         virial: 0.,
         cutoff: s.cutoff,
     };
-    forces.evaluate(&x)?;
+    fluid.evaluate(&position)?;
     let mut d = Data::default();
     let mut energies = vec![];
     let mut pressures = vec![];
@@ -96,14 +107,11 @@ pub(crate) async fn solve(
             progress().await;
         }
         if i > 0 {
-            kick(&mut v, &forces.forces, dt / 2.)?;
-            drift(&mut x, &v, dt)?;
-            forces.evaluate(&x)?;
-            kick(&mut v, &forces.forces, dt / 2.)?;
+            fluid.velocity_verlet(&mut position, &mut velocity, dt)?;
         }
         if i < s.warmup {
             if i % 20 == 0 {
-                rescale(&mut v, s.temperature);
+                rescale(&mut velocity, s.temperature);
             }
             continue;
         }
@@ -112,20 +120,20 @@ pub(crate) async fn solve(
             continue;
         }
         let time = j as Real * dt;
-        let k = kinetic(&v);
-        let total = (k + forces.potential) / n as Real;
+        let k = kinetic(&velocity);
+        let total = (k + fluid.potential) / n as Real;
         let temp = 2. * k / (3. * (n - 1) as Real);
-        let p = (2. * k + forces.virial) / (3. * side.powi(3));
+        let p = (2. * k + fluid.virial) / (3. * side.powi(3));
         energies.push(total);
         pressures.push(p);
         temps.push(temp);
         d.point("energy", time, total);
         d.point("temperature", time, temp);
         d.point("pressure", time, p);
-        snapshots.push((x.clone(), v.clone()));
+        snapshots.push((position.clone(), velocity.clone()));
         for hit in space
-            .neighbors(&x, side * 0.5 * (1. - Real::EPSILON.max(1e-12)))?
-            .indexed_pairs(PairMode::Unordered, &mut forces.scratch)?
+            .neighbors(&position, side * 0.5 * (1. - Real::EPSILON.max(1e-12)))?
+            .indexed_pairs(PairMode::Unordered, &mut fluid.scratch)?
         {
             if let Some(bin) = hist.get_mut((hit.distance / dr) as usize) {
                 *bin += 1.;
@@ -134,7 +142,7 @@ pub(crate) async fn solve(
         for (m, shell) in structure.iter_mut().enumerate() {
             let q = TAU * (m + 1) as Real / side;
             for k in 0..3 {
-                let z: Complex = x.iter().map(|p| phase(q * p[k])).sum();
+                let z: Complex = position.iter().map(|p| phase(q * p[k])).sum();
                 *shell += z.norm_sqr() / (3 * n) as Real;
             }
         }
@@ -205,7 +213,7 @@ pub(crate) async fn solve(
         .map(|e| (e - energies[0]).abs())
         .fold(0., Real::max);
     let momentum = (0..3)
-        .map(|k| v.iter().map(|p| p[k]).sum::<Real>().powi(2))
+        .map(|k| velocity.iter().map(|p| p[k]).sum::<Real>().powi(2))
         .sum::<Real>()
         .sqrt();
     let momentum_limit =

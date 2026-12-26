@@ -31,22 +31,24 @@ pub enum Equation {
     Displacement,
 }
 
-/// Initial velocity is zero in both geometries.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Parameters {
-    /// Moving mass.
-    pub mass: Reporting,
-    /// Spring constant in mass per time squared.
-    pub stiffness: Reporting,
-    /// Initial positive offset from equilibrium.
-    pub amplitude: Reporting,
-    /// Physical time per transition.
-    pub step: Reporting,
-    /// Which discrete update to compare.
-    pub method: Method,
-    /// Coordinates and force policy.
-    pub equation: Equation,
+staged_physics::math::parameters! {
+    /// Initial velocity is zero in both geometries.
+    #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Parameters {
+        /// Moving mass.
+        pub mass: Real,
+        /// Spring constant in mass per time squared.
+        pub stiffness: Real,
+        /// Initial positive offset from equilibrium.
+        pub amplitude: Real,
+        /// Physical time per transition.
+        pub step: Real,
+        /// Which discrete update to compare.
+        pub method: Method,
+        /// Coordinates and force policy.
+        pub equation: Equation,
+    }
 }
 
 impl Parameters {

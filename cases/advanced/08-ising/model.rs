@@ -1,14 +1,20 @@
 //! Sequential Metropolis sweeps with replacement on the periodic square lattice.
 use crate::common::*;
-inputs! {
-    n: usize,
-    temperature: Real,
-    field: Real,
-    warmup: usize,
-    sweeps: usize,
-    replica: usize,
-    exact: bool,
+
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        n: usize,
+        temperature: Real,
+        field: Real,
+        warmup: usize,
+        sweeps: usize,
+        replica: usize,
+        exact: bool,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
@@ -22,32 +28,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        use staged_math::compute::{Label, StorageDomain};
-        type Signed = <Label as StorageDomain>::Value;
-        type Points = crate::common::Points<Real>;
-        type Data = crate::common::Measurements<Real>;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub async fn solve(
-    s: &Settings,
-    seed: u64,
-    ctx: &dyn Executor,
-    progress: impl AsyncFnMut(),
-) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx, progress)
-            .await?
-            .export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 fn distinct(rows: &[&Data], k: &str) -> Vec<Input> {
     let mut v: Vec<_> = rows.iter().map(|r| r[k]).collect();

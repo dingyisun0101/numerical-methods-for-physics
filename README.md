@@ -2,7 +2,7 @@
 
 This repository demonstrates **how to use the staged-science suite with Scientific Workflow** to run reproducible physics experiments. Ten models turn familiar questions into executable examples. Measure a spring’s period, infer Kepler’s third law from numerical orbits or estimate critical exponents from finite Ising lattices.
 
-The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.22.0) runs the parameter sweeps, records observations and gives the analysis access to verified results.
+The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.22.1) runs the parameter sweeps, records observations and gives the analysis access to verified results.
 
 The **11 campaigns** each investigate one scientific question. Their **44 studies** include four oscillator simulations and forty studies using typed calculation results. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
 
@@ -21,6 +21,26 @@ This one command builds the runner, simulates the oscillator, checks convergence
 All ten models take their numerical precision from the Workflow study. For a quick experiment run `./physics run coupled-chain --quick --precision f32`. Add `--gpu` to request CUDA. Omitting `--precision` keeps the study's choice, currently `f64` throughout. See [how the study chooses the representation](docs/suite.md#deferred-type-manifestation) and [what changes at single precision](docs/execution.md#choose-precision).
 
 Workflow pauses when the workspace filesystem reaches 95% usage. To run on a different drive, use `PHYSICS_OUTPUT=/path/with/space ./physics run harmonic-oscillator`.
+
+## Read the algorithm
+
+Start with the oscillator’s [Euler step](cases/basic/01-harmonic-oscillator/src/algorithm.rs). The only difference between the methods is the velocity used to advance position.
+
+```rust
+fn advance(state: Phase, p: &Dynamics) -> Phase {
+    let displacement = state.position - p.origin;
+    let acceleration = p.spring.force(displacement) / p.mass;
+    let velocity = state.velocity + p.step * acceleration;
+    let drift = match p.method {
+        Method::Forward => state.velocity,
+        Method::Symplectic => velocity,
+    };
+    let position = state.position + p.step * drift;
+    Phase { position, velocity }
+}
+```
+
+Each case keeps the numerical method in `algorithm.rs`, its inputs in [`model.rs`](cases/basic/01-harmonic-oscillator/src/model.rs) and the choice of real representation and execution setup in [`simulation.rs`](cases/basic/01-harmonic-oscillator/src/simulation.rs). The [basic](cases/basic/README.md) and [advanced](cases/advanced/README.md) indexes link to each method and its simulation.
 
 ## Try a typed calculation
 

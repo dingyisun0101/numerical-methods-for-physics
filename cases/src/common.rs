@@ -136,51 +136,6 @@ pub(crate) fn phase<R: Float>(a: R) -> Complex<R> {
     Complex::new(a.cos(), a.sin())
 }
 pub(crate) use staged_math::fourier::{FourierPlan, Normalization};
-pub(crate) fn transform<R: staged_math::spectral::SpectralReal>(
-    fields: staged_math::compute::Binding<R>,
-    mut v: Vec<Complex<R>>,
-    inverse: bool,
-) -> Result<Vec<Complex<R>>> {
-    let mut plan = FourierPlan::resolve(fields, v.len(), Normalization::Inverse)?;
-    if inverse {
-        plan.inverse(&mut v)?
-    } else {
-        plan.forward(&mut v)?
-    }
-    Ok(v)
-}
-
-pub(crate) fn resolve_real<R: Float>(source: Input) -> Result<R> {
-    let value = R::from(source).ok_or("unrepresentable real input")?;
-    require(
-        value.is_finite() && (source == 0. || value != R::zero()),
-        "real input outside selected precision",
-    )?;
-    Ok(value)
-}
-
-/// Preserve exact indices, method names and flags. Convert real parameters
-/// together at the boundary after the executor has resolved the study.
-macro_rules! inputs {
-    ($($(#[$attr:meta])* $key:ident: $ty:ident),* $(,)?) => {
-        #[derive(Clone, Serialize, Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct Settings<Real = Input> {
-            $($(#[$attr])* $key: $ty,)*
-        }
-        impl Settings {
-            fn resolve<R: num_traits::Float>(&self) -> Result<Settings<R>> {
-                self.validate()?;
-                Ok(Settings {
-                    $($key: inputs!(@value self.$key, $ty),)*
-                })
-            }
-        }
-    };
-    (@value $v:expr, Real) => { resolve_real($v)? };
-    (@value $v:expr, $other:ident) => { $v.clone() };
-}
-pub(crate) use inputs;
 
 /// Across independent seeds only. Keep a separate estimate for each design point.
 pub(crate) fn replicates(rows: &[Data], keys: &[&str], observables: &[&str]) -> Value {

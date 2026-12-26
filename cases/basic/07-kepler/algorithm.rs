@@ -1,15 +1,27 @@
-fn accel([x, y]: [Real; 2]) -> [Real; 2] {
-    let a = -x.hypot(y).powi(-3);
-    [a * x, a * y]
+staged_math::compute::state! {
+    struct Orbit { x: Real, y: Real, vx: Real, vy: Real }
 }
-fn advance(x: &mut [[Real; 2]; 1], v: &mut [[Real; 2]; 1], h: Real, verlet: bool) -> Result<()> {
-    kick(v, &[accel(x[0])], if verlet { h / 2. } else { h })?;
-    drift(x, v, h)?;
+
+fn acceleration([x, y]: [Real; 2]) -> [Real; 2] {
+    let scale = -x.hypot(y).powi(-3);
+    [scale * x, scale * y]
+}
+
+// Symplectic Euler uses a full kick. Verlet splits it around the drift.
+fn advance(state: Orbit, step: Real, verlet: bool) -> Result<Orbit> {
+    let mut position = [[state.x, state.y]];
+    let mut velocity = [[state.vx, state.vy]];
+    let first_kick = if verlet { step / 2. } else { step };
+    kick(&mut velocity, &[acceleration(position[0])], first_kick)?;
+    drift(&mut position, &velocity, step)?;
     if verlet {
-        kick(v, &[accel(x[0])], h / 2.)?;
+        kick(&mut velocity, &[acceleration(position[0])], step / 2.)?;
     }
-    Ok(())
+    let [[x, y]] = position;
+    let [[vx, vy]] = velocity;
+    Ok(Orbit { x, y, vx, vy })
 }
+
 /// Fit Ax² + 2Bxy + Cy² + 2Dx + 2Ey = 1 without a prescribed focus.
 /// The origin is inside the orbit, so the constant term can be fixed.
 fn conic(points: &Points) -> Result<[Real; 5]> {
@@ -62,40 +74,49 @@ fn conic(points: &Points) -> Result<[Real; 5]> {
         .sqrt();
     Ok([axis, ecc, angle, offset, rms])
 }
-pub(crate) fn solve(_fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executor) -> Result<Data> {
+pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
     let r = s.axis * (1. - s.e);
     let speed = ((1. + s.e) / r).sqrt();
-    let mut x = [[r, 0.]];
-    let mut v = [[0., speed]];
+    let mut state = Orbit {
+        x: r,
+        y: 0.,
+        vx: 0.,
+        vy: speed,
+    };
+    let verlet = s.method == "verlet";
     let mut d = Data::default();
     let mut passages = vec![];
     let mut angles = vec![];
     let (mut small, mut large) = (r, r);
     let (mut de, mut dl) = (Real::default(), Real::default());
     for n in 0..s.steps {
-        let [a, b] = x[0];
-        let old = a * v[0][0] + b * v[0][1];
+        let previous = state;
+        let old = previous.x * previous.vx + previous.y * previous.vy;
         if n % (s.steps / 900).max(1) == 0 {
-            d.point("orbit", a, b);
+            d.point("orbit", previous.x, previous.y);
         }
-        advance(&mut x, &mut v, s.step, s.method == "verlet")?;
-        let [u, w] = x[0];
-        let [vx, vy] = v[0];
-        let len = u.hypot(w);
+        state = advance(previous, s.step, verlet)?;
+        let Orbit { x, y, vx, vy } = state;
+        let len = x.hypot(y);
         small = small.min(len);
         large = large.max(len);
-        let now = u * vx + w * vy;
+        let now = x * vx + y * vy;
         let time = (n + 1) as Real * s.step;
         if old < 0. && now >= 0. && s.e > 0.001 {
             let f = -old / (now - old);
             passages.push((n as Real + f) * s.step);
-            angles.push((b + f * (w - b)).atan2(a + f * (u - a)));
+            angles
+                .push((previous.y + f * (y - previous.y)).atan2(previous.x + f * (x - previous.x)));
         }
         let energy = (vx * vx + vy * vy) / 2. - 1. / len;
         de = de.max((energy + 0.5 / s.axis).abs());
-        dl = dl.max((u * vy - w * vx - r * speed).abs());
+        dl = dl.max((x * vy - y * vx - r * speed).abs());
         if n % (s.steps / 500).max(1) == 0 {
-            d.point("area rate", time, (a * w - b * u) / (2. * s.step));
+            d.point(
+                "area rate",
+                time,
+                (previous.x * y - previous.y * x) / (2. * s.step),
+            );
             d.point("specific energy", time, energy);
         }
     }
@@ -137,18 +158,17 @@ pub(crate) fn solve(_fields: Fields, s: &Settings<Real>, _: u64, _: &dyn Executo
                 / (angles.len() - 1) as Real,
         );
     }
-    for z in &mut v[0] {
-        *z = -*z;
-    }
+    state.vx = -state.vx;
+    state.vy = -state.vy;
     for _ in 0..s.steps {
-        advance(&mut x, &mut v, s.step, s.method == "verlet")?;
+        state = advance(state, s.step, verlet)?;
     }
     d.add(
         "reversal_error",
-        (x[0][0] - r)
-            .hypot(x[0][1])
-            .hypot(v[0][0])
-            .hypot(v[0][1] + speed),
+        (state.x - r)
+            .hypot(state.y)
+            .hypot(state.vx)
+            .hypot(state.vy + speed),
     );
     let angular_limit =
         (64. * Real::EPSILON * (s.steps as Real).sqrt() * (r * speed).abs().max(1.)).max(1e-9);

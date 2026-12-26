@@ -1,32 +1,25 @@
-/// The alternating mode is an eigenvector of the periodic forward stencil.
-/// Propagate its known multiplier on a scalar field independently of the stencil.
-fn alternating_field(fields: Fields, s: &Settings<Real>, ctx: &dyn Executor) -> Result<Vec<Real>> {
-    let mut field = fields.real([s.n])?;
-    let mut inputs = Inputs::new();
-    inputs.bind(
-        &field,
-        (0..s.n)
-            .map(|i| {
-                if (i + s.mode).is_multiple_of(2) {
-                    1.0
-                } else {
-                    -1.0
-                }
-            })
-            .collect::<Vec<_>>(),
-    )?;
-    let multiplier = 1. - 4. * s.ratio;
-    let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
-    let mut run = ctx.start(&fields.program().transition(scale), &inputs)?;
-    run.advance(s.steps as u64)?;
-    Ok(run.state().observe(&field)?.to_vec())
+fn forward_euler(temperature: &[Real], ratio: Real) -> Vec<Real> {
+    let n = temperature.len();
+    (0..n)
+        .map(|i| {
+            let left = temperature[(i + n - 1) % n];
+            let right = temperature[(i + 1) % n];
+            let center = temperature[i];
+            center + ratio * (left + right - 2. * center)
+        })
+        .collect()
+}
+
+#[test]
+fn impulse_diffuses_across_both_periodic_neighbors() {
+    let pulse = [1., 0., 0., 0.];
+    assert_eq!(forward_euler(&pulse, 0.25), [0.5, 0.25, 0., 0.25]);
 }
 
 pub(crate) fn solve(
-    fields: Fields,
     s: &Settings<Real>,
-    _: u64,
-    ctx: &dyn Executor,
+    mut plan: FourierPlan<Real>,
+    alternating_field: impl FnOnce() -> Result<Vec<Real>>,
 ) -> Result<Data> {
     let n = s.n;
     let a = s.length / n as Real;
@@ -54,20 +47,14 @@ pub(crate) fn solve(
         })
         .collect();
     let start = mean(&u);
-    let coef = transform(
-        fields,
-        u.iter().map(|&t| Complex::new(t, 0.)).collect(),
-        false,
-    )?;
-    let mut plan = FourierPlan::resolve(fields, n, Normalization::Inverse)?;
+    let mut coef: Vec<_> = u.iter().map(|&t| Complex::new(t, 0.)).collect();
+    plan.forward(&mut coef)?;
     let mut d = Data::default();
     let mut drift = Real::default();
     for step in 0..=s.steps {
         if step > 0 {
             if s.method == "forward" {
-                u = (0..n)
-                    .map(|i| u[i] + s.ratio * (u[(i + n - 1) % n] + u[(i + 1) % n] - 2. * u[i]))
-                    .collect();
+                u = forward_euler(&u, s.ratio);
             } else {
                 // A fixed diagonal factorization applied to every mode.
                 let mut signal: Vec<_> = coef
@@ -102,7 +89,7 @@ pub(crate) fn solve(
         }
     }
     if s.method == "forward" && 2 * s.mode == n {
-        let reference = alternating_field(fields, s, ctx)?;
+        let reference = alternating_field()?;
         let mut error = Real::default();
         let field_limit = (8. * s.steps as Real * Real::EPSILON).clamp(1e-10, 0.01);
         d.add("field_limit", field_limit);

@@ -8,6 +8,7 @@ These examples teach the **staged-science suite and Scientific Workflow** throug
 
 | I want to learn how to… | Start here | What to inspect |
 | --- | --- | --- |
+| Read an update without the runtime setup | [Euler step](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) | Trace the new velocity through each drift choice, then find the [named state and observation](../cases/basic/01-harmonic-oscillator/src/simulation.rs) |
 | Turn a physical model into a Workflow study | [Oscillator walkthrough](workflow-and-campaigns.md) | Follow a sweep through the model, recording schedule, fit and saved report |
 | Choose precision at simulation time | [Workflow precision](execution.md#choose-precision) | Follow the study setting through [deferred type manifestation](suite.md#deferred-type-manifestation) to the reported values |
 | Return a typed calculation result | [Capacitor](cases/09-capacitor.md) | Follow the residual and two capacitance estimates through the [result reader](../runner/src/studies.rs) |

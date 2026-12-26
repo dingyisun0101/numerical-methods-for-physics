@@ -15,10 +15,9 @@ fn stationary(e: Real, v: Real, b: Real) -> Real {
 }
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
-    fields: Fields,
     s: &Settings<Real>,
-    _: u64,
-    ctx: &dyn Executor,
+    experiment: Experiment<'_>,
+    mut fourier: FourierPlan<Real>,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let (n, a, h) = (s.n, s.dx, s.step);
@@ -42,7 +41,8 @@ pub(crate) async fn solve(
     for v in &mut initial {
         *v /= norm;
     }
-    let spec = transform(fields, initial.clone(), false)?;
+    let mut spec = initial.clone();
+    fourier.forward(&mut spec)?;
     let (mut neg, mut high, mut avg) = (0., 0., 0.);
     for (i, v) in spec.iter().enumerate() {
         let w = v.norm_sqr() * a / n as Real;
@@ -85,38 +85,19 @@ pub(crate) async fn solve(
     } else {
         None
     };
-    let mut psi = spectral::signal(fields, [n])?;
-    let half = spectral::signal(fields, [n])?;
-    let kinetic = spectral::signal(fields, [n])?;
-    let mut inputs = Inputs::new();
-    inputs.bind(&psi, initial)?;
-    inputs.bind(
-        &half,
-        x.iter()
-            .map(|&q| {
-                phase(if (0.0..s.width).contains(&q) {
-                    -s.height * h / 2.
-                } else {
-                    0.
-                })
+    // Strang splitting, V/2 then T in Fourier space then V/2 again.
+    let potential_half = x
+        .iter()
+        .map(|&q| {
+            phase(if (0.0..s.width).contains(&q) {
+                -s.height * h / 2.
+            } else {
+                0.
             })
-            .collect::<Vec<_>>(),
-    )?;
-    inputs.bind(
-        &kinetic,
-        (0..n).map(|i| phase(-h * energy(i))).collect::<Vec<_>>(),
-    )?;
-    let program = spectral::program(
-        &mut psi,
-        &[
-            Multiply(&half),
-            Forward,
-            Multiply(&kinetic),
-            Inverse,
-            Multiply(&half),
-        ],
-    )?;
-    let mut state = ctx.start(&program, &inputs)?;
+        })
+        .collect();
+    let kinetic_step = (0..n).map(|i| phase(-h * energy(i))).collect();
+    let mut propagate = experiment.start(initial, potential_half, kinetic_step)?;
     // The split step applies two transforms per step. Bound accumulated roundoff.
     let norm_limit = (4. * s.steps as Real * Real::EPSILON).clamp(1e-7, 0.01);
     d.add("norm_limit", norm_limit);
@@ -126,12 +107,9 @@ pub(crate) async fn solve(
         if t > 0 {
             progress().await;
         }
-        if t > previous {
-            state.advance((t - previous) as u64)?;
-        }
+        let obs = propagate((t - previous) as u64)?;
         previous = t;
-        let obs = state.state().observe(&psi)?;
-        let wave = &obs[..];
+        let wave = obs.as_slice();
         let mut probs = [0.; 3];
         let mut edge = 0.;
         for (&q, v) in x.iter().zip(wave) {
@@ -160,14 +138,12 @@ pub(crate) async fn solve(
                 .sqrt();
                 d.add("eigenmode_error", error);
             }
-            let transmitted = transform(
-                fields,
-                wave.iter()
-                    .zip(&x)
-                    .map(|(&z, &q)| if q >= s.width { z } else { Complex::default() })
-                    .collect(),
-                false,
-            )?;
+            let mut transmitted: Vec<_> = wave
+                .iter()
+                .zip(&x)
+                .map(|(&z, &q)| if q >= s.width { z } else { Complex::default() })
+                .collect();
+            fourier.forward(&mut transmitted)?;
             d.add(
                 "outgoing_above_barrier",
                 transmitted
@@ -178,14 +154,12 @@ pub(crate) async fn solve(
                     .sum(),
             );
             if s.height == 0. {
-                let exact = transform(
-                    fields,
-                    spec.iter()
-                        .enumerate()
-                        .map(|(i, z)| *z * phase(-h * t as Real * energy(i)))
-                        .collect(),
-                    true,
-                )?;
+                let mut exact: Vec<_> = spec
+                    .iter()
+                    .enumerate()
+                    .map(|(i, z)| *z * phase(-h * t as Real * energy(i)))
+                    .collect();
+                fourier.inverse(&mut exact)?;
                 let err = (a * wave
                     .iter()
                     .zip(exact)

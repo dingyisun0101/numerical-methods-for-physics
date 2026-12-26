@@ -11,9 +11,9 @@ struct Oscillator {
 impl Oscillator {
     fn start(p: Parameters, ctx: &ExecutionContext) -> Result<Self> {
         let definition = Definition::resolve(p, ctx)?;
-        let plan = definition.program.prepare(ctx)?;
+        let plan = definition.simulation.program.prepare(ctx)?;
         let schema = definition.schema(&plan)?;
-        let run = plan.instantiate(&definition.inputs)?;
+        let run = plan.instantiate(&definition.simulation.inputs)?;
         Ok(Self {
             definition,
             run,
@@ -204,5 +204,22 @@ fn precision_changes_the_update_and_is_part_of_restart_compatibility() -> Result
     assert!(Oscillator::restore(p, &wide, &bytes).is_err());
     let restored = Oscillator::restore(p, &narrow, &bytes)?;
     assert_eq!(restored.sample()?.q, a);
+    Ok(())
+}
+
+#[test]
+fn unrepresentable_inputs_are_identified_before_start() -> Result<()> {
+    use staged_physics::compute::Precision;
+    let narrow = ExecutionContext::declare().with_precision(Precision::Single);
+    let p = base(Method::Forward, 1e-60);
+    p.validate()?;
+    let error = Definition::resolve(p, &narrow)
+        .err()
+        .expect("step underflows");
+    assert!(error.to_string().contains("step"));
+    Definition::resolve(
+        p,
+        &ExecutionContext::declare().with_precision(Precision::Double),
+    )?;
     Ok(())
 }

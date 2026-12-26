@@ -4,10 +4,10 @@
 
 Run these commands from the repository root. Append `--quick` for the compact profile.
 
-| Model | Source | Run | Measurements |
-| --- | --- | --- | --- |
-| [coupled-chain](../../docs/cases/02-coupled-chain.md) | [Rust](02-coupled-chain/model.rs) | `./physics run coupled-chain` | [Analysis and plots](../../results/advanced/02-coupled-chain/README.md) |
-| [quantum-tunneling](../../docs/cases/04-quantum-tunneling.md) | [Rust](04-quantum-tunneling/model.rs) | `./physics run quantum-tunneling` | [Analysis and plots](../../results/advanced/04-quantum-tunneling/README.md) |
-| [brownian-motion](../../docs/cases/06-brownian-motion.md) | [Rust](06-brownian-motion/model.rs) | `./physics run brownian-motion` | [Analysis and plots](../../results/advanced/06-brownian-motion/README.md) |
-| [ising](../../docs/cases/08-ising.md) | [Rust](08-ising/model.rs) | `./physics run ising` | [Analysis and plots](../../results/advanced/08-ising/README.md) |
-| [lennard-jones](../../docs/cases/10-lennard-jones.md) | [Rust](10-lennard-jones/model.rs) | `./physics run lennard-jones` | [Analysis and plots](../../results/advanced/10-lennard-jones/README.md) |
+| Case | Source | What to trace | Run | Measurements |
+| --- | --- | --- | --- | --- |
+| [02 · coupled-chain](../../docs/cases/02-coupled-chain.md) | [Algorithm](02-coupled-chain/algorithm.rs) · [Simulation](02-coupled-chain/simulation.rs) | `periodic::Step` advances every pulse column | `./physics run coupled-chain` | [Analysis and plots](../../results/advanced/02-coupled-chain/README.md) |
+| [04 · quantum-tunneling](../../docs/cases/04-quantum-tunneling.md) | [Algorithm](04-quantum-tunneling/algorithm.rs) · [Simulation](04-quantum-tunneling/simulation.rs) | `potential_half` and `kinetic_step` set the two phase factors | `./physics run quantum-tunneling` | [Analysis and plots](../../results/advanced/04-quantum-tunneling/README.md) |
+| [06 · brownian-motion](../../docs/cases/06-brownian-motion.md) | [Algorithm](06-brownian-motion/algorithm.rs) · [Simulation](06-brownian-motion/simulation.rs) | `Ensemble::advance` updates two velocity ensembles | `./physics run brownian-motion` | [Analysis and plots](../../results/advanced/06-brownian-motion/README.md) |
+| [08 · ising](../../docs/cases/08-ising.md) | [Algorithm](08-ising/algorithm.rs) · [Simulation](08-ising/simulation.rs) | `Metropolis::accepts` uses the local energy change | `./physics run ising` | [Analysis and plots](../../results/advanced/08-ising/README.md) |
+| [10 · lennard-jones](../../docs/cases/10-lennard-jones.md) | [Algorithm](10-lennard-jones/algorithm.rs) · [Simulation](10-lennard-jones/simulation.rs) | `Fluid::velocity_verlet` evaluates forces after the drift | `./physics run lennard-jones` | [Analysis and plots](../../results/advanced/10-lennard-jones/README.md) |

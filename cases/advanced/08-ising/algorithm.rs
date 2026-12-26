@@ -22,7 +22,33 @@ fn sums(spins: &[Signed], adj: &[[usize; 4]]) -> (Signed, Signed) {
         .sum();
     (bonds, spins.iter().sum())
 }
-fn local(spins: &[Signed], adj: &[[usize; 4]], i: usize) -> Signed {
+// The zero-field energy change is one of -8, -4, 0, 4, 8.
+// The field contribution depends on the spin sign, so there are ten rates.
+struct Metropolis {
+    probability: [[Real; 5]; 2],
+}
+
+impl Metropolis {
+    fn new(temperature: Real, field: Real) -> Self {
+        let probability = std::array::from_fn(|row| {
+            let spin = 2. * row as Real - 1.;
+            std::array::from_fn(|column| {
+                let bond_change = 4. * (column as Real - 2.);
+                let energy_change = bond_change + 2. * spin * field;
+                (-energy_change / temperature).exp().min(1.)
+            })
+        });
+        Self { probability }
+    }
+
+    fn accepts(&self, spin: Signed, bond_change: Signed, draw: Real) -> bool {
+        let row = usize::from(spin > 0);
+        let column = ((bond_change + 8) / 4) as usize;
+        draw < self.probability[row][column]
+    }
+}
+
+fn bond_energy_change(spins: &[Signed], adj: &[[usize; 4]], i: usize) -> Signed {
     2 * spins[i] * adj[i].iter().map(|&j| spins[j]).sum::<Signed>()
 }
 fn tau(v: &[Real]) -> Real {
@@ -113,6 +139,21 @@ fn axis_sums(spins: &[Signed], n: usize, sums: &mut [Signed]) {
 }
 
 #[test]
+fn flip_table_includes_field_sign_and_rejects_threshold_equality() {
+    let temperature = 2.0;
+    let field = 0.5;
+    let rule = Metropolis::new(temperature, field);
+    for spin in [-1, 1] {
+        for change in [-8, -4, 0, 4, 8] {
+            let delta = change as Real + 2. * field * spin as Real;
+            let threshold = (-delta / temperature).exp().min(1.);
+            assert!(rule.accepts(spin, change, threshold / 2.));
+            assert!(!rule.accepts(spin, change, threshold));
+        }
+    }
+}
+
+#[test]
 fn packed_correlations_match_direct_pairs() {
     for n in [4, 7, 24, 48, 63, 64, 65] {
         let spins: Vec<_> = (0..n * n)
@@ -133,48 +174,11 @@ fn packed_correlations_match_direct_pairs() {
     }
 }
 
-/// Compare the periodic bond sum with an explicit undirected edge list.
-/// Each edge appears once, including bonds that wrap around the lattice.
-fn staged_energy(
-    fields: Fields,
-    values: &[Signed],
-    adj: &[[usize; 4]],
-    ctx: &dyn Executor,
-) -> Result<Signed> {
-    // Reduce an independently assembled bond list, in exact integer arithmetic.
-    let edges: Vec<_> = adj
-        .iter()
-        .enumerate()
-        .flat_map(|(i, ns)| {
-            ns.iter()
-                .copied()
-                .filter(move |&j| i < j)
-                .map(move |j| (i, j))
-        })
-        .collect();
-    // Both labels are exact. Even at n = 512 the energy level is bounded by
-    // 2*n*n, and this reference check only enumerates the 4 by 4 lattice.
-    let spins = fields.field(Label, [values.len()])?;
-    let mut energy = fields.field(Label, [1])?;
-    let mut inputs = Inputs::new();
-    inputs.bind(&spins, values.to_vec())?;
-    inputs.bind(&energy, [0])?;
-    let reduction = fields.ordered(&mut energy, |mut e| {
-        e.update_with("Ising bond energy", &spins, move |_, v, out| {
-            out[0] = edges.iter().map(|&(i, j)| -v[i] * v[j]).sum();
-            Ok(())
-        })
-    })?;
-    let mut run = ctx.start(&fields.program().transition(reduction), &inputs)?;
-    run.advance(1)?;
-    Ok(run.state().observe(&energy)?[0])
-}
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
-    fields: Fields,
     s: &Settings<Real>,
     seed: u64,
-    ctx: &dyn Executor,
+    bond_energy: impl Fn(&[Signed], &[[usize; 4]]) -> Result<Signed>,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let (n, t, h) = (s.n, s.temperature, s.field);
@@ -214,13 +218,13 @@ pub(crate) async fn solve(
             // Check a representative of every zero-field level during enumeration.
             if h == 0. && levels.insert(-b) {
                 require(
-                    staged_energy(fields, &spins, &adj, ctx)? == -b,
+                    bond_energy(&spins, &adj)? == -b,
                     "staged Ising energy mismatch",
                 )?;
             }
             let e = -(b as Real) - h * m as Real;
             for i in 0..count {
-                let de = local(&spins, &adj, i);
+                let de = bond_energy_change(&spins, &adj, i);
                 spins[i] *= -1;
                 let (after, next) = sums(&spins, &adj);
                 spins[i] *= -1;
@@ -243,13 +247,8 @@ pub(crate) async fn solve(
     let mut hist = vec![0.; count + 1];
     let mut mag = vec![];
     let mut energy = vec![];
-    let probabilities: [[Real; 5]; 2] = std::array::from_fn(|i| {
-        std::array::from_fn(|j| {
-            let de = 4. * (j as Real - 2.) + 2. * (2. * i as Real - 1.) * h;
-            (-de / t).exp().min(1.)
-        })
-    });
-    let (mut bonds, mut m) = sums(&spins, &adj);
+    let metropolis = Metropolis::new(t, h);
+    let (mut bonds, mut magnetization) = sums(&spins, &adj);
     for sweep in 0..s.warmup + s.sweeps {
         if sweep > 0 && sweep.is_multiple_of(256) {
             progress().await;
@@ -261,11 +260,11 @@ pub(crate) async fn solve(
                 .event(attempt as u64, 0)
                 .uniform_index(count as u64)?
                 .ok_or("empty lattice")? as usize;
-            let db = local(&spins, &adj, i);
-            let p = probabilities[usize::from(spins[i] > 0)][((db + 8) / 4) as usize];
-            if Real::unit(acceptance.event(attempt as u64, 0), 0) < p {
-                m -= 2 * spins[i];
-                bonds -= db;
+            let change = bond_energy_change(&spins, &adj, i);
+            let draw = Real::unit(acceptance.event(attempt as u64, 0), 0);
+            if metropolis.accepts(spins[i], change, draw) {
+                magnetization -= 2 * spins[i];
+                bonds -= change;
                 spins[i] *= -1;
                 if sweep >= s.warmup {
                     accepted += 1;
@@ -275,13 +274,13 @@ pub(crate) async fn solve(
         if sweep < s.warmup {
             continue;
         }
-        let u = m as Real / nf;
-        let e = -(bonds as Real) - h * m as Real;
+        let u = magnetization as Real / nf;
+        let e = -(bonds as Real) - h * magnetization as Real;
         moments.add(u, e, 1.);
         mag.push(u.abs());
         energy.push(e);
-        hist[((m + count as Signed) / 2) as usize] += 1.;
-        d.point("spin sums", bonds as Real, m as Real);
+        hist[((magnetization + count as Signed) / 2) as usize] += 1.;
+        d.point("spin sums", bonds as Real, magnetization as Real);
         d.point("magnetization", sweep as Real, u);
         if h == 0. {
             axis_sums(&spins, n, &mut pairs);
@@ -291,7 +290,7 @@ pub(crate) async fn solve(
         }
     }
     require(
-        sums(&spins, &adj) == (bonds, m),
+        sums(&spins, &adj) == (bonds, magnetization),
         "incremental Ising totals diverged",
     )?;
     moments.finish(t, nf, &mut d);

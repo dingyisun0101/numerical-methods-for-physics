@@ -3,16 +3,21 @@ use crate::common::*;
 use staged_math::{CoordinateSpace, PairBuffer, PairMode};
 use staged_physics::splitting::{drift, kick};
 
-inputs! {
-    cells: usize,
-    density: Real,
-    temperature: Real,
-    cutoff: Real,
-    step: Real,
-    warmup: usize,
-    steps: usize,
-    replica: usize,
+staged_math::parameters! {
+    #[derive(Clone, Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        cells: usize,
+        density: Real,
+        temperature: Real,
+        cutoff: Real,
+        step: Real,
+        warmup: usize,
+        steps: usize,
+        replica: usize,
+    }
 }
+
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
@@ -28,32 +33,9 @@ impl Settings {
     }
 }
 
-// The same algorithm is compiled for each representation supported by the suite.
-real_module! {
-    mod simulation {
-        use super::super::*;
-        type Complex = crate::common::Complex<Real>;
-        type Data = crate::common::Measurements<Real>;
-        const PI: Real = crate::common::PI as Real;
-        const TAU: Real = crate::common::TAU as Real;
-        include!("algorithm.rs");
-    }
-}
-
-/// Prepare the study once, then export completed diagnostics for analysis.
-pub async fn solve(
-    s: &Settings,
-    seed: u64,
-    ctx: &dyn Executor,
-    progress: impl AsyncFnMut(),
-) -> Result<Data> {
-    specialize!(ctx.manifest(), simulation, |fields, model| {
-        let parameters = s.resolve()?;
-        model::solve(fields, &parameters, seed, ctx, progress)
-            .await?
-            .export()
-    })
-}
+#[path = "simulation.rs"]
+mod simulation;
+pub use simulation::solve;
 
 pub fn analyze(rows: &[Data]) -> Analysis {
     let r = &rows[0];
