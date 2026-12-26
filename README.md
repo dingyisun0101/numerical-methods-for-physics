@@ -4,13 +4,13 @@ This repository demonstrates **how to use the staged-science suite with Scientif
 
 The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow) runs the parameter sweeps, records observations and gives the analysis access to verified results.
 
-The **11 campaigns** each investigate one scientific question. Their **44 studies** pair simulation with analysis. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
+The **11 campaigns** each investigate one scientific question. Their **44 studies** include four oscillator simulations and forty studies using typed calculation results. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
 
 [**Basic usage**](docs/README.md#basic-usage) · [**Advanced usage**](docs/README.md#advanced-usage) · [**Sample data, plots and analysis**](results/README.md) · [CPU and GPU execution](docs/execution.md) · [Measured results and limitations](docs/verification.md)
 
 ## Try the harmonic oscillator
 
-Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.100.1](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates and CubeCL's LLVM bundle. No sibling checkouts or Python environment are needed.
+Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. No sibling checkouts or Python environment are needed.
 
 ```sh
 ./physics run harmonic-oscillator
@@ -18,9 +18,17 @@ Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands
 
 This one command builds the runner, simulates the oscillator, checks convergence and stability, fits the period law and saves the plots and numbers. Open the printed **`runs/results/<run-id>/index.html`** in a browser. Keep that directory together. It includes `answers.json`, an SVG figure for each study or replicate, CSV tables of measurements and samples, and JSON summaries with parameters, fits and execution details. Each new run gets its own directory.
 
+## Try a typed calculation
+
+```sh
+./physics run capacitor --study uniform --quick
+```
+
+The [capacitor solver](cases/basic/09-capacitor/model.rs) returns a solution with residual and capacitance diagnostics. Its [analysis](runner/src/studies.rs) reads a verified result for each sweep member. Compare the charge and energy estimates with the unit-capacitance reference in the study summary. The [suite guide](docs/suite.md) maps each model to the published APIs it exercises.
+
 ## Run any model
 
-Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Append `--gpu` to enable automatic CUDA placement or `--require-gpu` to require successful GPU initialization. The report counts actual numerical launches. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for cuFFT, cuBLAS and resource settings.
+Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Append `--gpu` to enable CUDA preference for supported workloads or `--require-gpu` to require successful GPU initialization. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
 
 Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers.
 

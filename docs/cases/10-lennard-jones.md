@@ -24,6 +24,8 @@ The model command runs both objectives. Use `./physics run lennard-jones self-di
 
 [Model and analysis](../../cases/advanced/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
+The solver keeps unwrapped coordinates for transport. It uses staged-math’s periodic `CartesianSpace` and a reusable `PairWorkspace` to visit each neighboring pair once. Each interaction contributes to both particle forces, the potential and the virial. The staged-physics kick and drift maps advance the state.
+
 Particles start on a simple cubic grid. During warmup the code rescales velocities every 20 steps, then removes thermal control. Production samples are five steps apart. `structure` averages the three axial wave vectors at each sampled magnitude. `transport` varies particle count and seed. Its displacement fit uses the latter half of the lag interval and its correlation integral stops at half the production duration. Both have shorter-window checks. The seed-based standard errors do not include finite-box bias.
 
 ![The first peak of the radial distribution and the short-time crossover in mean squared displacement.](../figures/10-lennard-jones.svg)

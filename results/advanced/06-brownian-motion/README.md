@@ -4,7 +4,7 @@
 
 ## How much does the observation window change diffusion estimates?
 
-**The velocity integral depends on how long the correlation is observed.** Each of three Workflow replicates followed a thermal ensemble and a cold ensemble with 65,536 particles each. Within a replicate, both analysis branches read the same simulation recording.
+**The velocity integral depends on how long the correlation is observed.** Each of three Workflow replicates followed a thermal ensemble and a cold ensemble with 65,536 particles each. Within a replicate, both analysis branches read the same typed calculation result.
 
 | Estimate | Window in relaxation times | Range across three seeds |
 | --- | --- | --- |

@@ -34,11 +34,11 @@ $$
 
 Count each undirected bond once. Use $J=k_B=1$ for dimensionless measurements. At temperature $T>0$ choose a site uniformly with replacement. A flip has $\Delta E=2s_i(J\sum_{j\sim i}s_j+H)$. Accept with probability $\min(1,e^{-\Delta E/(k_BT)})$. Each subsequent proposal sees all accepted flips. One sweep is $N$ attempts, including rejected moves. See [Metropolis sampling](https://computational-physics.tripos.org/notes/monte-carlo).
 
-The [suite energy observable](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/tests/read_only_observations.rs) uses integral coefficients. The model checks its incremental integer sums against a complete recount. For varying fields retain the exact bond sum and $M$ separately and form the physical energy with the specified field in the analysis and acceptance law. Do not round small fields to integers.
+The [staged energy reduction](../../cases/advanced/08-ising/model.rs) sums integer bond energies on an independently constructed edge list. The model checks its incremental integer sums against a complete recount. For varying fields retain the exact bond sum and $M$ separately and form the physical energy with the specified field in the analysis and acceptance law. Do not round small fields to integers.
 
 ## Check the energy before fitting exponents
 
-Run `./physics run ising --study enumeration`. The [enumeration code](../../cases/advanced/08-ising/model.rs) sums right and downward bonds in each configuration of the four-by-four lattice. At the first occurrence of each distinct zero-field energy it constructs an undirected edge list and evaluates `IsingEnergy` with integer spins, unit couplings and zero fields. The two energies must agree exactly. Look for `checked_energy_levels` in each series of `enumeration-summary.json`. This check covers one representative per level. The local spin-flip check still visits every configuration. The separate `scaling` study uses its own Monte Carlo trajectories.
+Run `./physics run ising --study enumeration`. The [enumeration code](../../cases/advanced/08-ising/model.rs) sums right and downward bonds in each configuration of the four-by-four lattice. At the first occurrence of each distinct zero-field energy it constructs an undirected edge list and reduces its energy with integer spins, unit couplings and zero fields. The two energies must agree exactly. Look for `checked_energy_levels` in each series of `enumeration-summary.json`. This check covers one representative per level. The local spin-flip check still visits every configuration. The separate `scaling` study uses its own Monte Carlo trajectories.
 
 ## Record enough to estimate uncertainty
 

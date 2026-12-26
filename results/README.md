@@ -33,4 +33,6 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 ## Measurement history
 
-The [full campaign record](reference/full.json) comes from revision `9ddbf2b`. The [additional checks](reference/upgrades.json) supply the oscillator phase, chain pulse, alternating heat mode, Brownian crossover and Ising enumeration samples. The earlier [compact comparison](reference/verification.json) uses smaller systems. See the [verification guide](../docs/verification.md) for its separate Ising tables and the limits of each comparison.
+The [full comparison](reference/schema3-full.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/schema3-quick.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
+
+The [original full runs](reference/full.json), [five study upgrades](reference/upgrades.json) and [original compact runs](reference/verification.json) document earlier implementations. Their [historical analysis](../docs/verification-legacy.md) uses a different GPU counter.

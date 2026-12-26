@@ -2,7 +2,7 @@
   "alternating": {
     "objective": "thermal-diffusion",
     "study": "alternating",
-    "cpu_run": "20261223T042216.133518929Z",
+    "cpu_run": "20261226T080937.901642885Z",
     "profile": "full",
     "series": 2,
     "estimates": {
@@ -23,7 +23,7 @@
   "relaxation": {
     "objective": "thermal-diffusion",
     "study": "relaxation",
-    "cpu_run": "20261222T231729.045213934Z",
+    "cpu_run": "20261226T080937.901642885Z",
     "profile": "full",
     "series": 12,
     "estimates": {

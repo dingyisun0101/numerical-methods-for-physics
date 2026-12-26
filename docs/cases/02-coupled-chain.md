@@ -6,7 +6,7 @@
 
 ## Translating a pulse around the ring
 
-The `pulse` study uses independent columns of one spring network. The first three columns retain the reference displacement and the real and imaginary packet components. Extra columns start with the same mean-free unit displacement shifted around the periodic ring, all at rest. The network, step size and boundary conditions are common to every column. Translation commutes with this discrete evolution. Compare each shifted displacement with the correspondingly translated reference at the sampled times and report the largest absolute discrepancy. CPU and mixed runs use identical initial data. Run `./physics run coupled-chain --study pulse --require-gpu` with [cuBLAS available](../execution.md). Check `pulse-summary.json` for a positive `execution.gpu_launches` count. The [paired full runs](../verification.md#checks-for-the-upgraded-cases) recorded 5,152 launches in mixed mode and matched the CPU results exactly. In `answers.json` look for 128 pulse origins in the full profile or 32 with `--quick`. The study rejects a maximum translation error at or above the numerical tolerance of 1e−8.
+The `pulse` study uses independent columns of one spring network. The first three columns retain the reference displacement and the real and imaginary packet components. Extra columns start with the same mean-free unit displacement shifted around the periodic ring, all at rest. The network, step size and boundary conditions are common to every column. Translation commutes with this discrete evolution. Compare each shifted displacement with the correspondingly translated reference at the sampled times and report the largest absolute discrepancy. CPU and mixed runs use identical initial data. Run `./physics run coupled-chain --study pulse --require-gpu` with [NVRTC available](../execution.md). Check `pulse-summary.json` for positive `execution.gpu_steps` and the `cuda-periodic-euler` provider. In `answers.json` look for 128 pulse origins in the full profile or 32 with `--quick`. The study rejects a maximum translation error at or above 1e−8.
 
 ## Run the experiments
 
@@ -38,7 +38,7 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [dense spring model](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/src/model/linear_springs.rs) uses unit masses. Set its two neighbor weights per row to $k/m$ to reproduce this acceleration law. Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [periodic stencil](../../cases/advanced/02-coupled-chain/model.rs) advances all columns from the same old state on the host or in a [resident CUDA block](../../cases/src/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
 ## Experiments and further checks
 

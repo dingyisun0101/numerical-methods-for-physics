@@ -16,7 +16,7 @@ $$
 \dot q=v,\qquad \dot v=-\omega^2 q,\qquad \omega=\sqrt{k/m},\qquad E=(mv^2+kq^2)/2.
 $$
 
-Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The [spring network](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/docs/MODEL.md) excludes nearly coincident endpoints.
+Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The model checks the separation bound before each transition and evaluates the force with `LinearSpring`.
 
 ## Checkpoint control
 

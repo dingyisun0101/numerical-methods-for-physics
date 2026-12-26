@@ -34,7 +34,7 @@ $$
 
 For semimajor axis $a>0$ and eccentricity $0<e<1$, start at periapsis with $\mathbf r=(a(1-e),0)$ and $\mathbf v=(0,\sqrt{\mu(1+e)/(a(1-e))})$. The initial dimensionless case uses $\mu=a=1$ and $e=0.6$. Exclude collisions, softening and external perturbations. Use a circular orbit separately to check the speed.
 
-The [radial power law](https://github.com/dingyisun0101/staged-physics/blob/f906a6a8632f7331b9152b1e61f3acd76a3d5253/src/law/radial.rs) supplies a signed scalar. Multiply the inward acceleration magnitude with the correct direction. Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
+The [orbital model](../../cases/basic/07-kepler/model.rs) supplies the inward vector acceleration. The suite supplies [signed kick and drift maps](https://github.com/dingyisun0101/staged-physics/blob/v0.2.2/src/splitting.rs). Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
 
 ## Experiments and further checks
 
