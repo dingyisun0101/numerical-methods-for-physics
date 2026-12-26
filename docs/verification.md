@@ -43,15 +43,54 @@ done
 
 The [campaign checker](../tools/verify_campaigns.py) pairs reports by model, objective and profile. It checks the 44 study identities, three separate Brownian crossover products and expected task counts. For each chain and packet trajectory, the provider must match the model and the confirmed device step count must equal the requested step count. A successful device probe alone cannot pass that check.
 
-Both checkers compare controls and seeds exactly, then compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. They also check the report links, execution summaries and SVG syntax. The checker reconciles each execution total with the per-plan record of valid bindings. For the oscillator, staged-compute validates each checkpoint on import and derives a comparison key that excludes the provider name. The checker verifies the SHA-256 digest of the opaque checkpoint bytes and requires exact equality of the two state keys. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
+Both checkers require matching study and trajectory precision and compare controls and seeds exactly. They compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. For the single-precision wave packet, the two FFT implementations accumulate rounding differences. The comparison uses an absolute or relative tolerance of $\min(0.002, 4N\,2^{-23})$ for that case alone, where $N$ is the longest trajectory in the study. This empirical allowance counts two transforms per step on each of the two backends. An initial allowance counting only one backend missed the full attenuation fit intercept and some resonance measurements. The saved comparison includes both the limit and the observed maximum absolute difference. Use the double-precision runs when small transmission differences matter. They also check the report links, execution summaries and SVG syntax. The checker reconciles each execution total with the per-plan record of valid bindings. For the oscillator, staged-compute validates each checkpoint on import and derives a comparison key that excludes the provider name. The checker verifies the SHA-256 digest of the opaque checkpoint bytes and requires exact equality of the two state keys. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
 
 For maintainers, `python3 tools/refresh_samples.py runs/full-cpu/results runs/quick-cpu/results` replaces the selected [sample data](../results/README.md) and the compact figures in the model guides. Review the accompanying interpretations and archive the paired comparison JSON files when updating published examples.
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
 
+## Workflow 0.22 and deferred precision
+
+The current cases use [registry releases](suite.md#packages-and-responsibilities). To compare single precision, add `--precision f32` to both invocations in the loop. Keep a separate output root for each precision. The comparison requires explicit precision metadata, which older archived runs lack.
+
+Each build produces 11 campaign reports and 46 products from 44 studies. The Brownian crossover contributes three replicates. The CPU and mixed jobs used logical CPUs 0–8. The CUDA tests ran on a GeForce RTX 4090 with the MPS active thread percentage set to 60. The chain and packet require confirmed GPU execution. The other eight cases run their equations on CPU in both builds.
+
+| Profile and simulation width | Tasks per build | Chain GPU steps | Packet GPU steps | Largest absolute CPU to mixed difference |
+| --- | ---: | ---: | ---: | ---: |
+| [Quick f64](../results/reference/workflow-022-quick-f64.json) | 543 | 13,824 | 16,028 | 1.52 × 10⁻¹³ |
+| [Quick f32](../results/reference/workflow-022-quick-f32.json) | 543 | 13,824 | 16,028 | 2.51 × 10⁻⁴ |
+| [Full f64](../results/reference/workflow-022-full-f64.json) | 876 | 52,224 | 67,056 | 2.91 × 10⁻¹³ |
+| [Full f32](../results/reference/workflow-022-full-f32.json) | 876 | 52,224 | 67,056 | 6.66 × 10⁻⁴ |
+
+The CPU and CUDA chain results matched exactly at both widths. The largest full single-precision difference occurred in the intercept of the wave packet's log transmission fit. These absolute differences span different quantities and units. Use the linked records to check the product of interest.
+
+### What changes when the study precision changes?
+
+The full CPU reports below use identical physical inputs and seed assignments within each pair. The temperature and exponent uncertainties are jackknife standard errors. Fit errors and finite-size bias still matter.
+
+| Estimate | Single precision | Double precision |
+| --- | ---: | ---: |
+| [Well transfer period](cases/05-quantum-wells.md) | 67.16541 | 67.16534 |
+| [Log transmission slope](cases/04-quantum-tunneling.md) | −1.81909 | −1.81922 |
+| [Capacitance versus spacing exponent](cases/09-capacitor.md) | −0.8307241 | −0.8307239 |
+| [Ising critical temperature](cases/08-ising.md) | 2.230 ± 0.025 | 2.251 ± 0.015 |
+| Ising magnetization exponent β | 0.081 ± 0.018 | 0.100 ± 0.014 |
+
+For Ising, the [indexed random generator](https://github.com/dingyisun0101/staged-math/blob/v0.6.0/src/random/indexed.rs) takes the highest 24 or 53 bits of a draw. The acceptance probability also uses the selected width. One different Metropolis decision can change the rest of a trajectory. Compare observables and uncertainties across widths. The table alone cannot isolate a systematic precision bias.
+
+### Precision and reuse
+
+A separate launcher check repeated the oscillator phase study at `f32` with `--reuse-from`. Workflow reused all three tasks and the exported sample CSV was byte-identical. With `--precision f64` and the same source run, it recomputed the tasks. The output trajectories changed. The checkpoint test also rejects restoration into a different representation. A `--quick --study pulse --precision f32 --require-gpu` chain run through `./physics` confirmed 768 CUDA steps and zero measured translation error.
+
+### Interpretation
+
+- The capacitor met its requested true residual in all 26 full and all 20 quick double-precision solves. At single precision every solve exceeded the requested residual. The largest scaled residual in the full single-precision sweep was $4.69\times10^{-7}$. See [the residual calculation](cases/09-capacitor.md) before using those estimates.
+- The full single-precision wells used 35 solves. The largest norm error was $2.10\times10^{-4}$ and the maximum relative difference between measured and predicted transfer periods was $5.51\times10^{-5}$.
+- Comparing the double-precision sample tables with the [prior revision](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/215ba751e52016e0b2a7a52ea461b776cf326f86/results), four pre-existing columns changed in the capacitor and well samples. The largest absolute change was below $2.14\times10^{-12}$. New columns report the numerical checks.
+
 ## Workflow 0.21 measurements
 
-The reference runs used Linux, Rust 1.101.0 and the [locked crates.io releases](suite.md). The CPU set contained nine logical CPUs. The CPU and mixed campaign batches shared a 14 GiB memory ceiling. The CUDA runs used an NVIDIA GeForce RTX 4090 with the MPS active thread percentage set to 60. This controls the execution resources available to clients. These checks measure numerical agreement, with no speedup or utilization claim.
+The earlier reference runs used Linux, Rust 1.101.0 and Workflow 0.21.0. The CPU set contained nine logical CPUs. The CPU and mixed campaign batches shared a 14 GiB memory ceiling. The CUDA runs used an NVIDIA GeForce RTX 4090 with the MPS active thread percentage set to 60. This controls the execution resources available to clients. These checks measure numerical agreement, with no speedup or utilization claim.
 
 | Paired profile | Numerical tasks per build | Chain GPU steps | Packet GPU steps | Largest absolute CPU to mixed difference |
 | --- | ---: | ---: | ---: | ---: |
@@ -62,11 +101,11 @@ Each build produced 11 campaign reports with 46 sets of tables, figures and summ
 
 A separate launcher test ran the full chain with `--gpu` and the full packet with `--require-gpu` using the automatically detected local libraries. Both reproduced the step counts and numerical comparisons above. With local CUDA library discovery disabled and no system NVRTC, the quick chain pulse still initialized the RTX 4090, recorded `NoGpuProvider` in its plan diagnostics and completed on CPU with zero GPU steps under `--gpu`. With the same missing provider, `--require-gpu` rejected the run without publishing a result.
 
-## Comparison with the preceding implementation
+## Historical comparison of Workflow 0.21 with its predecessor
 
 Across both profiles and both builds, the campaigns completed 2,838 numerical tasks. We compared the exports with the previous [quick](../results/reference/schema3-quick.json) and [full](../results/reference/schema3-full.json) runs, pairing each model, objective, profile and build. All 368 CSV tables and 184 SVG figures were byte-identical. All 184 study summaries and 44 answer files agreed after excluding execution metadata and the new checkpoint digest and comparison key. The original checkpoint bytes were included in that comparison.
 
-The [sample results](../results/README.md) now reference the new CPU run IDs. The measured values, fitted parameters and plotted points are unchanged. This comparison checks that moving numerical operations into the suite preserved known results. The independent physical checks below address the models themselves.
+For that migration, the measured values, fitted parameters and plotted points were unchanged. This comparison checks that moving numerical operations into the suite preserved known results. The independent physical checks below address the models themselves.
 
 ## Toolchain and archive checks
 

@@ -2,7 +2,7 @@
   "pulse": {
     "objective": "wave-transport",
     "study": "pulse",
-    "cpu_run": "20261226T120937.518234374Z",
+    "cpu_run": "20261226T200508.691491773Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -13,6 +13,7 @@
       "sound_speed": 0.9987082230005963,
       "group_velocity": 0.70882105696643,
       "reference_speed": 1.0
-    }
+    },
+    "precision": "f64"
   }
 }

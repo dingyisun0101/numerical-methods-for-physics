@@ -2,7 +2,7 @@
   "equation-of-state": {
     "objective": "equation-of-state",
     "study": "equation-of-state",
-    "cpu_run": "20261226T121040.230264028Z",
+    "cpu_run": "20261226T200537.159680047Z",
     "profile": "full",
     "series": 18,
     "estimates": {
@@ -197,12 +197,13 @@
         }
       ],
       "interpretation": "finite-window estimates"
-    }
+    },
+    "precision": "f64"
   },
   "transport": {
     "objective": "self-diffusion",
     "study": "transport",
-    "cpu_run": "20261226T121127.387674143Z",
+    "cpu_run": "20261226T200625.825223279Z",
     "profile": "full",
     "series": 6,
     "estimates": {
@@ -277,6 +278,7 @@
         }
       ],
       "interpretation": "finite-window estimates"
-    }
+    },
+    "precision": "f64"
   }
 }

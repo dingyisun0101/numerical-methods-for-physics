@@ -2,7 +2,7 @@
   "alternating": {
     "objective": "thermal-diffusion",
     "study": "alternating",
-    "cpu_run": "20261226T121024.373866299Z",
+    "cpu_run": "20261226T200518.340837901Z",
     "profile": "full",
     "series": 2,
     "estimates": {
@@ -18,12 +18,13 @@
         0.12396863961900531,
         -0.08287343490634307
       ]
-    }
+    },
+    "precision": "f64"
   },
   "relaxation": {
     "objective": "thermal-diffusion",
     "study": "relaxation",
-    "cpu_run": "20261226T121024.373866299Z",
+    "cpu_run": "20261226T200518.340837901Z",
     "profile": "full",
     "series": 12,
     "estimates": {
@@ -47,6 +48,7 @@
         1.0000000000000078,
         0.9999999999999681
       ]
-    }
+    },
+    "precision": "f64"
   }
 }

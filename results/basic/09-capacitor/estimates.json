@@ -2,15 +2,18 @@
   "spacing": {
     "objective": "finite-plate-capacitance",
     "study": "spacing",
-    "cpu_run": "20261226T121029.289377662Z",
+    "cpu_run": "20261226T201117.827402348Z",
     "profile": "full",
     "series": 9,
     "estimates": {
+      "CG runs above requested residual": 0,
       "log_slope": -0.8307238788319272
     },
     "fits": {
       "log_slope": -0.8307238788319272,
-      "preconditioner": "none"
-    }
+      "preconditioner": "none",
+      "unmet_cg_targets": 0
+    },
+    "precision": "f64"
   }
 }

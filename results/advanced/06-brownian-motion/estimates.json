@@ -2,7 +2,7 @@
   "crossover-14915577096469409718": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T121008.500473598Z",
+    "cpu_run": "20261226T200659.790624184Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -39,12 +39,13 @@
       "relaxation_time": 0.9997721895948889,
       "early": 1.9597679660387417,
       "late": 1.0650575560588995
-    }
+    },
+    "precision": "f64"
   },
   "crossover-15877125456079671685": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T121008.500473598Z",
+    "cpu_run": "20261226T200659.790624184Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -81,12 +82,13 @@
       "relaxation_time": 1.0127064438463547,
       "early": 1.9610255441460502,
       "late": 1.077499949135616
-    }
+    },
+    "precision": "f64"
   },
   "crossover-9746287020644123038": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T121008.500473598Z",
+    "cpu_run": "20261226T200659.790624184Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -123,6 +125,7 @@
       "relaxation_time": 1.0082853239524763,
       "early": 1.9597019140361944,
       "late": 1.063927638005499
-    }
+    },
+    "precision": "f64"
   }
 }

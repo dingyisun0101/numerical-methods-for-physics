@@ -19,6 +19,8 @@ The [four-by-four enumeration](enumeration.csv) is a separate control. The integ
 
 ![Binder cumulants and susceptibility for seven lattice sizes](scaling.svg)
 
+The [precision comparison](../../../docs/verification.md#what-changes-when-the-study-precision-changes) repeats the same 252 chains with single-precision acceptance decisions and measurements. Seed assignments match, but the sampled trajectories can diverge.
+
 ## Data and plots
 
 | Study | Measurements | Figure | Recorded curves |

@@ -2,7 +2,7 @@
   "resonances": {
     "objective": "barrier-transmission",
     "study": "resonances",
-    "cpu_run": "20261226T120939.494924283Z",
+    "cpu_run": "20261226T200510.704352793Z",
     "profile": "full",
     "series": 36,
     "estimates": {
@@ -30,6 +30,7 @@
           ]
         }
       ]
-    }
+    },
+    "precision": "f64"
   }
 }

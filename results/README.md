@@ -28,13 +28,15 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 - Each study CSV combines the simulation inputs and measured quantities, with one row per series. Read the seed column as an integer or text to preserve every digit. Each Brownian crossover replicate has its own files.
 - Each SVG is the figure exported by the corresponding study. Some figures illustrate one trajectory from a larger sweep. Use the full table for comparisons across parameters.
-- Each `estimates.json` records the source run ID, study, number of series, estimates and fit diagnostics. The values are copied from the reports at the precision they recorded.
+- Each `estimates.json` records the source run ID, study, simulation precision, number of series, estimates and fit diagnostics. The values are copied from the reports at the precision they recorded.
 - Selected `-samples.csv` files include time histories. The commands on each page regenerate complete curves, including those too large to include here. New report directories go under `runs/results/` by default and leave these examples untouched.
 
 ## Measurement history
 
-The [full comparison](reference/workflow-021-full.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/workflow-021-quick.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
+The [full comparison](reference/workflow-022-full-f64.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/workflow-022-quick-f64.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
 
-The previous schema 3 implementation has separate [full](reference/schema3-full.json) and [quick](reference/schema3-quick.json) comparisons.
+The [single-precision full](reference/workflow-022-full-f32.json) and [single-precision compact](reference/workflow-022-quick-f32.json) comparisons cover the same studies. Check [the precision limits](../docs/verification.md#interpretation) before interpreting their differences.
+
+The previous Workflow 0.21 [full](reference/workflow-021-full.json) and [compact](reference/workflow-021-quick.json) comparisons remain available. The preceding schema 3 implementation has separate [full](reference/schema3-full.json) and [quick](reference/schema3-quick.json) comparisons.
 
 The [original full runs](reference/full.json), [five study upgrades](reference/upgrades.json) and [original compact runs](reference/verification.json) document earlier implementations. Their [historical analysis](../docs/verification-legacy.md) uses a different GPU counter.

@@ -2,19 +2,20 @@
   "phase": {
     "objective": "period-scaling",
     "study": "phase",
-    "cpu_run": "20261226T120947.050035429Z",
+    "cpu_run": "20261226T200716.675053038Z",
     "profile": "full",
     "series": 2,
     "estimates": {
       "forward verified restart steps": 200,
       "symplectic verified restart steps": 200
     },
-    "fits": []
+    "fits": [],
+    "precision": "f64"
   },
   "period-law": {
     "objective": "period-scaling",
     "study": "period-law",
-    "cpu_run": "20261226T120947.050035429Z",
+    "cpu_run": "20261226T200716.675053038Z",
     "profile": "full",
     "series": 144,
     "estimates": {
@@ -110,6 +111,7 @@
           "max_abs_log_residual": 5.703882233087931e-06
         }
       }
-    ]
+    ],
+    "precision": "f64"
   }
 }
