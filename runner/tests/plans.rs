@@ -80,6 +80,19 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                     let campaign = &check(model, &args)?[0];
                     assert_eq!(campaign.studies, plan.studies);
                     assert_eq!(campaign.members.len(), plan.studies.len());
+                    // Changing precision must preserve the scientific design and device policy.
+                    let mut single_args = args.clone();
+                    single_args.extend(["--precision", "f32"]);
+                    let narrow = &check(model, &single_args)?[0];
+                    assert_eq!(narrow.studies, campaign.studies);
+                    assert_eq!(narrow.members.len(), campaign.members.len());
+                    for (single, original) in narrow.members.iter().zip(&campaign.members) {
+                        assert_eq!(original.precision, scientific_workflow::Precision::Double);
+                        assert_eq!(single.precision, scientific_workflow::Precision::Single);
+                        assert_eq!(single.id, original.id);
+                        assert_eq!(single.numerical_tasks()?, original.numerical_tasks()?);
+                        assert_eq!(single.placements, original.placements);
+                    }
                     *total += campaign.numerical_tasks()?;
                     for (study, member) in plan.studies.iter().zip(&campaign.members) {
                         assert_eq!(member.id, *study);

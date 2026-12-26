@@ -1,6 +1,7 @@
 //! Estimates from observed states. Only the error diagnostics use the analytic solution.
 use crate::{Parameters, Result, Sample};
 use serde::Serialize;
+use staged_physics::compute::{Precision, specialize};
 use std::f64::consts::TAU;
 
 /// Diagnostics through the selected common physical time, inclusive.
@@ -20,7 +21,26 @@ pub struct Metrics {
 }
 
 pub fn measure(p: Parameters, series: &[Sample], at_time: Option<f64>) -> Result<Metrics> {
+    measure_recorded(p, series, at_time, Precision::Double)
+}
+
+/// Check the initial displacement in the representation of the recorded state.
+pub fn measure_recorded(
+    p: Parameters,
+    series: &[Sample],
+    at_time: Option<f64>,
+    precision: Precision,
+) -> Result<Metrics> {
     p.validate()?;
+    let expected = precision.prepare(|manifest| {
+        specialize!(manifest, |_fields, Real| {
+            let origin = match p.equation {
+                crate::Equation::Anchored { rest_length } => rest_length as Real,
+                crate::Equation::Displacement => 0.,
+            };
+            crate::model::report((origin + p.amplitude as Real) - origin)
+        })
+    });
     let Some(first) = series.first() else {
         return Err("empty trajectory".into());
     };
@@ -30,7 +50,7 @@ pub fn measure(p: Parameters, series: &[Sample], at_time: Option<f64>) -> Result
     if !end_time.is_finite() || n == 0 || n >= series.len() || !close(series[n].time, end_time) {
         return Err("requested time is absent from trajectory".into());
     }
-    if !close(first.q, p.amplitude) || first.v != 0. || first.energy <= 0. {
+    if !close(first.q, expected) || first.v != 0. || first.energy <= 0. {
         return Err("wrong initial conditions".into());
     }
     let omega = p.omega();

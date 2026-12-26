@@ -139,6 +139,12 @@ fn observations(ctx: &TaskContext, model: &str) -> UnitResult<(Vec<Observation>,
     if rows.is_empty() {
         return Err("missing calculation dependencies".into());
     }
+    if results
+        .iter()
+        .any(|o| o.usage.precision != results[0].usage.precision)
+    {
+        return Err("inconsistent precision within a calculation study".into());
+    }
     Ok((results, rows))
 }
 
@@ -234,7 +240,7 @@ pub fn analyze() -> UnitResult {
     fs::write(
         path("summary.json"),
         serde_json::to_vec_pretty(
-            &json!({"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":"f64","execution":execution,"fits":fits,"series":series}),
+            &json!({"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":results[0].usage.precision,"execution":execution,"fits":fits,"series":series}),
         )?,
     )?;
     let mut traces = BufWriter::new(fs::File::create(path("samples.csv"))?);

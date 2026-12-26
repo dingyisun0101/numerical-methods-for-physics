@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from compare import compare, require
+from compare import compare, packet_tolerance, require
 
 ROOT = Path(__file__).resolve().parents[1]
 ACCELERATED = {"coupled-chain": "cuda-periodic-euler", "quantum-tunneling": "cuda-spectral"}
@@ -61,8 +61,10 @@ def verify(cpu_root, gpu_root, profile):
                             f"Incomplete resident execution for {model}/{name}")
             else:
                 require(steps == 0, f"Unexpected accelerator work for {model}/{name}")
-            products.append(dict(product=name, series=count, mixed_providers=sorted(providers),
+            products.append(dict(product=name, precision=summary["precision"], series=count,
+                                 mixed_providers=sorted(providers),
                                  gpu_steps=steps,
+                                 packet_tolerance=packet_tolerance(summary),
                                  max_absolute_difference=error))
         records.append(dict(model=model, objective=objective, cpu_run=cpu[key].name,
                             mixed_run=gpu[key].name, devices=sorted(devices), products=products))

@@ -87,7 +87,19 @@ pub fn analyze() -> UnitResult {
         if samples.len() as u64 != recording.final_iteration() + 1 {
             return Err("missing terminal sample".into());
         }
-        let metrics = analysis::measure(conditions.parameters, &samples, settings.at_time)?;
+        let metrics = analysis::measure_recorded(
+            conditions.parameters,
+            &samples,
+            settings.at_time,
+            match conditions.usage.precision {
+                scientific_workflow::Precision::Single => {
+                    scientific_workflow::staged::compute::Precision::Single
+                }
+                scientific_workflow::Precision::Double => {
+                    scientific_workflow::staged::compute::Precision::Double
+                }
+            },
+        )?;
         rows.push(Row {
             task: recording.task().into(),
             conditions,
@@ -233,7 +245,13 @@ fn publish(folder: &Path, study: Study, objective: &Value, rows: &[Row]) -> Unit
     let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
     let accelerated = usage.filter(|u| u.gpu_steps > 0).count();
     let first = &rows[0].conditions.usage;
-    let summary = json!({"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":"f64",
+    if rows
+        .iter()
+        .any(|r| r.conditions.usage.precision != first.precision)
+    {
+        return Err("inconsistent precision within an oscillator study".into());
+    }
+    let summary = json!({"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":first.precision,
         "execution":{"mode":first.mode,"cuda_build":cfg!(feature="cuda"),"devices":devices,
                      "fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),
                      "trajectories_with_gpu_steps":accelerated},

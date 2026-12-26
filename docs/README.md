@@ -9,14 +9,15 @@ These examples teach the **staged-science suite and Scientific Workflow** throug
 | I want to learn how to… | Start here | What to inspect |
 | --- | --- | --- |
 | Turn a physical model into a Workflow study | [Oscillator walkthrough](workflow-and-campaigns.md) | Follow a sweep through the model, recording schedule, fit and saved report |
+| Choose precision at simulation time | [Workflow precision](execution.md#choose-precision) | Follow the study setting through [deferred type manifestation](suite.md#deferred-type-manifestation) to the reported values |
 | Return a typed calculation result | [Capacitor](cases/09-capacitor.md) | Follow the residual and two capacitance estimates through the [result reader](../runner/src/studies.rs) |
-| Build and reuse a numerical update | [Coupled chain](../cases/advanced/02-coupled-chain/model.rs) | Prepare the spring model once per trajectory, advance it repeatedly and observe positions |
+| Build and reuse a numerical update | [Coupled chain](../cases/advanced/02-coupled-chain/algorithm.rs) | Prepare the spring model once per trajectory, advance it repeatedly and observe positions |
 | Save a numerical state and verify a restart | [Oscillator checkpoint](cases/01-harmonic-oscillator.md#checkpoint-control) | Compare the continuous and restored trajectories starting at step 200 |
 | Reuse prior work in a new study run | [Task reuse](execution.md#reuse-completed-tasks) | Give Workflow a source run ID and inspect which tasks it reused |
 | Repeat a graph with two independent analyses | [Brownian motion](cases/06-brownian-motion.md) | Track a shared calculation result through both estimates in each replicate |
 | Check whether numerical work reached CUDA | [Coupled chain](cases/02-coupled-chain.md) or [quantum tunneling](cases/04-quantum-tunneling.md) | Check provider, placement and confirmed steps using the [execution guide](execution.md) |
 | Combine independent random trials in one fit | [Ising scaling](cases/08-ising.md) | Match the swept sizes, temperatures and seeds to the Binder crossings and uncertainty estimates |
-| Use individual algorithms in an existing solver | [Capacitor](../cases/basic/09-capacitor/model.rs) and [fluid](../cases/advanced/10-lennard-jones/model.rs) | Supply a stencil to conjugate gradients or compose a Verlet step from kicks, drift and periodic pair forces |
+| Use individual algorithms in an existing solver | [Capacitor](../cases/basic/09-capacitor/algorithm.rs) and [fluid](../cases/advanced/10-lennard-jones/algorithm.rs) | Supply a stencil to conjugate gradients or compose a Verlet step from kicks, drift and periodic pair forces |
 
 The [feature coverage guide](suite.md) maps every case to the APIs it calls and identifies missing examples. The [verification report](verification.md) separates numerical agreement from scientific accuracy.
 

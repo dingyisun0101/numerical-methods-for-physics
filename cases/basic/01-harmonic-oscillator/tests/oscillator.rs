@@ -10,7 +10,7 @@ struct Oscillator {
 }
 impl Oscillator {
     fn start(p: Parameters, ctx: &ExecutionContext) -> Result<Self> {
-        let definition = Definition::declare(p)?;
+        let definition = Definition::resolve(p, ctx)?;
         let plan = definition.program.prepare(ctx)?;
         let schema = definition.schema(&plan)?;
         let run = plan.instantiate(&definition.inputs)?;
@@ -181,5 +181,28 @@ fn serialized_restart_matches_continuous_state_and_checks_revision() -> Result<(
             restored.advance()?;
         }
     }
+    Ok(())
+}
+
+#[test]
+fn precision_changes_the_update_and_is_part_of_restart_compatibility() -> Result<()> {
+    use staged_physics::compute::Precision;
+    let narrow = ExecutionContext::declare().with_precision(Precision::Single);
+    let wide = ExecutionContext::declare().with_precision(Precision::Double);
+    let p = base(Method::Symplectic, 0.03);
+    let mut single = Oscillator::start(p, &narrow)?;
+    let mut double = Oscillator::start(p, &wide)?;
+    for _ in 0..17 {
+        single.advance()?;
+        double.advance()?;
+    }
+    let a = single.sample()?.q;
+    let b = double.sample()?.q;
+    assert_ne!(a, b);
+    assert!((a - b).abs() < 1e-5);
+    let bytes = single.checkpoint()?;
+    assert!(Oscillator::restore(p, &wide, &bytes).is_err());
+    let restored = Oscillator::restore(p, &narrow, &bytes)?;
+    assert_eq!(restored.sample()?.q, a);
     Ok(())
 }

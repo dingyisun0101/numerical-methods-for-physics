@@ -22,7 +22,7 @@ Each of the three crossover replicates has 65,536 particles in each of two ensem
 
 Study inputs include [`crossover`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/parameters.json), [`step-bias`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/step-bias/wf_configs/parameters.json), [`diffusion`](../../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/diffusion/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/advanced/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/advanced/06-brownian-motion/algorithm.rs) · [Settings and analysis](../../cases/advanced/06-brownian-motion/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 Each member evolves two independent ensembles of equal size, one initially thermal and one at rest. The velocity decay fit uses positive correlations through 1.5 relaxation times. The displacement fit starts at six relaxation times. Compare `D_msd` and `D_gk` with `D_reference`. The diffusion study groups three independent seeds at each friction and temperature. Its reported standard errors measure variation between seeds.
 
@@ -40,7 +40,7 @@ $$
 
 Set $x(0)=0$. Use a Maxwellian velocity component of variance $s^2=k_BT/m$ for equilibrium measurements. A separate relaxation study starts at $v(0)=0$. Keep the two ensembles distinct.
 
-For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
+For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.4.0/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
 
 ## Experiments and further checks
 

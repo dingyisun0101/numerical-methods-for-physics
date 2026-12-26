@@ -14,9 +14,10 @@ pub const HELP: &str = "Usage
   ./physics devices
   ./physics export RUN_ID
   ./physics check|run MODEL [OBJECTIVE]
-      [--quick] [--study NAME [--reuse-from RUN_ID]] [--gpu|--require-device|--require-gpu]
+      [--quick] [--precision f32|f64] [--study NAME [--reuse-from RUN_ID]] [--gpu|--require-device|--require-gpu]
 
 Run all objectives for one model on CPU. Use --quick for smaller inputs.
+The study selects real precision. --precision overrides it for this run.
 Use --gpu to prefer CUDA, --require-device to require initialization, or
 --require-gpu to require numerical CUDA steps on the chain or wave packet.
 Use --reuse-from with a prior standalone study in the same store.
@@ -34,6 +35,7 @@ enum Policy {
     Require,
 }
 struct Options<'a> {
+    precision: Option<scientific_workflow::Precision>,
     check: bool,
     folder: &'static str,
     campaign: Option<&'a str>,
@@ -64,12 +66,16 @@ impl<'a> Options<'a> {
             "lennard-jones" => "cases/advanced/10-lennard-jones/campaigns",
             _ => return Err(HELP.into()),
         };
+        let mut precision = None;
         let mut quick = false;
         let mut reuse = None;
         let (mut campaign, mut study, mut policy) = (None, None, Policy::Cpu);
         while let Some(arg) = args.next() {
             match arg {
                 "--quick" if !quick => quick = true,
+                "--precision" if precision.is_none() => {
+                    precision = Some(args.next().ok_or(HELP)?.parse()?)
+                }
                 id if campaign.is_none() && slug(id) => campaign = Some(id),
                 "--gpu" if policy == Policy::Cpu => policy = Policy::Mixed,
                 "--require-device" if policy == Policy::Cpu => policy = Policy::Device,
@@ -101,6 +107,7 @@ impl<'a> Options<'a> {
             return Err("--reuse-from requires --study NAME".into());
         }
         Ok(Self {
+            precision,
             reuse,
             check,
             folder,
@@ -116,6 +123,9 @@ const ACCELERATED: &[&str] = &["coupled-chain", "quantum-tunneling"];
 
 fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered> {
     let mut project = Project::new(source, root)?.parallel_sweeps();
+    if let Some(precision) = settings.precision {
+        project = project.precision(precision);
+    }
     if settings.quick {
         project = project.profile("quick")?;
     }
@@ -284,6 +294,9 @@ mod tests {
     #[test]
     fn reject_conflicts_and_traversal() {
         for extra in [
+            "--precision",
+            "--precision f16",
+            "--precision f32 --precision f64",
             "--gpu --require-gpu",
             "--gpu --require-device",
             "--require-gpu",
@@ -309,6 +322,7 @@ mod tests {
             .join("../cases/advanced/08-ising/campaigns/critical-behavior");
         for (quick, largest) in [(false, 64), (true, 24)] {
             let options = Options {
+                precision: Some(scientific_workflow::Precision::Single),
                 check: true,
                 folder: "",
                 campaign: None,
@@ -327,6 +341,7 @@ mod tests {
                 )?)?)
             };
             let graph = read("study.json")?;
+            assert_eq!(graph["precision"], "f32");
             let runtime = read("runtime.json")?;
             assert_eq!(
                 graph["phases"]["simulate"]["max_concurrency"],
@@ -357,6 +372,7 @@ mod tests {
             .join("../cases/advanced/02-coupled-chain/campaigns/wave-transport");
         for policy in [Policy::Cpu, Policy::Mixed, Policy::Device, Policy::Require] {
             let options = Options {
+                precision: None,
                 check: true,
                 folder: "",
                 campaign: None,

@@ -16,7 +16,7 @@
 
 Study inputs include [`ellipse`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/ellipse/wf_configs/parameters.json), [`integrators`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/integrators/wf_configs/parameters.json), [`periods`](../../cases/basic/07-kepler/campaigns/orbital-laws/studies/periods/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/basic/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/07-kepler/algorithm.rs) · [Settings and analysis](../../cases/basic/07-kepler/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The reduced gravitational parameter is one. The ellipse fit has a free center and orientation. Compare `focus_offset`, `turning_axis` and `area_rate_error` with the trajectory. The period fit uses interpolated periapses, measured axes and Verlet trajectories. Circular controls omit the periapsis diagnostics. The integration study uses the same number of steps at each resolution, so its final times differ.
 
@@ -34,7 +34,7 @@ $$
 
 For semimajor axis $a>0$ and eccentricity $0<e<1$, start at periapsis with $\mathbf r=(a(1-e),0)$ and $\mathbf v=(0,\sqrt{\mu(1+e)/(a(1-e))})$. The initial dimensionless case uses $\mu=a=1$ and $e=0.6$. Exclude collisions, softening and external perturbations. Use a circular orbit separately to check the speed.
 
-The [orbital model](../../cases/basic/07-kepler/model.rs) supplies the inward vector acceleration. The suite supplies [signed kick and drift maps](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/src/splitting.rs). Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
+The [orbital model](../../cases/basic/07-kepler/algorithm.rs) supplies the inward vector acceleration. The suite supplies [signed kick and drift maps](https://github.com/dingyisun0101/staged-physics/blob/v0.4.0/src/splitting.rs). Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
 
 ## Experiments and further checks
 

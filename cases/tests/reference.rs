@@ -1,7 +1,21 @@
 //! Independent references, limiting regimes and deterministic reproducibility.
 use physics_models::*;
 use serde_json::json;
-use staged_math::compute::ExecutionContext;
+use staged_math::compute::{ExecutionContext, Precision};
+
+fn check_single(data: &Data) -> Result<()> {
+    data.validate()?;
+    // A widened report must represent actual single-precision measurements.
+    for value in data
+        .values
+        .values()
+        .copied()
+        .chain(data.curves.values().flatten().flat_map(|&(x, y)| [x, y]))
+    {
+        assert_eq!(value, f64::from(value as f32));
+    }
+    Ok(())
+}
 
 /// These models only suspend at completed, immediately resumable blocks.
 fn finish<F: std::future::Future>(work: F) -> F::Output {
@@ -18,6 +32,8 @@ macro_rules! trial {
     (async $module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
+        let single = ExecutionContext::declare().with_precision(Precision::Single);
+        check_single(&finish($module::solve(&p, 342_109, &single, async || {}))?)?;
         let row = finish($module::solve(
             &p,
             342_109,
@@ -30,6 +46,8 @@ macro_rules! trial {
     ($module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
+        let single = ExecutionContext::declare().with_precision(Precision::Single);
+        check_single(&$module::solve(&p, 342_109, &single)?)?;
         let row = $module::solve(&p, 342_109, &ExecutionContext::declare())?;
         row.validate()?;
         row
@@ -84,6 +102,20 @@ fn free_packet_phase_and_box_transfer() -> Result<()> {
     );
     assert!(box_result["grid_error"] < 0.0002);
     assert!((box_result["measured_period"] / box_result["predicted_period"] - 1.).abs() < 0.001);
+    Ok(())
+}
+
+#[test]
+fn fine_well_resolves_parity_and_transfer_in_single_precision() -> Result<()> {
+    let p: quantum_wells::Settings = serde_json::from_value(json!({
+        "n":511, "length":8., "height":1., "width":1., "steps":16000, "step":0.04
+    }))?;
+    let ctx = ExecutionContext::declare().with_precision(Precision::Single);
+    let row = quantum_wells::solve(&p, 0, &ctx)?;
+    assert!(row["gap"] > 100. * row["residual"]);
+    assert!(row["parity_0"] > 0.99 && row["parity_1"] < -0.99);
+    assert!(row["norm_error"] < 0.001);
+    assert!((row["measured_period"] / row["predicted_period"] - 1.).abs() < 0.001);
     Ok(())
 }
 

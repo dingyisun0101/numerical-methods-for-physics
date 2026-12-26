@@ -17,6 +17,9 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
     let m = &s["series"][0]["metrics"];
     let mut rows = vec![];
     let mut add = |label: &str, value: &Value| rows.push((label.to_string(), value.clone()));
+    if let Some(count) = f.get("unmet_cg_targets") {
+        add("CG runs above requested residual", count);
+    }
     match study {
         "period-law" | "convergence" => {
             for fit in f.as_array().into_iter().flatten() {
@@ -204,7 +207,11 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
             write!(links, r#"<a href="{name}">{label}</a>"#)?;
         }
         let values = estimates(s);
-        numbers[id] = json!({"estimates":values.iter().cloned().collect::<serde_json::Map<_,_>>(),"execution":s["execution"]});
+        let precision = match s["precision"].as_str() {
+            Some(width @ ("f32" | "f64")) => width,
+            _ => return Err(format!("Missing or unknown execution precision in {id}").into()),
+        };
+        numbers[id] = json!({"precision":precision,"estimates":values.iter().cloned().collect::<serde_json::Map<_,_>>(),"execution":s["execution"]});
         for (label, v) in values {
             displayed = true;
             let display = v.as_f64().map_or_else(
@@ -227,7 +234,7 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
         write!(
             details,
             r#"<section><h2 id="{id}">{id}</h2><nav>{links}</nav>
-<p>{} trajectories · {} confirmed GPU steps</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
+<p>{precision} · {} trajectories · {} confirmed GPU steps</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
             s["execution"]["trajectories"].as_u64().unwrap_or(0),
             s["execution"]["gpu_steps"].as_u64().unwrap_or(0)
         )?;
@@ -262,7 +269,7 @@ mod tests {
                 fs::write(tmp.path().join(format!("{product}-{ext}")), "test")?;
             }
             summaries.push(
-                json!({"study":"crossover","product":product,"model":"brownian-motion",
+                json!({"precision":"f32","study":"crossover","product":product,"model":"brownian-motion",
                 "series":[{"seed":seed,"metrics":{"D_msd_late":seed as f64/10.}}]}),
             );
         }
@@ -275,6 +282,8 @@ mod tests {
                 result["studies"][&product]["estimates"]["D_msd_late"],
                 seed as f64 / 10.
             );
+            assert_eq!(result["studies"][&product]["precision"], "f32");
+            assert!(html.contains("f32 · "));
             assert!(html.contains(&format!("{product}-figure.svg")));
         }
         Ok(())
@@ -284,7 +293,7 @@ mod tests {
     fn report_links_the_export_and_keeps_unresolved_fits() -> UnitResult {
         let tmp = tempfile::tempdir()?;
         let folder = tmp.path();
-        let study = json!({"study":"scaling","model":"ising",
+        let study = json!({"precision":"f64","study":"scaling","model":"ising",
             "objective":{"question":"Is T < 3?","profile":"quick"},
             "fits":{"Tc":2.26916789, "beta":null, "jackknife_se":{"Tc":0.01}},
             "execution":{"trajectories":140, "gpu_steps":0}});

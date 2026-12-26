@@ -9,6 +9,7 @@ publish.workspace = true
 cuda = ["staged-physics/cuda"]
 
 [dependencies]
+num-traits = "0.2.19"
 staged-physics.workspace = true
 staged-math.workspace = true
 serde.workspace = true

@@ -16,7 +16,7 @@
 
 Study inputs include [`cooling`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/cooling/wf_configs/parameters.json), [`alternating`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/grid/wf_configs/parameters.json), [`relaxation`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/spreading/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/basic/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/03-heat-equation/algorithm.rs) · [Settings and analysis](../../cases/basic/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Mode zero in the input selects a localized pulse. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
 
@@ -32,7 +32,7 @@ Start with $T(x,0)=T_0+A\cos(qx)$, where $q=2\pi j/L$ and $j\ne0$. The continuum
 
 ## A periodic field as a check on the stencil
 
-Run `./physics run heat-equation --study alternating`. The [implementation](../../cases/basic/03-heat-equation/model.rs) represents alternating signs as a one-dimensional `Field<f64>` indexed in periodic site order. One staged update multiplies this field by the known amplification factor $1-4r$, where $r=Dh/a^2$, for the highest frequency. A second calculation evolves the original neighbor stencil. The final `field_error` is the largest absolute difference over all sites. Check the one-step factors of −0.8 and −1.2 in `answers.json`. Agreement in the second case confirms that the unstable mode grows as predicted.
+Run `./physics run heat-equation --study alternating`. The [implementation](../../cases/basic/03-heat-equation/algorithm.rs) represents alternating signs as a one-dimensional real field in the [study precision](../execution.md#choose-precision) indexed in periodic site order. One staged update multiplies this field by the known amplification factor $1-4r$, where $r=Dh/a^2$, for the highest frequency. A second calculation evolves the original neighbor stencil. The final `field_error` is the largest absolute difference over all sites. Check the one-step factors of −0.8 and −1.2 in `answers.json`. Agreement in the second case confirms that the unstable mode grows as predicted.
 
 ## Experiments and further checks
 

@@ -13,6 +13,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         equation: Equation::Displacement,
     };
     let usage = Usage {
+        precision: scientific_workflow::Precision::Double,
         plans: Vec::new(),
         threads: 1,
         mode: "Cpu".into(),

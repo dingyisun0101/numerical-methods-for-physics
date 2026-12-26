@@ -15,11 +15,26 @@ Run from the repository root. The two builds share scientific settings, precisio
 | Choice | Behavior |
 | --- | --- |
 | Default | The host build needs no CUDA libraries. |
+| `--precision f32` or `--precision f64` | Override the study precision for this invocation on CPU or GPU. |
 | `--gpu` | Enable CUDA and prefer resident execution for the chain and wave packet. A missing provider permits a CPU plan. |
 | `--require-device` | Require successful GPU initialization. CPU operations are allowed for every model. |
 | `--require-gpu` | Require GPU placement of the chain or wave packet evolution. Reject the eight host-only models and fail if the requested provider is unavailable. Analysis still runs on CPU. |
 | `devices` | Report visible CPU capacity and probe the first visible CUDA device. |
 | `check` | Validate the graph and its linked registrations without initializing a device or starting the experiment. |
+
+## Choose precision
+
+Set the top-level `"precision"` in a study's `wf_configs/study.json` to `"f32"` or `"f64"`. The default is `"f64"` when the key is absent. The setting applies to the entire study, including every point in a sweep. You can try another width without editing any files.
+
+```sh
+./physics check heat-equation --study alternating --precision f32
+./physics run heat-equation --study alternating --precision f32
+./physics run quantum-tunneling --quick --precision f32 --require-gpu
+```
+
+The command line overrides every selected study. The input files stay unchanged. Check the per-study `precision` in `answers.json`, the HTML report and each summary. The trajectory's `usage.precision` identifies the choice used by the executor. Switching widths changes the task reuse key. Restart a checkpoint with its original precision.
+
+Use double precision for the reference comparisons. Single precision changes roundoff, which can dominate a small splitting, a long integration or a solver's stopping target. The numerical checks account for the chosen width and record relevant error limits. The [capacitor](cases/09-capacitor.md) reports how many true residuals exceed the requested tolerance. Use the actual errors when interpreting a fit. A completed campaign alone does not establish convergence.
 
 ## Check for numerical GPU work
 
@@ -27,7 +42,7 @@ Read the study's `-summary.json`. Its `execution.devices` lists initialized devi
 
 Inspect `usage.plans[].runs[]` for each managed binding. The chain provider is `cuda-periodic-euler` and the packet provider is `cuda-spectral`. A resumed binding records its starting iteration separately. The oscillator phase control executes 400 original steps and replays the final 200 steps. Its execution total of 600 includes both bindings, while its physical trajectory still ends at step 400.
 
-The [spectral](https://github.com/dingyisun0101/staged-math/blob/v0.5.0/src/spectral/resident.rs) and [periodic](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/src/periodic/resident.rs) providers keep the pulse batch or complex wave state on one device until an observation is due. GPU execution requires the NVIDIA driver and CUDA 12 NVRTC. The wave packet also uses double-precision cuFFT. The [periodic chain kernel](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/src/periodic/ring.cu) reads the two neighbors of each site directly. Both providers synchronize before confirming a block. An execution failure stops the calculation.
+The [spectral](https://github.com/dingyisun0101/staged-math/blob/v0.6.0/src/spectral/resident.rs) and [periodic](https://github.com/dingyisun0101/staged-physics/blob/v0.4.0/src/periodic/resident.rs) providers keep the pulse batch or complex wave state on one device until an observation is due. GPU execution requires the NVIDIA driver and CUDA 12 NVRTC. The wave packet also uses double-precision cuFFT. The [periodic chain kernel](https://github.com/dingyisun0101/staged-physics/blob/v0.4.0/src/periodic/ring.cu) reads the two neighbors of each site directly. Both providers synchronize before confirming a block. An execution failure stops the calculation.
 
 For a system installation on the default loader path, no extra settings are needed. On Linux with an NVIDIA driver, the launcher also recognizes the following optional wheel installation in this repository. Install it once if CUDA 12 user libraries are missing.
 
@@ -80,6 +95,6 @@ Run a standalone study and copy the ID printed after `Workflow run` into the sec
 ./physics run harmonic-oscillator --study phase --reuse-from RUN_ID
 ```
 
-Keep the same output root, build and inputs. The [launcher](../runner/src/launch.rs) calls `Project::reuse_from`. Workflow resolves the source execution in the archive. The source must be a standalone study with raw data available. Workflow [checks compatibility](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.21.0/docs/guide/11-reusing-results.md) for individual tasks. Tasks without a matching receipt run again. The new run gets its own ID and report. The launcher prints how many tasks Workflow reused. To identify them, inspect `store/<new-id>/records/status.json` under the output root. A reused task’s `output_directory` points into `reuse/<source-id>/`. The report follows the current run’s verified receipts so that archived products from incompatible tasks stay out of the results.
+Keep the same output root, build and inputs. The [launcher](../runner/src/launch.rs) calls `Project::reuse_from`. Workflow resolves the source execution in the archive. The source must be a standalone study with raw data available. Workflow [checks compatibility](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.0/docs/guide/11-reusing-results.md) for individual tasks. Tasks without a matching receipt run again. The new run gets its own ID and report. The launcher prints how many tasks Workflow reused. To identify them, inspect `store/<new-id>/records/status.json` under the output root. A reused task’s `output_directory` points into `reuse/<source-id>/`. The report follows the current run’s verified receipts so that archived products from incompatible tasks stay out of the results.
 
 Use `export` to recover a completed report, `--reuse-from` to start a new run with compatible task results, and the [oscillator checkpoint](cases/01-harmonic-oscillator.md#checkpoint-control) to study how a numerical trajectory continues from an intermediate state.

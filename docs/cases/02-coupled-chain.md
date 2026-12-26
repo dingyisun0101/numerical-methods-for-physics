@@ -20,7 +20,7 @@ Up to 256 lattice sites and 6,144 integration steps. Open `index.html` in the pr
 
 Study inputs include [`pulse`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/pulse/wf_configs/parameters.json), [`resolution`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/resolution/wf_configs/parameters.json), [`dispersion`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/dispersion/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/advanced/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/advanced/02-coupled-chain/algorithm.rs) · [Settings and analysis](../../cases/advanced/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 Every study uses three reference columns in a unit-mass spring network. A mean-free pulse excites the cosine modes in the first. The real and imaginary parts of a traveling packet occupy the next two. The `pulse` study adds a column for each remaining origin. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first three positive wave numbers, so its finite-size bias matters.
 
@@ -38,7 +38,7 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [periodic stencil](../../cases/advanced/02-coupled-chain/model.rs) advances all columns from the same old state on the host or in a [resident CUDA block](https://github.com/dingyisun0101/staged-physics/blob/v0.3.0/src/periodic/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [periodic stencil](../../cases/advanced/02-coupled-chain/algorithm.rs) advances all columns from the same old state on the host or in a [resident CUDA block](https://github.com/dingyisun0101/staged-physics/blob/v0.4.0/src/periodic/ring.cu). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
 ## Experiments and further checks
 

@@ -6,7 +6,7 @@ import unittest
 import hashlib
 from pathlib import Path
 
-from compare import check_plans, check_summary, checkpoint_content, difference
+from compare import check_plans, check_summary, checkpoint_content, difference, packet_tolerance
 
 
 def checkpoint(wire, key=b"state"):
@@ -15,6 +15,21 @@ def checkpoint(wire, key=b"state"):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_only_single_precision_fft_uses_accumulated_roundoff(self):
+        summary = dict(precision="f32", model="quantum-tunneling",
+                       series=[dict(parameters=dict(steps=800))])
+        tol = packet_tolerance(summary)
+        self.assertEqual(tol, 4 * 800 * 2**-23)
+        summary["series"][0]["parameters"]["steps"] = 100_000
+        self.assertEqual(packet_tolerance(summary), 0.002)
+        self.assertEqual(difference(0., tol, "norm", tol), tol)
+        with self.assertRaises(ValueError):
+            difference(0., tol * 2, "norm", tol)
+        summary["precision"] = "f64"
+        self.assertEqual(packet_tolerance(summary), 0.)
+        summary.update(precision="f32", model="coupled-chain")
+        self.assertEqual(packet_tolerance(summary), 0.)
+
     def test_compare_validated_state_across_opaque_formats(self):
         cpu = checkpoint_content(checkpoint(b"host"))
         mixed = checkpoint_content(checkpoint(b"rayon"))
@@ -48,14 +63,18 @@ class ComparisonTests(unittest.TestCase):
     def test_device_initialization_does_not_count_as_a_step(self):
         execution = dict(mode="Mixed", cuda_build=True, devices=["cuda:0"], fallback=[],
                          gpu_steps=0, trajectories=1, trajectories_with_gpu_steps=0)
-        usage = dict(mode="Mixed", device="cuda:0", fallback=None, provider="native",
+        usage = dict(precision="f32", mode="Mixed", device="cuda:0", fallback=None, provider="native",
                      placement="cpu", confirmed_steps=0, gpu_steps=0, plans=[])
-        summary = dict(execution=execution, series=[dict(usage=usage)])
+        summary = dict(precision="f32", execution=execution, series=[dict(usage=usage)])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "test-summary.json"
             path.write_text(json.dumps(summary))
             self.assertEqual(check_summary(path, True)[1], 0)
-            usage.update(placement="gpu", gpu_steps=2, confirmed_steps=1)
+            usage.update(precision="f64")
+            path.write_text(json.dumps(summary))
+            with self.assertRaisesRegex(ValueError, "trajectory precision"):
+                check_summary(path, True)
+            usage.update(precision="f32", placement="gpu", gpu_steps=2, confirmed_steps=1)
             path.write_text(json.dumps(summary))
             with self.assertRaisesRegex(ValueError, "Invalid placement"):
                 check_summary(path, True)

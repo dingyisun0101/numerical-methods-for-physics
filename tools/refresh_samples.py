@@ -38,14 +38,21 @@ def refresh(full, quick):
             summary = json.loads((folder / f"{name}-summary.json").read_text())
             require(summary["execution"]["mode"] == "Cpu" and sample["study"] == summary["study"],
                     f"Expected CPU sample for {key}/{name}")
-            sample.update(cpu_run=folder.name, profile="full", series=len(summary["series"]),
+            require(summary["precision"] == "f64", f"Expected a double-precision reference in {folder}")
+            sample.update(cpu_run=folder.name, profile="full", precision=summary["precision"],
+                          series=len(summary["series"]),
                           estimates=answers["studies"][name]["estimates"], fits=summary["fits"])
             table = path.with_name(f"{name}.csv")
             # Keep the published column order, including optional observables.
             with table.open(newline="") as source:
                 fields = next(csv.reader(source))
             data = list(rows(summary["series"]))
-            require(set(fields) == set().union(*(row.keys() for row in data)),
+            present = set().union(*(row.keys() for row in data))
+            # Keep established columns, appending the new numerical checks.
+            allowed = {"mode_limit", "field_limit", "multiplier_limit", "norm_limit", "angular_limit",
+                       "target_met", "scaled_residual", "charge_limit", "momentum_limit"}
+            fields += sorted((present - set(fields)) & allowed)
+            require(set(fields) == present,
                     f"Changed columns in {table}")
             with table.open("w", newline="") as target:
                 writer = csv.DictWriter(target, fields, lineterminator="\n")
@@ -67,7 +74,8 @@ def refresh(full, quick):
                 for p in folder.glob(f"{study}*-summary.json"):
                     summary = json.loads(p.read_text())
                     if summary["study"] == study:
-                        require(summary["execution"]["mode"] == "Cpu", f"Expected CPU sample in {p}")
+                        require(summary["execution"]["mode"] == "Cpu" and summary["precision"] == "f64",
+                                f"Expected a double-precision CPU sample in {p}")
                         product = p.name.removesuffix("-summary.json")
                         candidates.append(folder / f"{product}-figure.svg")
         require(candidates, f"Missing compact CPU sample for {model}/{study}")

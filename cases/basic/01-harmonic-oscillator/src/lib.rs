@@ -2,7 +2,7 @@
 pub mod analysis;
 mod model;
 mod state;
-pub use model::{Equation, Method, Parameters, Sample};
+pub use model::{Equation, Method, Parameters, Reporting, Sample};
 pub use state::Oscillator;
 
 /// Failures from invalid physical settings, analysis or a staged numerical operation.

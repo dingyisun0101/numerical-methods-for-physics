@@ -75,7 +75,7 @@ impl Simulation for Spring {
     }
     fn start(self, init: &InitializationContext) -> UnitResult<Running> {
         let context = backend::admit(init)?;
-        let model = Oscillator::declare(self.0.parameters)?;
+        let model = Oscillator::resolve(self.0.parameters, &context)?;
         let plan = context.prepare(&model.program)?;
         let schema = model.schema(plan.plan())?;
         let run = plan.start(&model.inputs)?;

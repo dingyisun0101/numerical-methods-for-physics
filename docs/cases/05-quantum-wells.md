@@ -16,7 +16,7 @@ Up to 511 interior points, with 18,000 steps for the splitting scan. Open `index
 
 Study inputs include [`transfer`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/transfer/wf_configs/parameters.json), [`box`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/box/wf_configs/parameters.json), [`refine`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/refine/wf_configs/parameters.json), [`splitting`](../../cases/basic/05-quantum-wells/campaigns/tunnel-splitting/studies/splitting/wf_configs/parameters.json).
 
-[Model and analysis](../../cases/basic/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/05-quantum-wells/algorithm.rs) · [Settings and analysis](../../cases/basic/05-quantum-wells/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
 `box` varies both grid size and length. It checks every level against the discrete spectrum and fits the lowest four modes of the first grid. For a symmetric barrier, compare the ground-doublet gap and predicted period with downward crossings of the left probability. The initial state uses the two lowest eigenvectors. The time evolution uses a separate tridiagonal solve. Inspect `parity_0`, `parity_1`, `residual` and `norm_error` as well as the period ratio.
 
@@ -37,6 +37,8 @@ $$
 
 For the double well add a centered rectangular barrier of height $V_0$ and width $0<b<L$. Keep the two outer walls fixed.
 
+The [solver](../../cases/basic/05-quantum-wells/algorithm.rs) refines the lowest four eigenvectors by inverse iteration when roundoff in a matrix entry exceeds the spectral check's absolute tolerance. It reorthogonalizes each vector and evaluates the Rayleigh quotient using squared differences across bonds. The check on the gap still requires a separation above 100 times the largest residual component and opposite reflection parity.
+
 ## Experiments and further checks
 
 1. **Quantization.** Solve the Hermitian eigenproblem. Sort energies and vectors together, normalize in the grid-weighted inner product, and inspect nodes and reflection parity. Fit $E_n\propto n^p L^s$ for low modes across widths with comparable resolution. Test $p=2$, $s=-2$ and second-order energy convergence at fixed $n$.
@@ -46,6 +48,8 @@ For the double well add a centered rectangular barrier of height $V_0$ and width
 $$
 (I+ihH/(2\hbar))\psi_{n+1}=(I-ihH/(2\hbar))\psi_n .
 $$
+
+The implementation solves for the increment $\delta=\psi_{n+1}-\psi_n$ using the right-hand side $-ihH\psi_n/\hbar$. It forms spatial differences before multiplying by $1/a^2$. This reduces cancellation on fine grids without renormalizing the evolving wavefunction.
 
 Fit the left-well probability against time with a free frequency. The relative phase of the two states advances by $\Delta E\,t/\hbar$. The predicted **full** oscillation period is $2\pi\hbar/\Delta E$. Maximum transfer occurs after half a period. Refine $h$ until propagation phase error is controlled.
 
