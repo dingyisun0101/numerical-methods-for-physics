@@ -27,7 +27,7 @@ real_module! {
             let p = input.resolve(fields)?;
             let origin = match p.equation {
                 Equation::Anchored { rest_length } =>
-                    staged_physics::math::parameter(fields, "rest_length", rest_length)?,
+                    compute::parameter(fields, "rest_length", rest_length)?,
                 Equation::Displacement => 0.,
             };
             let position = origin + p.amplitude;

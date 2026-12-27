@@ -26,7 +26,12 @@ Up to 256 lattice sites and 6,144 integration steps. Open `index.html` in the pr
 
 Study inputs include [`pulse`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/pulse/wf_configs/parameters.json), [`resolution`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/resolution/wf_configs/parameters.json), [`dispersion`](../../cases/advanced/02-coupled-chain/campaigns/wave-transport/studies/dispersion/wf_configs/parameters.json).
 
-[Core algorithm](../../cases/advanced/02-coupled-chain/algorithm.rs) · [Simulation](../../cases/advanced/02-coupled-chain/simulation.rs) · [Settings and analysis](../../cases/advanced/02-coupled-chain/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/advanced/02-coupled-chain/algorithm.rs) · [Simulation](../../cases/advanced/02-coupled-chain/simulation.rs) · [Settings](../../cases/advanced/02-coupled-chain/model.rs) · [Analysis](../../cases/advanced/02-coupled-chain/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+Read `extension` as the sum of the signed extensions of the left and
+right springs. The same [force law](https://github.com/dingyisun0101/staged-physics/blob/v0.5.0/src/spring.rs)
+works on numbers and on components of the CUDA stencil. The model chooses
+the periodic boundary and the order of the kick and drift.
 
 Every study uses three reference columns in a unit-mass spring network. A mean-free pulse excites the cosine modes in the first. The real and imaginary parts of a traveling packet occupy the next two. The `pulse` study adds a column for each remaining origin. Compare `dispersion` from downward crossings with `spectral peak`, `eigenfrequency` and `analytic`. The speed fit uses the first three positive wave numbers, so its finite-size bias matters.
 
@@ -44,7 +49,7 @@ m\ddot u_n=k(u_{n+1}-2u_n+u_{n-1}),\qquad
 \qquad q=\frac{2\pi j}{Na}.
 $$
 
-Use signed wave numbers in the first Brillouin zone. The [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/stencil/batch.rs) reads the same old generation on the host and in the [resident CUDA block](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/stencil/resident.rs). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
+Use signed wave numbers in the first Brillouin zone. The [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/stencil/batch.rs) reads the same old generation on the host and in the [resident CUDA block](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/stencil/resident.rs). Its velocity-first Euler step requires $h\omega_{\max}<2$ for oscillatory stability. Use the [shared ring reference](../ring-modes.md) to test a pure mode first.
 
 ## Experiments and further checks
 

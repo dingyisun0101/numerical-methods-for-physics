@@ -1,6 +1,7 @@
 //! Estimates from observed states. Only the error diagnostics use the analytic solution.
-use crate::{Parameters, Result, Sample};
-use serde::Serialize;
+use crate::{Method, Parameters, Result, Sample};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use staged_physics::compute::{Precision, specialize};
 use std::f64::consts::TAU;
 
@@ -165,6 +166,129 @@ pub fn convergence(rows: &[[f64; 2]]) -> Result<Fit> {
     )
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Study {
+    Phase,
+    Convergence,
+    Stability,
+    PeriodLaw,
+}
+pub const METHODS: [Method; 2] = [Method::Forward, Method::Symplectic];
+
+/// One trajectory's scientific inputs and diagnostics, independent of storage.
+pub struct Observation<'a> {
+    pub parameters: Parameters,
+    pub metrics: &'a Metrics,
+}
+
+/// Verify matched controls before comparing both integration methods.
+pub fn fits(study: Study, rows: &[Observation<'_>]) -> Result<Vec<Value>> {
+    // The refinement comparison and method comparison need matched designs.
+    for row in rows {
+        let p = row.parameters;
+        for method in METHODS {
+            let identical = rows.iter().filter(|other| {
+                other.parameters == Parameters { method, ..p }
+                    && other.metrics.transitions == row.metrics.transitions
+            });
+            if identical.count() != 1 {
+                return Err("missing or duplicated trajectory in method comparison".into());
+            }
+        }
+        if study == Study::PeriodLaw
+            && rows
+                .iter()
+                .filter(|other| {
+                    let q = other.parameters;
+                    q.step != p.step && q == Parameters { step: q.step, ..p }
+                })
+                .count()
+                != 1
+        {
+            return Err("period refinement requires a matched mass and stiffness grid".into());
+        }
+    }
+    let mut output = Vec::new();
+    for method in METHODS {
+        let mut selected: Vec<_> = rows
+            .iter()
+            .filter(|r| r.parameters.method == method)
+            .collect();
+        selected.sort_by(|a, b| a.parameters.step.total_cmp(&b.parameters.step));
+        let first = selected
+            .first()
+            .ok_or("both Euler variants are required")?
+            .parameters;
+        if selected.iter().any(|row| {
+            let p = row.parameters;
+            p.equation != first.equation
+                || p.amplitude != first.amplitude
+                || (study != Study::PeriodLaw
+                    && (p.mass != first.mass || p.stiffness != first.stiffness))
+        }) {
+            return Err("inconsistent controls within a comparison".into());
+        }
+        match study {
+            Study::Phase if selected.len() != 1 => {
+                return Err("phase needs one trajectory per method".into());
+            }
+            Study::Convergence => {
+                let data: Vec<_> = selected
+                    .iter()
+                    .map(|r| [r.parameters.step, r.metrics.joint_error])
+                    .collect();
+                let fit = convergence(&data)?;
+                let pair_orders: Vec<_> = data
+                    .windows(2)
+                    .map(|w| (w[1][1] / w[0][1]).ln() / (w[1][0] / w[0][0]).ln())
+                    .collect();
+                if pair_orders.iter().any(|v| !v.is_finite()) {
+                    return Err("invalid refinement ratio".into());
+                }
+                output.push(
+                    json!({"method":method,"order":fit.first_exponent,"reference_order":1.,
+                    "pair_orders_fine_to_coarse":pair_orders,"fit":fit}),
+                );
+            }
+            Study::PeriodLaw => {
+                let mut steps: Vec<_> = selected.iter().map(|r| r.parameters.step).collect();
+                steps.dedup();
+                if steps.len() != 2 {
+                    return Err("the period comparison requires two step sizes".into());
+                }
+                let mut fine = None;
+                for step in steps {
+                    let mut data = Vec::new();
+                    for row in selected.iter().filter(|r| r.parameters.step == step) {
+                        if row.metrics.complete_cycles < 2 {
+                            return Err(
+                                "period fit needs at least two complete cycles per orbit".into()
+                            );
+                        }
+                        let p = row.parameters;
+                        data.push([
+                            p.mass,
+                            p.stiffness,
+                            row.metrics.period.ok_or("missing period")?,
+                        ]);
+                    }
+                    let fit = period_law(&data)?;
+                    let (p, s) = (
+                        fit.first_exponent,
+                        fit.second_exponent.ok_or("missing stiffness exponent")?,
+                    );
+                    let delta = fine.map(|(a, b): (f64, f64)| json!({"mass":a-p,"stiffness":b-s}));
+                    output.push(json!({"method":method,"step":step,"mass_exponent":p,"stiffness_exponent":s,
+                        "reference":{"mass":0.5,"stiffness":-0.5},"fine_minus_coarse":delta,"fit":fit}));
+                    fine = Some((p, s));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(output)
+}
 #[cfg(test)]
 mod tests {
     use super::*;

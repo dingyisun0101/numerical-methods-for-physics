@@ -106,6 +106,34 @@ fn free_packet_phase_and_box_transfer() -> Result<()> {
 }
 
 #[test]
+fn single_precision_box_modes_match_the_discrete_dirichlet_spectrum() -> Result<()> {
+    let ctx = ExecutionContext::declare().with_precision(Precision::Single);
+    // Exercise non-binary grid spacings as well as exactly representable ones.
+    for n in [31, 63] {
+        for length in [6., 7.1, 8., 10., 12.] {
+            let settings: quantum_wells::Settings = serde_json::from_value(json!({
+                "n":n,"length":length,"height":0.,"width":1.,"step":0.04,"steps":6200
+            }))?;
+            let data = quantum_wells::solve(&settings, 0, &ctx)?;
+            check_single(&data)?;
+            let intervals = f64::from(n + 1);
+            let dx = length / intervals;
+            let modes = &data.curves["energy ladder"];
+            assert_eq!(modes.len(), n as usize);
+            for &(mode, energy) in &modes[..4] {
+                let phase = std::f64::consts::PI * mode / (2. * intervals);
+                let exact = 2. * (phase.sin() / dx).powi(2);
+                assert!(
+                    (energy / exact - 1.).abs() < 32. * f64::from(f32::EPSILON),
+                    "n={n}, length={length}, mode={mode}, energy={energy}, exact={exact}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn fine_well_resolves_parity_and_transfer_in_single_precision() -> Result<()> {
     let p: quantum_wells::Settings = serde_json::from_value(json!({
         "n":511, "length":8., "height":1., "width":1., "steps":16000, "step":0.04

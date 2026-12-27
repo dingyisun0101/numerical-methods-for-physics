@@ -9,16 +9,15 @@ fn acceleration([x, y]: [Real; 2]) -> [Real; 2] {
 
 // Symplectic Euler uses a full kick. Verlet splits it around the drift.
 fn advance(state: Orbit, step: Real, verlet: bool) -> Result<Orbit> {
-    let mut position = [[state.x, state.y]];
-    let mut velocity = [[state.vx, state.vy]];
+    let position = [state.x, state.y];
+    let velocity = [state.vx, state.vy];
     let first_kick = if verlet { step / 2. } else { step };
-    kick(&mut velocity, &[acceleration(position[0])], first_kick)?;
-    drift(&mut position, &velocity, step)?;
+    let mut velocity = kick_one(velocity, acceleration(position), first_kick)?;
+    let [x, y] = drift_one(position, velocity, step)?;
     if verlet {
-        kick(&mut velocity, &[acceleration(position[0])], step / 2.)?;
+        velocity = kick_one(velocity, acceleration([x, y]), step / 2.)?;
     }
-    let [[x, y]] = position;
-    let [[vx, vy]] = velocity;
+    let [vx, vy] = velocity;
     Ok(Orbit { x, y, vx, vy })
 }
 
@@ -34,27 +33,7 @@ fn conic(points: &Points) -> Result<[Real; 5]> {
             }
         }
     }
-    for i in 0..5 {
-        let pivot = (i..5)
-            .max_by(|&a, &b| m[a][i].abs().total_cmp(&m[b][i].abs()))
-            .unwrap();
-        m.swap(i, pivot);
-        let scale = m[i][i];
-        require(scale.abs() > 1e-12, "singular conic")?;
-        for v in &mut m[i] {
-            *v /= scale;
-        }
-        let row = m[i];
-        for (j, r) in m.iter_mut().enumerate() {
-            if j != i {
-                let w = r[i];
-                for (v, z) in r.iter_mut().zip(row) {
-                    *v -= w * z;
-                }
-            }
-        }
-    }
-    let [a, b, c, d, e] = m.map(|row| row[5]);
+    let [a, b, c, d, e] = staged_math::linear::solve_augmented(m, 1e-12)?;
     let det = a * c - b * b;
     require(a > 0. && det > 0., "orbit is not elliptic")?;
     let (cx, cy) = ((b * e - c * d) / det, (b * d - a * e) / det);

@@ -16,7 +16,12 @@
 
 Study inputs include [`magnet`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/magnet/wf_configs/parameters.json), [`enumeration`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/enumeration/wf_configs/parameters.json), [`small-chains`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/small-chains/wf_configs/parameters.json), [`scaling`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/scaling/wf_configs/parameters.json), [`field`](../../cases/advanced/08-ising/campaigns/critical-behavior/studies/field/wf_configs/parameters.json).
 
-[Core algorithm](../../cases/advanced/08-ising/algorithm.rs) · [Simulation](../../cases/advanced/08-ising/simulation.rs) · [Settings and analysis](../../cases/advanced/08-ising/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/advanced/08-ising/algorithm.rs) · [Simulation](../../cases/advanced/08-ising/simulation.rs) · [Settings](../../cases/advanced/08-ising/model.rs) · [Analysis](../../cases/advanced/08-ising/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+In `Lattice::sweep` every accepted proposal immediately changes the spin,
+magnetization and bond total. The next proposal sees the change, even if it
+selects the same site. Preserve this order when reproducing a trajectory.
+The analysis combines independent chains for the crossing and scaling fits.
 
 `enumeration` visits every four-by-four configuration and tests every possible flip. Compare it with `small-chains` at the same three temperatures. `scaling` combines seven sizes, nine temperatures and four independent chains in one Workflow study. `field` uses a separate, fixed temperature bracket. Inspect the [measured estimates and limitations](../verification.md) before interpreting the exponents. The large sweep stores each lattice row up to 64 spins in one machine word for correlation measurements. Counting disagreeing bits after periodic shifts gives the same pair sums as the direct calculation. Site proposals and acceptances retain their sequential update order.
 

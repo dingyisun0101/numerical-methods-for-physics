@@ -16,7 +16,12 @@ Up to 512 intervals on each axis, with nine gaps on the 384-interval plate grid.
 
 Study inputs include [`fringing`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/fringing/wf_configs/parameters.json), [`uniform`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/uniform/wf_configs/parameters.json), [`harmonic`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/harmonic/wf_configs/parameters.json), [`mesh`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/mesh/wf_configs/parameters.json), [`enclosure`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/enclosure/wf_configs/parameters.json), [`spacing`](../../cases/basic/09-capacitor/campaigns/finite-plate-capacitance/studies/spacing/wf_configs/parameters.json).
 
-[Core algorithm](../../cases/basic/09-capacitor/algorithm.rs) · [Simulation](../../cases/basic/09-capacitor/simulation.rs) · [Settings and analysis](../../cases/basic/09-capacitor/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/09-capacitor/algorithm.rs) · [Simulation](../../cases/basic/09-capacitor/simulation.rs) · [Settings](../../cases/basic/09-capacitor/model.rs) · [Analysis](../../cases/basic/09-capacitor/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+Trace the free-node map in `Grid::assemble`. Fixed potentials enter `rhs`,
+while `laplacian` only reads unknowns. The case checks the true residual,
+records whether the requested target was met and compares the charge and
+energy estimates of capacitance.
 
 Read `residual` against `threshold` in the measurements. The `target_met` flag is 1 only when the recomputed residual passes. The report counts missed targets across the sweep. In double precision a miss stops the solve. Single precision can return an estimate when the scaled residual $\lVert b-Ax\rVert_2/(8\lVert x\rVert_2+\lVert b\rVert_2)$ is at most eight machine epsilons. The factor 8 bounds the absolute row sum of the unscaled five-point matrix. This check measures residual size relative to the problem scale. Use double precision for the prescribed tolerance study.
 

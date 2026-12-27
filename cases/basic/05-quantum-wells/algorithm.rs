@@ -1,24 +1,20 @@
 /// Inverse iteration suppresses high-frequency errors in the four low modes.
 /// The positive Dirichlet matrix admits a tridiagonal factorization without
 /// pivoting. Evaluate the Rayleigh quotient as a sum of bond energies.
-fn refine_low_modes(modes: &mut [(Real, Vec<Real>)], potential: &[Real], coupling: Real) {
+fn refine_low_modes(
+    modes: &mut [(Real, Vec<Real>)],
+    potential: &[Real],
+    coupling: Real,
+) -> Result<()> {
     let n = potential.len();
-    let mut inv = vec![0.; n];
-    for i in 0..n {
-        let previous = if i == 0 { 0. } else { coupling * inv[i - 1] };
-        inv[i] = (potential[i] + coupling * (2. - previous)).recip();
-    }
+    let diagonal: Vec<_> = potential.iter().map(|&v| v + 2. * coupling).collect();
+    let edge = vec![-coupling; n - 1];
+    let inverse = staged_math::linear::Tridiagonal::factor(&edge, &diagonal, &edge)?;
     for j in 0..4 {
         let (earlier, rest) = modes.split_at_mut(j);
         let (energy, v) = &mut rest[0];
         for _ in 0..2 {
-            for i in 0..n {
-                let previous = if i == 0 { 0. } else { v[i - 1] };
-                v[i] = (v[i] + coupling * previous) * inv[i];
-            }
-            for i in (0..n - 1).rev() {
-                v[i] += coupling * inv[i] * v[i + 1];
-            }
+            inverse.solve_in_place(v)?;
             for (_, basis) in earlier.iter() {
                 let projection = v.iter().zip(basis).map(|(x, b)| x * b).sum::<Real>();
                 for (x, b) in v.iter_mut().zip(basis) {
@@ -39,6 +35,7 @@ fn refine_low_modes(modes: &mut [(Real, Vec<Real>)], potential: &[Real], couplin
                 .map(|(x, p)| p * x * x)
                 .sum::<Real>();
     }
+    Ok(())
 }
 
 // Factor (I + i dt H / 2) once and reuse it at every midpoint step.
@@ -46,35 +43,26 @@ struct Midpoint<'a> {
     potential: &'a [Real],
     hopping: Real,
     z: Complex,
-    coupling: Complex,
-    inverse_pivot: Vec<Complex>,
+    system: staged_math::linear::Tridiagonal<Complex>,
     rhs: Vec<Complex>,
 }
 
 impl<'a> Midpoint<'a> {
-    fn factor(potential: &'a [Real], diagonal: &[Real], hopping: Real, step: Real) -> Self {
+    fn factor(potential: &'a [Real], diagonal: &[Real], hopping: Real, step: Real) -> Result<Self> {
         let z = Complex::new(0., step / 2.);
-        let coupling = z * hopping;
-        let mut inverse_pivot = vec![Complex::default(); diagonal.len()];
-        for (i, &entry) in diagonal.iter().enumerate() {
-            let correction = if i == 0 {
-                Complex::default()
-            } else {
-                coupling * coupling * inverse_pivot[i - 1]
-            };
-            inverse_pivot[i] = (1. + z * entry - correction).inv();
-        }
-        Self {
+        let edge = vec![z * hopping; diagonal.len() - 1];
+        let main: Vec<_> = diagonal.iter().map(|&entry| 1. + z * entry).collect();
+        let system = staged_math::linear::Tridiagonal::factor(&edge, &main, &edge)?;
+        Ok(Self {
             potential,
             hopping,
             z,
-            coupling,
-            inverse_pivot,
+            system,
             rhs: vec![Complex::default(); diagonal.len()],
-        }
+        })
     }
 
-    fn advance(&mut self, psi: &mut [Complex]) {
+    fn advance(&mut self, psi: &mut [Complex]) -> Result<()> {
         // Solve for the increment (I + z H) delta = -2 z H psi.
         // First differences avoid cancellation after scaling by 1/a².
         let mut left = Complex::default();
@@ -82,20 +70,14 @@ impl<'a> Midpoint<'a> {
             let right = psi.get(i + 1).copied().unwrap_or_default();
             let laplacian = (left - psi[i]) + (right - psi[i]);
             let h_psi = laplacian * self.hopping + psi[i] * self.potential[i];
-            let change = -2. * self.z * h_psi;
-            let correction = if i == 0 {
-                Complex::default()
-            } else {
-                self.coupling * self.rhs[i - 1]
-            };
-            self.rhs[i] = (change - correction) * self.inverse_pivot[i];
+            self.rhs[i] = -2. * self.z * h_psi;
             left = psi[i];
         }
-        let mut delta = Complex::default();
-        for i in (0..psi.len()).rev() {
-            delta = self.rhs[i] - self.inverse_pivot[i] * self.coupling * delta;
-            psi[i] += delta;
+        self.system.solve_in_place(&mut self.rhs)?;
+        for (value, &change) in psi.iter_mut().zip(&self.rhs) {
+            *value += change;
         }
+        Ok(())
     }
 }
 
@@ -120,7 +102,7 @@ pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
     let mut eigen = spectrum(&matrix, n)?;
     // Compare the roundoff scale of a matrix entry with the box spectrum check.
     if Real::EPSILON / a.powi(2) > 1e-8 {
-        refine_low_modes(&mut eigen, &potential, -off);
+        refine_low_modes(&mut eigen, &potential, -off)?;
     }
     let mut d = Data::default();
     let mut worst = Real::default();
@@ -178,11 +160,11 @@ pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
             )
         })
         .collect();
-    let mut midpoint = Midpoint::factor(&potential, &diag, off, s.step);
+    let mut midpoint = Midpoint::factor(&potential, &diag, off, s.step)?;
     let mut err = Real::default();
     for t in 0..=s.steps {
         if t > 0 {
-            midpoint.advance(&mut psi);
+            midpoint.advance(&mut psi)?;
         }
         if t % 4 == 0 {
             let left = psi[..n / 2].iter().map(|z| z.norm_sqr()).sum::<Real>()

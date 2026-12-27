@@ -1,7 +1,7 @@
 //! Unit spacing, mass and spring constant on a periodic chain.
 use crate::common::*;
 
-staged_math::parameters! {
+staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Settings {
@@ -34,20 +34,6 @@ impl Settings {
 mod simulation;
 pub use simulation::solve;
 
-pub fn analyze(rows: &[Data]) -> Analysis {
-    let r = rows.last().unwrap();
-    Ok((
-        json!({"sound_speed":r["sound_speed"],"group_velocity":r["group_velocity"],"reference_speed":1.0}),
-        [
-            (
-                "Dispersion",
-                "Wave number",
-                "Angular frequency",
-                ["analytic", "spectral peak", "dispersion", "eigenfrequency"]
-                    .map(|k| (k.to_owned(), r.curves[k].clone()))
-                    .to_vec(),
-            ),
-            trace(r, "density of states", "Angular frequency", "Density"),
-        ],
-    ))
-}
+#[path = "analysis.rs"]
+mod analysis;
+pub use analysis::analyze;

@@ -16,28 +16,32 @@ The [comparison tool](../tools/compare.py) needs Python 3.10 or later and its st
 
 ## Run all ten cases
 
-Use separate empty output roots for each profile and build. The loop runs every campaign, including both questions about the fluid. Allow several gigabytes for archives. Configure CUDA first and apply any machine-specific resource limits to the process running the loop.
+Use separate empty output roots for each profile and build. The loop runs every campaign at both precisions, including both questions about the fluid. It also requires actual GPU dispatch for the alternating heat mode. Allow several gigabytes for archives. Configure CUDA first and apply any machine-specific resource limits to the process running the loop.
 
 ```bash
 set -e
 models=(harmonic-oscillator kepler heat-equation quantum-wells capacitor
         coupled-chain quantum-tunneling brownian-motion ising lennard-jones)
-for profile in quick full; do
-    flags=()
-    if [[ $profile == quick ]]; then flags+=(--quick); fi
-    cpu="runs/$profile-cpu"
-    gpu="runs/$profile-gpu"
-    for model in "${models[@]}"; do
-        PHYSICS_OUTPUT="$cpu" ./physics run "$model" "${flags[@]}"
+for width in f32 f64; do
+    for profile in quick full; do
+        flags=(--precision "$width")
+        if [[ $profile == quick ]]; then flags+=(--quick); fi
+        cpu="runs/$profile-$width-cpu"
+        gpu="runs/$profile-$width-gpu"
+        for model in "${models[@]}"; do
+            PHYSICS_OUTPUT="$cpu" ./physics run "$model" "${flags[@]}"
+        done
+        for model in "${models[@]}"; do
+            case "$model" in
+                coupled-chain|quantum-tunneling) device=--require-gpu ;;
+                *) device=--require-device ;;
+            esac
+            PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" "$device"
+        done
+        python3 tools/verify_campaigns.py "$profile" "$cpu/results" "$gpu/results" >"runs/$profile-$width.json"
     done
-    for model in "${models[@]}"; do
-        case "$model" in
-            coupled-chain|quantum-tunneling) device=--require-gpu ;;
-            *) device=--require-device ;;
-        esac
-        PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" "$device"
-    done
-    python3 tools/verify_campaigns.py "$profile" "$cpu/results" "$gpu/results" >"runs/$profile.json"
+    PHYSICS_OUTPUT="runs/strict-$width" ./physics run heat-equation \
+        --study alternating --precision "$width" --require-gpu
 done
 ```
 
@@ -45,9 +49,59 @@ The [campaign checker](../tools/verify_campaigns.py) pairs reports by model, obj
 
 Both checkers require matching study and trajectory precision and compare controls and seeds exactly. They compare estimates, fits, metrics and sampled curves with absolute tolerance 1e−10 or relative tolerance 1e−9. For the single-precision wave packet, the two FFT implementations accumulate rounding differences. The comparison uses an absolute or relative tolerance of $\min(0.002, 4N\,2^{-23})$ for that case alone, where $N$ is the longest trajectory in the study. This empirical allowance counts two transforms per step on each of the two backends. An initial allowance counting only one backend missed the full attenuation fit intercept and some resonance measurements. The saved comparison includes both the limit and the observed maximum absolute difference. Use the double-precision runs when small transmission differences matter. They also check the report links, execution summaries and SVG syntax. The checker reconciles each execution total with the per-plan record of valid bindings. For the oscillator, staged-compute validates each checkpoint on import and derives a comparison key that excludes the provider name. The checker verifies the SHA-256 digest of the opaque checkpoint bytes and requires exact equality of the two state keys. These tolerances describe numerical reproducibility for fixed inputs. They do not bound estimation, sampling or discretization error.
 
-For maintainers, `python3 tools/refresh_samples.py runs/full-cpu/results runs/quick-cpu/results` replaces the selected [sample data](../results/README.md) and the compact figures in the model guides. Review the accompanying interpretations and archive the paired comparison JSON files when updating published examples.
+For maintainers, `python3 tools/refresh_samples.py runs/full-f64-cpu/results runs/quick-f64-cpu/results` replaces the selected [sample data](../results/README.md) and the compact figures in the model guides. Review the accompanying interpretations and archive the paired comparison JSON files when updating published examples.
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
+
+## Checking the ownership refactor
+
+The workspace uses the [released suite and Workflow](suite.md#packages-and-responsibilities)
+with Rust 1.101.0. Both builds passed 48 Rust tests each, including an independent
+single-precision check on the first four box energies. Six Python tests passed.
+A clean source checkout also passed offline checks for all targets with
+default features and with all features.
+
+All ten models completed 11 campaigns covering 44 study definitions.
+The [comparison record](../results/reference/ownership.json) includes the
+before-and-after counts, the largest numerical differences and separate
+required-GPU heat runs. Each of those extra runs confirmed 80 steps.
+
+| Profile | Trajectories per build and precision | CPU and mixed comparisons |
+| --- | ---: | --- |
+| Quick | 543 | [f32](../results/reference/workflow-0222-quick-f32.json) · [f64](../results/reference/workflow-0222-quick-f64.json) |
+| Full | 876 | [f32](../results/reference/workflow-0222-full-f32.json) · [f64](../results/reference/workflow-0222-full-f64.json) |
+
+The GPU checks used an NVIDIA GeForce RTX 4090 under a 60% MPS active-thread
+limit. The host process group had nine logical CPUs and a 14 GiB memory
+limit. Count confirmed numerical steps from the plans. A device record
+alone only establishes initialization.
+
+| Profile | Chain | Wave packet | Forward heat | Total GPU steps per precision |
+| --- | ---: | ---: | ---: | ---: |
+| Quick | 13,824 | 16,028 | 488 | 30,340 |
+| Full | 52,224 | 67,056 | 3,152 | 122,432 |
+
+Chain and heat matched CPU exactly at both widths. The largest absolute
+wave-packet differences in the full runs were 6.66 × 10⁻⁴ at binary32
+and 2.91 × 10⁻¹³ at binary64, within the existing FFT comparison tolerances.
+The heat midpoint and exact methods run on CPU. The oscillator, wells,
+Brownian motion, Kepler, Ising, capacitor and fluid cases also use CPU
+numerics in mixed mode.
+
+Compare the archived scientific products against the
+[previous revision](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/233d884ef9fc62f693570ffde31071aff478c764).
+For each profile, precision and build, the comparison includes 92 CSVs, 46 SVGs and
+57 JSON files. The HTML index includes run-specific navigation and is checked
+for complete report links separately.
+
+Both builds reproduced every binary64 CSV, SVG and JSON file. At binary32 the empty-box study
+changed when inverse iteration began using the common tridiagonal solver.
+Constructing the diagonal before eliminating the previous row changes where
+rounding occurs. The largest relative error of the first four energies against
+the exact discrete values was below 4.37 × 10⁻⁷ for the quick grid and 1.38 × 10⁻⁶
+for the full grid. The fitted length exponent on the full grid changed from
+−2.00000036 to −2.00000106. All changes were confined to the two box CSVs, its plot,
+its summary and the final answer file for the wells campaign.
 
 ## Named state and deferred precision
 

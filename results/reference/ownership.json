@@ -1,0 +1,270 @@
+{
+  "baseline": "233d884ef9fc62f693570ffde31071aff478c764",
+  "packages": {
+    "scientific-workflow": "0.22.2",
+    "scientific-workflow-macros": "0.3.0",
+    "staged-compute": "0.5.2",
+    "staged-math": "0.7.0",
+    "staged-physics": "0.5.0"
+  },
+  "hardware": "NVIDIA GeForce RTX 4090",
+  "mps_active_thread_percentage": 60,
+  "comparisons": [
+    {
+      "profile": "quick",
+      "precision": "f32",
+      "trajectories_per_build": 543,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 13824,
+        "harmonic-oscillator": 0,
+        "heat-equation": 488,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 16028,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 0.0002511739730834961,
+        "quantum-wells": 0
+      },
+      "before_after_per_build": {
+        "byte_identical": {
+          ".json": 55,
+          ".svg": 45,
+          ".csv": 90
+        },
+        "changed": [
+          [
+            "quantum-wells",
+            "answers.json"
+          ],
+          [
+            "quantum-wells",
+            "box-figure.svg"
+          ],
+          [
+            "quantum-wells",
+            "box-metrics.csv"
+          ],
+          [
+            "quantum-wells",
+            "box-samples.csv"
+          ],
+          [
+            "quantum-wells",
+            "box-summary.json"
+          ]
+        ],
+        "boxes": 9,
+        "first_four_energy_max_relative_error": 4.364645933563338e-07,
+        "max_absolute_metric_changes": {
+          "energy_1": 2.9802322387695312e-08,
+          "gap": 1.7881393432617188e-07,
+          "grid_error": 2.9802322387695312e-08,
+          "measured_period": 3.814697265625e-06,
+          "norm_error": 1.7881393432617188e-06,
+          "parity_0": 2.384185791015625e-07,
+          "parity_1": 4.76837158203125e-07,
+          "parity_2": 2.384185791015625e-07,
+          "parity_3": 2.980232238769531e-07,
+          "predicted_period": 1.1444091796875e-05,
+          "residual": 3.814697265625e-06
+        },
+        "max_absolute_curve_changes": {
+          "eigenfunction 0": 1.4901161193847656e-06,
+          "eigenfunction 1": 1.4901161193847656e-06,
+          "eigenfunction 2": 2.4437904357910156e-06,
+          "eigenfunction 3": 1.9669532775878906e-06,
+          "energy ladder": 1.1920928955078125e-06,
+          "left probability": 1.9073486328125e-06
+        },
+        "absolute_fit_changes": {
+          "mode_exponent": 1.0527364868728739e-07,
+          "length_exponent": 2.2857682013821545e-07,
+          "period_ratio": 1.2434153351392752e-07
+        }
+      }
+    },
+    {
+      "profile": "quick",
+      "precision": "f64",
+      "trajectories_per_build": 543,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 13824,
+        "harmonic-oscillator": 0,
+        "heat-equation": 488,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 16028,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 1.5232259897857148e-13,
+        "quantum-wells": 0
+      },
+      "before_after_per_build": {
+        "byte_identical": {
+          ".json": 57,
+          ".svg": 46,
+          ".csv": 92
+        },
+        "changed": []
+      }
+    },
+    {
+      "profile": "full",
+      "precision": "f32",
+      "trajectories_per_build": 876,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 52224,
+        "harmonic-oscillator": 0,
+        "heat-equation": 3152,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 67056,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 0.0006657921191588478,
+        "quantum-wells": 0
+      },
+      "before_after_per_build": {
+        "byte_identical": {
+          ".json": 55,
+          ".svg": 45,
+          ".csv": 90
+        },
+        "changed": [
+          [
+            "quantum-wells",
+            "answers.json"
+          ],
+          [
+            "quantum-wells",
+            "box-figure.svg"
+          ],
+          [
+            "quantum-wells",
+            "box-metrics.csv"
+          ],
+          [
+            "quantum-wells",
+            "box-samples.csv"
+          ],
+          [
+            "quantum-wells",
+            "box-summary.json"
+          ]
+        ],
+        "boxes": 12,
+        "first_four_energy_max_relative_error": 1.3722016773964896e-06,
+        "max_absolute_metric_changes": {
+          "energy_1": 4.470348358154297e-08,
+          "gap": 3.2782554626464844e-07,
+          "grid_error": 4.470348358154297e-08,
+          "measured_period": 1.52587890625e-05,
+          "norm_error": 8.344650268554688e-07,
+          "parity_0": 7.152557373046875e-07,
+          "parity_1": 6.556510925292969e-07,
+          "parity_2": 1.0132789611816406e-06,
+          "parity_3": 1.0728836059570312e-06,
+          "predicted_period": 6.4849853515625e-05,
+          "residual": 1.52587890625e-05
+        },
+        "max_absolute_curve_changes": {
+          "eigenfunction 0": 9.953975677490234e-06,
+          "eigenfunction 1": 1.0132789611816406e-05,
+          "eigenfunction 2": 1.3500452041625977e-05,
+          "eigenfunction 3": 8.046627044677734e-06,
+          "energy ladder": 1.6689300537109375e-06,
+          "left probability": 4.231929779052734e-06
+        },
+        "absolute_fit_changes": {
+          "mode_exponent": 2.561997483052636e-07,
+          "length_exponent": 7.040274931924273e-07,
+          "period_ratio": 1.2471693122684258e-07
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "precision": "f64",
+      "trajectories_per_build": 876,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 52224,
+        "harmonic-oscillator": 0,
+        "heat-equation": 3152,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 67056,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 2.90878432451791e-13,
+        "quantum-wells": 0
+      },
+      "before_after_per_build": {
+        "byte_identical": {
+          ".json": 57,
+          ".svg": 46,
+          ".csv": 92
+        },
+        "changed": []
+      }
+    }
+  ],
+  "strict_heat": {
+    "f32": {
+      "run": "20261227T000932.865557004Z",
+      "steps": 80
+    },
+    "f64": {
+      "run": "20261227T000933.896341629Z",
+      "steps": 80
+    }
+  }
+}

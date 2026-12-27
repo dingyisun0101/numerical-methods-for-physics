@@ -1,57 +1,114 @@
-pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
-    let (n, w) = (s.n, s.n + 1);
-    let h = s.side / n as Real;
-    let exact = |x: usize, y: usize| {
-        if s.geometry == "smooth" {
-            (PI * x as Real / n as Real).sin() * (PI * y as Real / n as Real).sinh() / PI.sinh()
-        } else if s.geometry == "parallel" {
-            y as Real / n as Real - 0.5
-        } else {
-            0.
-        }
-    };
-    let mut phi = vec![0.; w * w];
-    let mut id = vec![None; w * w];
-    let mut free = vec![];
-    let mut plates = vec![0i8; w * w];
-    let dy = (s.gap / (2. * h)).round() as usize;
-    let dx = (s.width / (2. * h)).round() as usize;
-    for y in 0..=n {
-        for x in 0..=n {
-            let i = y * w + x;
-            if x == 0 || x == n || y == 0 || y == n {
-                phi[i] = exact(x, y);
-                if s.geometry == "parallel" && (y == 0 || y == n) {
-                    plates[i] = if y == n { 1 } else { -1 };
+/// Prescribed boundary values and analytic references for the two test geometries.
+fn reference(s: &Settings<Real>, x: usize, y: usize) -> Real {
+    let n = s.n;
+    if s.geometry == "smooth" {
+        (PI * x as Real / n as Real).sin() * (PI * y as Real / n as Real).sinh() / PI.sinh()
+    } else if s.geometry == "parallel" {
+        y as Real / n as Real - 0.5
+    } else {
+        0.
+    }
+}
+
+struct Grid {
+    width: usize,
+    phi: Vec<Real>,
+    id: Vec<Option<usize>>,
+    free: Vec<usize>,
+    plates: Vec<i8>,
+}
+
+impl Grid {
+    fn assemble(s: &Settings<Real>, h: Real) -> Self {
+        let (n, w) = (s.n, s.n + 1);
+        let mut phi = vec![0.; w * w];
+        let mut id = vec![None; w * w];
+        let mut free = vec![];
+        let mut plates = vec![0i8; w * w];
+        let dy = (s.gap / (2. * h)).round() as usize;
+        let dx = (s.width / (2. * h)).round() as usize;
+        for y in 0..=n {
+            for x in 0..=n {
+                let i = y * w + x;
+                if x == 0 || x == n || y == 0 || y == n {
+                    phi[i] = reference(s, x, y);
+                    if s.geometry == "parallel" && (y == 0 || y == n) {
+                        plates[i] = if y == n { 1 } else { -1 };
+                    }
+                } else if s.geometry == "strips"
+                    && x.abs_diff(n / 2) <= dx
+                    && y.abs_diff(n / 2) == dy
+                {
+                    plates[i] = if y > n / 2 { 1 } else { -1 };
+                    phi[i] = plates[i] as Real / 2.;
+                } else {
+                    id[i] = Some(free.len());
+                    free.push(i);
                 }
-            } else if s.geometry == "strips" && x.abs_diff(n / 2) <= dx && y.abs_diff(n / 2) == dy {
-                plates[i] = if y > n / 2 { 1 } else { -1 };
-                phi[i] = plates[i] as Real / 2.;
-            } else {
-                id[i] = Some(free.len());
-                free.push(i);
             }
         }
+
+        Self {
+            width: w,
+            phi,
+            id,
+            free,
+            plates,
+        }
     }
-    let adjacent = |i: usize| [i - 1, i + 1, i - w, i + w];
-    let rhs: Vec<_> = free
-        .iter()
-        .map(|&i| adjacent(i).iter().map(|&j| phi[j]).sum::<Real>())
-        .collect();
-    // Matrix-free negative Laplacian on the free nodes. Prescribed
-    // neighbor potentials already contribute to the right-hand side.
-    let laplacian = |potential: &[Real], result: &mut [Real]| {
-        for (k, &i) in free.iter().enumerate() {
-            let neighbors = adjacent(i)
+
+    fn adjacent(&self, i: usize) -> [usize; 4] {
+        let w = self.width;
+        [i - 1, i + 1, i - w, i + w]
+    }
+
+    /// The right-hand side contains the prescribed neighbor potentials.
+    fn rhs(&self) -> Vec<Real> {
+        self.free
+            .iter()
+            .map(|&i| self.adjacent(i).iter().map(|&j| self.phi[j]).sum())
+            .collect()
+    }
+
+    /// Matrix-free negative Laplacian restricted to unknown voltages.
+    fn laplacian(&self, potential: &[Real], result: &mut [Real]) {
+        for (k, &i) in self.free.iter().enumerate() {
+            let neighbors = self
+                .adjacent(i)
                 .iter()
-                .filter_map(|&j| id[j])
+                .filter_map(|&j| self.id[j])
                 .map(|j| potential[j])
                 .sum::<Real>();
             result[k] = 4. * potential[k] - neighbors;
         }
+    }
+
+    fn charge(&self, x: usize, y: usize, parallel: bool) -> Real {
+        let w = self.width;
+        let n = w - 1;
+        let i = y * w + x;
+        if parallel {
+            let inner = if y == n { i - w } else { i + w };
+            let weight = if x == 0 || x == n { 0.5 } else { 1. };
+            (self.phi[i] - self.phi[inner]) * weight
+        } else {
+            self.adjacent(i)
+                .iter()
+                .map(|&j| self.phi[i] - self.phi[j])
+                .sum()
+        }
+    }
+}
+
+pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
+    let (n, w) = (s.n, s.n + 1);
+    let h = s.side / n as Real;
+    let mut grid = Grid::assemble(s, h);
+    let rhs = grid.rhs();
+    let solution = conjugate_gradient(&rhs, s.tolerance, 1e-14, n * 12, |potential, result| {
+        grid.laplacian(potential, result);
         Ok(())
-    };
-    let solution = conjugate_gradient(&rhs, s.tolerance, 1e-14, n * 12, laplacian)?;
+    })?;
     // Report the actual CG test separately. At single precision the authored
     // residual target can lie below roundoff for the discrete Laplacian.
     // Its maximum absolute row sum is 8 for a full interior stencil.
@@ -62,9 +119,10 @@ pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
         solution.converged || (allow_roundoff && scaled_residual <= 8. * Real::EPSILON),
         "true CG residual exceeded the precision budget",
     )?;
-    for (&i, &v) in free.iter().zip(&solution.solution) {
-        phi[i] = v;
+    for (&i, &v) in grid.free.iter().zip(&solution.solution) {
+        grid.phi[i] = v;
     }
+    let (phi, plates) = (&grid.phi, &grid.plates);
     let mut d = Data::default();
     // Boundary and bulk edges can differ by many orders of magnitude.
     let mut energy = 0.;
@@ -77,10 +135,9 @@ pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
     for y in 0..=n {
         for x in 0..=n {
             let i = y * w + x;
-            let mut q = 0.;
             d.point(&format!("potential row {y}"), x as Real * h, phi[i]);
             if s.geometry != "strips" {
-                error = error.max((phi[i] - exact(x, y)).abs());
+                error = error.max((phi[i] - reference(s, x, y)).abs());
             }
             for (j, weight) in [
                 (
@@ -100,14 +157,7 @@ pub(crate) fn solve(s: &Settings<Real>, allow_roundoff: bool) -> Result<Data> {
                 }
             }
             if plates[i] != 0 {
-                if s.geometry == "parallel" {
-                    q = (phi[i] - phi[if y == n { i - w } else { i + w }])
-                        * if x == 0 || x == n { 0.5 } else { 1. };
-                } else {
-                    for j in adjacent(i) {
-                        q += phi[i] - phi[j];
-                    }
-                }
+                let q = grid.charge(x, y, s.geometry == "parallel");
                 charges[usize::from(plates[i] > 0)] += q;
                 if plates[i] > 0 {
                     d.point("upper charge", x as Real * h, q / h);

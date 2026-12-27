@@ -1,4 +1,4 @@
-staged_math::site_model! {
+staged_math::stencil! {
     parameters Diffusion { ratio: Real }
     state Cell { temperature: Real }
 
@@ -11,6 +11,15 @@ staged_math::site_model! {
         let laplacian = left + right - 2. * center;
         let temperature = center + p.ratio * laplacian;
         Cell { temperature }
+    }
+}
+
+/// Fourier amplification of one discrete mode over a time step.
+fn amplification(method: &str, z: Real) -> Real {
+    match method {
+        "forward" => 1. - z,
+        "midpoint" => (1. - z / 2.) / (1. + z / 2.),
+        _ => (-z).exp(),
     }
 }
 
@@ -45,14 +54,7 @@ pub(crate) fn solve(s: &Settings<Real>, experiment: Experiment<'_>) -> Result<Da
     let dt = s.ratio * a * a;
     let q = TAU * s.mode as Real / s.length;
     let lambda = |j: usize| 4. * (PI * j as Real / n as Real).sin().powi(2) / a.powi(2);
-    let factor = |j: usize| {
-        let z = dt * lambda(j);
-        match s.method.as_str() {
-            "forward" => 1. - z,
-            "midpoint" => (1. - z / 2.) / (1. + z / 2.),
-            _ => (-z).exp(),
-        }
-    };
+    let factor = |j: usize| amplification(&s.method, dt * lambda(j));
     let x: Vec<_> = (0..n).map(|i| a * i as Real - s.length / 2.).collect();
     let initial: Vec<Real> = x
         .iter()

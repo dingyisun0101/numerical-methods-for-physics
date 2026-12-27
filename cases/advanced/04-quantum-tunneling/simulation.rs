@@ -31,7 +31,7 @@ real_module! {
                 inputs.bind(&kinetic, kinetic_step)?;
                 let program = spectral::program(
                     &mut psi,
-                    &[Multiply(&half), Forward, Multiply(&kinetic), Inverse, Multiply(&half)],
+                    &split_step(Multiply(&half), Multiply(&kinetic)),
                 )?;
                 let mut state = self.ctx.start(&program, &inputs)?;
                 Ok(move |steps| {

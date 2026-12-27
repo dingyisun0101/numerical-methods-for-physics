@@ -10,27 +10,38 @@ The [workspace](../Cargo.toml) pins the application dependencies. The [lockfile]
 
 | Package | What to look for |
 | --- | --- |
-| [scientific-workflow 0.22.1](https://crates.io/crates/scientific-workflow/0.22.1) | Project templates, schema 3 studies, admission, bounded progress, sweeps, seeds, execution reports and verified exports |
+| [scientific-workflow 0.22.2](https://crates.io/crates/scientific-workflow/0.22.2) | Project templates, schema 3 studies, admission, bounded progress, sweeps, seeds, execution reports and verified exports |
 | [scientific-workflow-macros 0.3.0](https://crates.io/crates/scientific-workflow-macros/0.3.0) | Linked calculation and simulation registrations |
-| [staged-compute 0.5.1](https://crates.io/crates/staged-compute/0.5.1) | Named state records, automatic packing, deferred field and kernel construction, the shared Executor, placement, observations and checkpoint comparison |
-| [staged-math 0.6.2](https://crates.io/crates/staged-math/0.6.2) | Checked real input records, named site rules on CPU and CUDA, spectral programs, symmetric eigenpairs, indexed draws, periodic geometry and matrix-free conjugate gradients |
-| [staged-physics 0.4.2](https://crates.io/crates/staged-physics/0.4.2) | Linear springs, periodic chain programs, indexed Langevin steps, radial pair sums and signed kick and drift maps |
+| [staged-compute 0.5.2](https://crates.io/crates/staged-compute/0.5.2) | Checked input records, named state, shared component packing, deferred field and kernel construction, the shared Executor, placement, observations and checkpoint comparison |
+| [staged-math 0.7.0](https://crates.io/crates/staged-math/0.7.0) | CPU and CUDA stencils, spectral programs, tridiagonal factors, pivoted dense solves, symmetric eigenpairs, indexed draws, periodic geometry and matrix-free conjugate gradients |
+| [staged-physics 0.5.0](https://crates.io/crates/staged-physics/0.5.0) | Linear springs, open-chain RK4 and BAOAB, indexed Langevin steps, radial pair sums and signed kick and drift maps |
+
+The ten cases own their physical assumptions, initial and boundary conditions,
+update order, observables, estimators and scientific acceptance criteria. A
+study selects the precision and workload. Workflow records the linked Compute
+version and the execution evidence for that run.
+
+For example, in the [chain](../cases/advanced/02-coupled-chain/algorithm.rs),
+Physics supplies the force for a given extension. The case defines the two
+bonds and chooses when to kick and drift. Math applies this local rule to a
+grid with the boundary selected by the case. Compute keeps the named
+components in the same order during storage and reconstruction.
 
 ## Basic usage
 
 | Case and source | Technique | Independent check |
 | --- | --- | --- |
 | [01 · Oscillator](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) | Declare position and velocity as one named state. Apply a linear spring and choose the Euler update order. | Exact orbit, quadratic invariant, restart and fitted period law |
-| [07 · Kepler](../cases/basic/07-kepler/algorithm.rs) | Supply the inverse-square acceleration between kick and drift maps. | Equal areas, orbital shape and period scaling |
-| [03 · Heat](../cases/basic/03-heat-equation/algorithm.rs) | Use `site_model!` for forward Euler and reuse an inverse Fourier plan for the two other methods. The [stencil test](../cases/basic/03-heat-equation/simulation.rs) checks the alternating mode with `stencil::pointwise`. | Mode decay, stability boundary and pulse variance |
-| [05 · Wells](../cases/basic/05-quantum-wells/algorithm.rs) | Diagonalize a real symmetric Hamiltonian. | Independent tridiagonal propagation and transfer period |
+| [07 · Kepler](../cases/basic/07-kepler/algorithm.rs) | Supply the inverse-square law to `kick_one` and `drift_one`. Fit the orbit with `linear::solve_augmented`. | Equal areas, orbital shape and period scaling |
+| [03 · Heat](../cases/basic/03-heat-equation/algorithm.rs) | Use `stencil!` for forward Euler and reuse an inverse Fourier plan for the two other methods. The [stencil test](../cases/basic/03-heat-equation/simulation.rs) checks the alternating mode with `stencil::pointwise`. | Mode decay, stability boundary and pulse variance |
+| [05 · Wells](../cases/basic/05-quantum-wells/algorithm.rs) | Diagonalize a real symmetric Hamiltonian. Reuse `linear::Tridiagonal` for real inverse iteration and complex midpoint steps. | Independent tridiagonal propagation and transfer period |
 | [09 · Capacitor](../cases/basic/09-capacitor/algorithm.rs) | Supply a five-point operator to conjugate gradients. | Recomputed residual, uniform solution and charge versus energy |
 
 ## Advanced usage
 
 | Case and source | Technique | Independent check |
 | --- | --- | --- |
-| [02 · Chain](../cases/advanced/02-coupled-chain/algorithm.rs) | Write velocity-first Euler in `advance`. Bind the pulse and packet columns using `site_model!` and periodic boundaries. | Stiffness spectrum, translation symmetry and packet speed |
+| [02 · Chain](../cases/advanced/02-coupled-chain/algorithm.rs) | Write velocity-first Euler in `advance`. Bind the pulse and packet columns using `stencil!` and periodic boundaries. | Stiffness spectrum, translation symmetry and packet speed |
 | [04 · Wave packet](../cases/advanced/04-quantum-tunneling/algorithm.rs) | Compose three phase rotations with two transforms in `spectral::program`. | Free propagation, normalization and independent diagonalization |
 | [06 · Brownian motion](../cases/advanced/06-brownian-motion/algorithm.rs) | Apply `BathStep::apply_indexed` to equilibrium and cold-start ensembles. | Independent displacement and velocity estimates from each replicate |
 | [08 · Ising](../cases/advanced/08-ising/algorithm.rs) | Address random draws by sweep, purpose and attempt. Validate integer energy with a separate staged bond reduction. | Exact enumeration, correlations, Binder crossings and exponent uncertainties |
@@ -40,10 +51,10 @@ The [workspace](../Cargo.toml) pins the application dependencies. The [lockfile]
 
 Follow the [oscillator step](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) from the equations to a simulation.
 
-1. The [input declaration](../cases/basic/01-harmonic-oscillator/src/model.rs) uses `parameters!`. Mass, stiffness, amplitude and time step are `Real`. The choice of integrator and geometry stays explicit.
+1. The [input declaration](../cases/basic/01-harmonic-oscillator/src/model.rs) uses [`compute::parameters!`](https://github.com/dingyisun0101/staged-compute/blob/v0.5.2/src/parameters.rs). Mass, stiffness, amplitude and time step are `Real`. The choice of integrator and geometry stays explicit.
 2. The [simulation](../cases/basic/01-harmonic-oscillator/src/simulation.rs) declares `Dynamics` and `Phase` together with `model!`. The step reads the old phase by name and returns the next one. The two coordinates always advance together.
 3. Workflow supplies one precision from the [study](../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/study.json) through the admitted executor. `real_module!` compiles the same source for both widths. `specialize!` selects the implementation. At this point `input.resolve(fields)?` converts the real inputs together. A conversion that overflows or rounds a nonzero input to zero reports the input name.
-4. The simulation attaches the initial phase, step and observer. The [named state API](https://github.com/dingyisun0101/staged-compute/blob/v0.5.1/src/named.rs) handles field layout, initial packing, atomic updates and checkpoint registration.
+4. The simulation attaches the initial phase, step and observer. The [named state API](https://github.com/dingyisun0101/staged-compute/blob/v0.5.2/src/named.rs) handles field layout, initial packing, atomic updates and checkpoint registration.
 
 ```rust
 dynamics.initialize(initial)
@@ -51,18 +62,18 @@ dynamics.initialize(initial)
     .manifest(fields, observe)?
 ```
 
-Use `state!` alone for named coordinates such as the [Kepler orbit](../cases/basic/07-kepler/algorithm.rs). For one-dimensional nearest-neighbor dynamics, use [`site_model!`](#reuse-the-same-model-in-a-test-and-in-workflow). The simulation packs the named components into contiguous planes. The [heat simulation](../cases/basic/03-heat-equation/simulation.rs) prepares a Fourier plan only for midpoint and exact propagation. Its [forward Euler rule](../cases/basic/03-heat-equation/algorithm.rs) reads three neighboring temperatures. The [Ising sampler](../cases/advanced/08-ising/algorithm.rs) preserves exact spin labels and bond totals. Indices, sweep counters and random seeds also keep their integer representations.
+Use `state!` alone for named coordinates such as the [Kepler orbit](../cases/basic/07-kepler/algorithm.rs). For one-dimensional nearest-neighbor dynamics, use [`stencil!`](#reuse-the-same-model-in-a-test-and-in-workflow). The simulation packs the named components into contiguous planes. The [heat simulation](../cases/basic/03-heat-equation/simulation.rs) prepares a Fourier plan only for midpoint and exact propagation. Its [forward Euler rule](../cases/basic/03-heat-equation/algorithm.rs) reads three neighboring temperatures. The [Ising sampler](../cases/advanced/08-ising/algorithm.rs) preserves exact spin labels and bond totals. Indices, sweep counters and random seeds also keep their integer representations.
 
-For a simulation with ordinary study observations, Workflow's [oscillator example](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.1/examples/oscillator/src/main.rs) uses `Context::start_named` and binds the projections `|s| s.position` and `|s| s.energy`. This repository's [checkpoint experiment](../runner/src/oscillator.rs) uses the prepared plan directly to start both the original and restored runs.
+For a simulation with ordinary study observations, Workflow's [oscillator example](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.2/examples/oscillator/src/main.rs) uses `Context::start_named` and binds the projections `|s| s.position` and `|s| s.energy`. This repository's [checkpoint experiment](../runner/src/oscillator.rs) uses the prepared plan directly to start both the original and restored runs.
 
 Model parameters on disk and exported measurements use a common double-precision interchange format. An export widens completed single-precision values. It cannot recover lost digits. The runner performs cross-trajectory fits in double precision and records the simulation width separately.
 
 ## From an equation to a report
 
 1. The [launcher](../runner/src/launch.rs) renders the run configuration, checks the linked graph and waits for its terminal outcome. The input folders remain unchanged.
-2. The [adapter](../runner/src/backend.rs) uses Workflow's staged context. All plans share the admitted resources of their task. The [Executor interface](https://github.com/dingyisun0101/staged-compute/blob/v0.5.1/src/execution.rs) also accepts a standalone context for numerical tests.
+2. The [adapter](../runner/src/backend.rs) uses Workflow's staged context. All plans share the admitted resources of their task. The [Executor interface](https://github.com/dingyisun0101/staged-compute/blob/v0.5.2/src/execution.rs) also accepts a standalone context for numerical tests.
 3. The [oscillator](../runner/src/oscillator.rs) records two observations on separate schedules. The [other cases](../runner/src/studies.rs) return typed calculation results. Advanced cases yield at completed blocks so Workflow can check cancellation.
-4. The [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/stencil/batch.rs) and [spectral program](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/src/spectral.rs) register resident CUDA providers. The chain and forward Euler heat solver use the site stencil. The tunneling model uses the spectral provider. The remaining methods run on the host. See [what the counters measure](execution.md#check-for-numerical-gpu-work).
+4. The [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/stencil/batch.rs) and [spectral program](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/spectral.rs) register resident CUDA providers. The chain and forward Euler heat solver use the site stencil. The tunneling model uses the spectral provider. The remaining methods run on the host. See [what the counters measure](execution.md#check-for-numerical-gpu-work).
 5. The [Brownian graph](../cases/advanced/06-brownian-motion/campaigns/particle-diffusion/studies/crossover/wf_configs/study.json) repeats all four phases three times. Two estimators share each verified calculation result. The final analysis checks that the seeds agree.
 6. Each analysis publishes tables, fits and plots. The [report builder](../runner/src/results.rs) links them and extracts the estimates without refitting. [Task reuse](execution.md#reuse-completed-tasks) can recover compatible completed work.
 
@@ -73,14 +84,14 @@ A model accepts `&dyn Executor`. The [reference tests](../cases/tests/reference.
 The [pulse study](../cases/advanced/02-coupled-chain/algorithm.rs) declares a single-site equation. All three records come from one instant. The center velocity changes first and the position uses its new value.
 
 ```rust
-staged_math::site_model! {
+staged_math::stencil! {
     parameters Dynamics { stiffness: Real, mass: Real, dt: Real }
     state Phase { position: Real, velocity: Real }
 
     /// Symplectic Euler kicks the velocity before drifting the position.
     fn advance(site: Site, p: &Dynamics) -> Phase {
-        let laplacian = site.left.position + site.right.position - 2. * site.center.position;
-        let acceleration = p.stiffness / p.mass * laplacian;
+        let extension = 2. * site.center.position - (site.left.position + site.right.position);
+        let acceleration = staged_physics::spring_force(p.stiffness, extension) / p.mass;
         let velocity = site.center.velocity + p.dt * acceleration;
         let position = site.center.position + p.dt * velocity;
         Phase { position, velocity }
@@ -100,13 +111,18 @@ let snapshot = run.sample()?;
 let displacement = Phase::view(&snapshot).position;
 ```
 
-The host evaluates the equation directly. For CUDA, staged-math records the arithmetic once, then compiles a kernel for that precision and boundary. This interface supports pure nearest-neighbor arithmetic with `+`, `-`, `*`, `/` and negation. See the [transport example](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/examples/transport.rs) for a one-component rule with clamped or periodic edges. The [spring adapter](https://github.com/dingyisun0101/staged-physics/blob/v0.4.2/examples/periodic.rs) provides both Euler orders through the same stencil.
+The host evaluates the equation directly. For CUDA, staged-math records the arithmetic once, then compiles a kernel for that precision and boundary. This interface supports pure nearest-neighbor arithmetic with `+`, `-`, `*`, `/` and negation. See the [transport example](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/examples/transport.rs) for a one-component rule with clamped or periodic edges. The [spring law](https://github.com/dingyisun0101/staged-physics/blob/v0.5.0/src/spring.rs) accepts both native scalars and symbolic stencil components. The case owns the Euler order.
 
 To inspect the policy before execution, run `./physics check coupled-chain --study pulse --require-gpu`. The member must show one calculation, one program and `{"require":"gpu"}`. After running, compare `usage.plans[0].runs[0].confirmed_steps` and `usage.gpu_steps` with the requested step count. The `pulse` study uses 768 steps for the quick profile and 3,072 for the full profile.
 
-The [project API](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.1/rust/src/project/api.md) supplies the runtime configuration and applies the chosen profile to the same scientific graph. The [archive API](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.1/rust/src/artifact/api.md) resolves current task receipts, checks their digests and selects the processed products. The application adds the question, estimates and links in `index.html`.
+The [project API](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.2/rust/src/project/api.md) supplies the runtime configuration and applies the chosen profile to the same scientific graph. The [archive API](https://github.com/dingyisun0101/Scientific-Workflow/blob/v0.22.2/rust/src/artifact/api.md) resolves current task receipts, checks their digests and selects the processed products. The application adds the question, estimates and links in `index.html`.
 
 ## Coverage limits
+
+The ten cases use both widths. The specialized open-chain RK4, BAOAB and
+particle field programs in staged-physics still require binary64. They reject
+a single-precision manifest. The examples use the width-generic laws and
+compose their own updates.
 
 The cases use one study-selected precision per simulation, local filesystem archives and a headless Rust runner. They leave adaptive precision selection, automatic cost calibration, live dashboards, remote stores, sealing, Python stages and coordinated multi-member workloads to the upstream examples. The periodic chain and sequential spin sampler have different boundary and update rules from the suite's open chain and synchronous graph examples.
 

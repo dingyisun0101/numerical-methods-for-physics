@@ -1,4 +1,4 @@
-use staged_math::random::RandomReal;
+use staged_math::random::{RandomReal, RandomStep};
 
 fn neighbors(n: usize) -> Vec<[usize; 4]> {
     (0..n * n)
@@ -51,6 +51,40 @@ impl Metropolis {
 fn bond_energy_change(spins: &[Signed], adj: &[[usize; 4]], i: usize) -> Signed {
     2 * spins[i] * adj[i].iter().map(|&j| spins[j]).sum::<Signed>()
 }
+struct Lattice<'a> {
+    spins: &'a mut [Signed],
+    adj: &'a [[usize; 4]],
+    bonds: Signed,
+    magnetization: Signed,
+}
+impl Lattice<'_> {
+    /// Each proposal sees every previously accepted flip in this sweep.
+    fn sweep(
+        &mut self,
+        metropolis: &Metropolis,
+        proposals: RandomStep,
+        acceptance: RandomStep,
+    ) -> Result<usize> {
+        let count = self.spins.len();
+        let mut accepted = 0;
+        for attempt in 0..count {
+            let i = proposals
+                .event(attempt as u64, 0)
+                .uniform_index(count as u64)?
+                .ok_or("empty lattice")? as usize;
+            let change = bond_energy_change(self.spins, self.adj, i);
+            let draw = Real::unit(acceptance.event(attempt as u64, 0), 0);
+            if metropolis.accepts(self.spins[i], change, draw) {
+                self.magnetization -= 2 * self.spins[i];
+                self.bonds -= change;
+                self.spins[i] *= -1;
+                accepted += 1;
+            }
+        }
+        Ok(accepted)
+    }
+}
+
 fn tau(v: &[Real]) -> Real {
     let avg = mean(v);
     let var = v.iter().map(|x| (x - avg).powi(2)).sum::<Real>();
@@ -248,32 +282,25 @@ pub(crate) async fn solve(
     let mut mag = vec![];
     let mut energy = vec![];
     let metropolis = Metropolis::new(t, h);
-    let (mut bonds, mut magnetization) = sums(&spins, &adj);
+    let (bonds, magnetization) = sums(&spins, &adj);
+    let mut state = Lattice {
+        spins: &mut spins,
+        adj: &adj,
+        bonds,
+        magnetization,
+    };
     for sweep in 0..s.warmup + s.sweeps {
         if sweep > 0 && sweep.is_multiple_of(256) {
             progress().await;
         }
         let proposals = random.at(sweep as u64, 2);
         let acceptance = random.at(sweep as u64, 3);
-        for attempt in 0..count {
-            let i = proposals
-                .event(attempt as u64, 0)
-                .uniform_index(count as u64)?
-                .ok_or("empty lattice")? as usize;
-            let change = bond_energy_change(&spins, &adj, i);
-            let draw = Real::unit(acceptance.event(attempt as u64, 0), 0);
-            if metropolis.accepts(spins[i], change, draw) {
-                magnetization -= 2 * spins[i];
-                bonds -= change;
-                spins[i] *= -1;
-                if sweep >= s.warmup {
-                    accepted += 1;
-                }
-            }
-        }
+        let flips = state.sweep(&metropolis, proposals, acceptance)?;
         if sweep < s.warmup {
             continue;
         }
+        accepted += flips;
+        let (bonds, magnetization) = (state.bonds, state.magnetization);
         let u = magnetization as Real / nf;
         let e = -(bonds as Real) - h * magnetization as Real;
         moments.add(u, e, 1.);
@@ -283,14 +310,14 @@ pub(crate) async fn solve(
         d.point("spin sums", bonds as Real, magnetization as Real);
         d.point("magnetization", sweep as Real, u);
         if h == 0. {
-            axis_sums(&spins, n, &mut pairs);
+            axis_sums(state.spins, n, &mut pairs);
             for (v, &sum) in corr.iter_mut().zip(&pairs) {
                 *v += sum as Real / (2. * nf * s.sweeps as Real);
             }
         }
     }
     require(
-        sums(&spins, &adj) == (bonds, magnetization),
+        sums(state.spins, &adj) == (state.bonds, state.magnetization),
         "incremental Ising totals diverged",
     )?;
     moments.finish(t, nf, &mut d);

@@ -9,7 +9,27 @@ struct Ensemble {
     next_velocity: Vec<Real>,
 }
 
+struct Sample {
+    corr: Real,
+    msd: Real,
+    cold: Real,
+}
+
 impl Ensemble {
+    fn sample(&self, initial: &[Real]) -> Sample {
+        let n = initial.len();
+        let (thermal, from_rest) = self.velocity.split_at(n);
+        let corr = initial
+            .iter()
+            .zip(thermal)
+            .map(|(a, b)| a * b)
+            .sum::<Real>()
+            / n as Real;
+        let msd = self.position.iter().map(|x| x * x).sum::<Real>() / n as Real;
+        let cold = from_rest.iter().map(|v| v * v).sum::<Real>() / n as Real;
+        Sample { corr, msd, cold }
+    }
+
     fn advance(&mut self, bath: BathStep<Real>, step: Real, draws: RandomStep) -> Result<()> {
         bath.apply_indexed(&self.velocity, &mut self.next_velocity, draws, 0, 0)?;
         for (i, x) in self.position.iter_mut().enumerate() {
@@ -54,15 +74,7 @@ pub(crate) async fn solve(
             state.advance(bath, h, draws)?;
         }
         let time = t as Real * h;
-        let (thermal, from_rest) = state.velocity.split_at(n);
-        let corr = initial
-            .iter()
-            .zip(thermal)
-            .map(|(a, b)| a * b)
-            .sum::<Real>()
-            / n as Real;
-        let msd = state.position.iter().map(|x| x * x).sum::<Real>() / n as Real;
-        let cold = from_rest.iter().map(|v| v * v).sum::<Real>() / n as Real;
+        let Sample { corr, msd, cold } = state.sample(&initial);
         if t > 0 && time * s.gamma <= 5. {
             integral += (last + corr) * h / 2.;
         }

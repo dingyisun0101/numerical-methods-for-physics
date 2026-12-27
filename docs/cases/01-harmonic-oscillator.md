@@ -20,13 +20,18 @@ Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=
 
 [Core algorithm](../../cases/basic/01-harmonic-oscillator/src/algorithm.rs) · [Simulation](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) · [Physical inputs](../../cases/basic/01-harmonic-oscillator/src/model.rs) · [Analysis](../../cases/basic/01-harmonic-oscillator/src/analysis.rs)
 
+The case checks that the two Euler methods use matching controls and
+that both step sizes cover the same mass and stiffness grid. The
+[report adapter](../../runner/src/report.rs) reads the selected recordings
+and passes just the parameters and measured diagnostics to the fit.
+
 Read `advance` first. Both methods apply the same velocity kick. Follow the `drift` variable to see which velocity enters the position update. In `simulation.rs`, `Phase` names the two coordinates and `Dynamics` holds fixed coefficients. The simulation couples them to the step and the observation function after Workflow has selected a precision. The checkpoint stores position first and velocity second.
 
 ## Checkpoint control
 
 Run `./physics run harmonic-oscillator --study phase` to compare two integrators. For each method the [Workflow adapter](../../runner/src/oscillator.rs) serializes the [model state](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) at step 200 of 400. It restores a second oscillator from those bytes, checks the starting state and advances both instances. The calculation fails if the iteration or the bits of the time, displacement, velocity or energy differ.
 
-Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](https://github.com/dingyisun0101/staged-compute/blob/v0.5.1/src/portable/format.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
+Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](https://github.com/dingyisun0101/staged-compute/blob/v0.5.2/src/portable/format.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
 
 ## Run the experiments
 

@@ -102,20 +102,24 @@ pub(crate) async fn solve(
     let mut hist = vec![0.; bins];
     let mut structure = [0.; 12];
     let dt = s.step;
-    for i in 0..=s.warmup + s.steps {
-        if i > 0 && i.is_multiple_of(64) {
+    // Rescaling is confined to equilibration. The last warmup step
+    // produces the initial state of the microcanonical trajectory.
+    for i in 0..s.warmup {
+        if i.is_multiple_of(20) {
+            rescale(&mut velocity, s.temperature);
+        }
+        if (i + 1).is_multiple_of(64) {
             progress().await;
         }
-        if i > 0 {
+        fluid.velocity_verlet(&mut position, &mut velocity, dt)?;
+    }
+    for j in 0..=s.steps {
+        if j > 0 {
+            if (s.warmup + j).is_multiple_of(64) {
+                progress().await;
+            }
             fluid.velocity_verlet(&mut position, &mut velocity, dt)?;
         }
-        if i < s.warmup {
-            if i % 20 == 0 {
-                rescale(&mut velocity, s.temperature);
-            }
-            continue;
-        }
-        let j = i - s.warmup;
         if !j.is_multiple_of(5) {
             continue;
         }

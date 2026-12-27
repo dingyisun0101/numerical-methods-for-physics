@@ -2,7 +2,7 @@
 
 This repository demonstrates **how to use the staged-science suite with Scientific Workflow** to run reproducible physics experiments. Ten models turn familiar questions into executable examples. Measure a spring’s period, infer Kepler’s third law from numerical orbits or estimate critical exponents from finite Ising lattices.
 
-The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides physical models and reusable updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) manages execution resources and device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.22.1) runs the parameter sweeps, records observations and gives the analysis access to verified results.
+The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides reusable physical laws and updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) resolves declarations, packs state and manages device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.22.2) runs the parameter sweeps, records observations and gives the analysis access to verified results.
 
 The **11 campaigns** each investigate one scientific question. Their **44 studies** include four oscillator simulations and forty studies using typed calculation results. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
 
@@ -40,7 +40,7 @@ fn advance(state: Phase, p: &Dynamics) -> Phase {
 }
 ```
 
-Each case keeps the numerical method in `algorithm.rs`, its inputs in [`model.rs`](cases/basic/01-harmonic-oscillator/src/model.rs) and the choice of real representation and execution setup in [`simulation.rs`](cases/basic/01-harmonic-oscillator/src/simulation.rs). The [basic](cases/basic/README.md) and [advanced](cases/advanced/README.md) indexes link to each method and its simulation.
+Each case keeps the numerical method in `algorithm.rs`, its inputs in [`model.rs`](cases/basic/01-harmonic-oscillator/src/model.rs) and the choice of real representation and execution setup in [`simulation.rs`](cases/basic/01-harmonic-oscillator/src/simulation.rs). Each `analysis.rs` owns the estimates for that investigation. The [basic](cases/basic/README.md) and [advanced](cases/advanced/README.md) indexes link to all three stages.
 
 ## Try a typed calculation
 

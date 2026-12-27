@@ -1306,9 +1306,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow"
-version = "0.22.1"
+version = "0.22.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "424a1d85f630a2d9d40e3992c3f435e0c885404172b31a199303dcc79be8fa54"
+checksum = "303ca3ee9db0ad5bf8b15356cb5ab864d790a397dd0eeec76321802b18ffd447"
 dependencies = [
  "erased-serde",
  "fs4",
@@ -1498,18 +1498,18 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "staged-compute"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "608b19c066c7241ca977c12b55eb896864fe39c599c8188f5ebec39553dcc5c9"
+checksum = "affa0fae60d32c56dadabe969c36d699cc3d5f6ad5cde03d21d4ebb1da233105"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "staged-math"
-version = "0.6.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "595fc5f2a169489c70f7f1299c6567cbe7f0a03d4727738aa828b8cff05410fd"
+checksum = "d037ea959fadd82dbbc59fe1d83989f36e85ed946e204f412a343924ac8dc9cf"
 dependencies = [
  "cudarc",
  "nalgebra",
@@ -1521,9 +1521,9 @@ dependencies = [
 
 [[package]]
 name = "staged-physics"
-version = "0.4.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dcacfdb0a4870271b1d0c9679eb350d49bde10721d9dc5cb73471539bb383193"
+checksum = "344634f1dfc855d375be9226934aea4b97935532fda86238135fbef6facdcb31"
 dependencies = [
  "cudarc",
  "num-traits",

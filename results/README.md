@@ -33,6 +33,11 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 ## Measurement history
 
+The [ownership refactor checks](../docs/verification.md#checking-the-ownership-refactor)
+compare the same investigations with shared input records, stencils and direct
+solvers. The single-precision empty-box comparison includes an independent
+discrete-spectrum check. The earlier sample files retain their original provenance.
+
 The [Workflow 0.22.1 comparison](../docs/verification.md#named-state-and-deferred-precision) repeats all profiles and both precisions after separating model equations from simulation setup. The saved data, plots and reported estimates are unchanged.
 
 The [full comparison](reference/workflow-022-full-f64.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/workflow-022-quick-f64.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.

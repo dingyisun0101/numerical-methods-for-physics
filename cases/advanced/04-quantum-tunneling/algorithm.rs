@@ -1,3 +1,11 @@
+/// Strang splitting with a half potential step on each side of the kinetic step.
+fn split_step<'a>(
+    half: spectral::Operation<'a, Real>,
+    kinetic: spectral::Operation<'a, Real>,
+) -> [spectral::Operation<'a, Real>; 5] {
+    [half, Forward, kinetic, Inverse, half]
+}
+
 fn stationary(e: Real, v: Real, b: Real) -> Real {
     if v == 0. || b == 0. {
         return 1.;

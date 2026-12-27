@@ -22,7 +22,11 @@ Study inputs include [`conservation`](../../cases/advanced/10-lennard-jones/camp
 
 The model command runs both objectives. Use `./physics run lennard-jones self-diffusion` or `./physics run lennard-jones equation-of-state` for just one.
 
-[Core algorithm](../../cases/advanced/10-lennard-jones/algorithm.rs) · [Simulation](../../cases/advanced/10-lennard-jones/simulation.rs) · [Settings and analysis](../../cases/advanced/10-lennard-jones/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/advanced/10-lennard-jones/algorithm.rs) · [Simulation](../../cases/advanced/10-lennard-jones/simulation.rs) · [Settings](../../cases/advanced/10-lennard-jones/model.rs) · [Analysis](../../cases/advanced/10-lennard-jones/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+The equilibration loop can rescale velocities. Its final state is the first
+sample of the production loop, where velocity Verlet advances the isolated
+fluid without rescaling. The energy drift diagnostic uses production samples.
 
 The solver keeps unwrapped coordinates for transport. It uses staged-math’s periodic `CartesianSpace` and a reusable `PairWorkspace` to visit each neighboring pair once. Each interaction contributes to both particle forces, the potential and the virial. The staged-physics kick and drift maps advance the state.
 

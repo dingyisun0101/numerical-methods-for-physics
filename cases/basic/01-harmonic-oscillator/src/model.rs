@@ -31,7 +31,7 @@ pub enum Equation {
     Displacement,
 }
 
-staged_physics::math::parameters! {
+staged_physics::compute::parameters! {
     /// Initial velocity is zero in both geometries.
     #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
     #[serde(deny_unknown_fields)]

@@ -1,11 +1,11 @@
-staged_math::site_model! {
+staged_math::stencil! {
     parameters Dynamics { stiffness: Real, mass: Real, dt: Real }
     state Phase { position: Real, velocity: Real }
 
     /// Symplectic Euler kicks the velocity before drifting the position.
     fn advance(site: Site, p: &Dynamics) -> Phase {
-        let laplacian = site.left.position + site.right.position - 2. * site.center.position;
-        let acceleration = p.stiffness / p.mass * laplacian;
+        let extension = 2. * site.center.position - (site.left.position + site.right.position);
+        let acceleration = staged_physics::spring_force(p.stiffness, extension) / p.mass;
         let velocity = site.center.velocity + p.dt * acceleration;
         let position = site.center.position + p.dt * velocity;
         Phase { position, velocity }

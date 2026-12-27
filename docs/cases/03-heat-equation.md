@@ -16,7 +16,11 @@
 
 Study inputs include [`cooling`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/cooling/wf_configs/parameters.json), [`alternating`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/alternating/wf_configs/parameters.json), [`grid`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/grid/wf_configs/parameters.json), [`relaxation`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/relaxation/wf_configs/parameters.json), [`spreading`](../../cases/basic/03-heat-equation/campaigns/thermal-diffusion/studies/spreading/wf_configs/parameters.json).
 
-[Core algorithm](../../cases/basic/03-heat-equation/algorithm.rs) · [Simulation](../../cases/basic/03-heat-equation/simulation.rs) · [Settings and analysis](../../cases/basic/03-heat-equation/model.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+[Core algorithm](../../cases/basic/03-heat-equation/algorithm.rs) · [Simulation](../../cases/basic/03-heat-equation/simulation.rs) · [Settings](../../cases/basic/03-heat-equation/model.rs) · [Analysis](../../cases/basic/03-heat-equation/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
+
+Compare `advance` with `amplification`. One acts on neighboring cells and
+the other acts on Fourier modes. The alternating-mode check evaluates its
+own recurrence so a shared implementation cannot mask a stencil error.
 
 The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Mode zero in the input selects a localized pulse. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
 

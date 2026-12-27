@@ -1,8 +1,8 @@
 //! Kepler motion in reduced coordinates, with mu = 1.
 use crate::common::*;
-use staged_physics::splitting::{drift, kick};
+use staged_physics::splitting::{drift_one, kick_one};
 
-staged_math::parameters! {
+staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
     pub struct Settings {
@@ -31,18 +31,6 @@ impl Settings {
 mod simulation;
 pub use simulation::solve;
 
-pub fn analyze(rows: &[Data]) -> Analysis {
-    let r = &rows[0];
-    let p = power(
-        rows.iter()
-            .filter(|r| r.values.contains_key("period") && r["verlet"] == 1.)
-            .map(|r| (r["measured_axis"], r["period"])),
-    );
-    Ok((
-        json!({"period_axis_exponent":p,"reference":1.5}),
-        [
-            trace(r, "orbit", "x", "y"),
-            trace(r, "specific energy", "Time", "Specific energy"),
-        ],
-    ))
-}
+#[path = "analysis.rs"]
+mod analysis;
+pub use analysis::analyze;
