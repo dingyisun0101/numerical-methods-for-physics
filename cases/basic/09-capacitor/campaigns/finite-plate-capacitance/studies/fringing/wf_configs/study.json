@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How large is the fringe correction for finite strips?",
+    "variables": {
+      "n": "resolution",
+      "side": "control",
+      "width": "control",
+      "gap": "control",
+      "tolerance": "resolution",
+      "geometry": "method"
+    },
+    "quantities": {
+      "fringe_excess": {
+        "unit": "1",
+        "estimator": "Capacitance from charge relative to the infinite plate estimate minus one"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

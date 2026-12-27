@@ -28,5 +28,24 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How well do short sampled chains recover small lattice averages?",
+    "variables": {
+      "n": "resolution",
+      "temperature": "predictor",
+      "field": "control",
+      "warmup": "resolution",
+      "sweeps": "resolution",
+      "replica": "replicate",
+      "exact": "method"
+    },
+    "quantities": {
+      "abs_m": {
+        "unit": "spin per site",
+        "estimator": "Time average of absolute magnetization per site for each chain"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

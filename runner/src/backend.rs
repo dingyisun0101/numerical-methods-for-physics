@@ -16,6 +16,13 @@ pub(crate) fn devices() -> UnitResult<()> {
 }
 
 pub(crate) fn admit(init: &InitializationContext) -> UnitResult<Context> {
+    if let Some(design) = init.design() {
+        design.check_precision(
+            init.precision(),
+            init.precision(),
+            scientific_workflow::Precision::Double,
+        )?;
+    }
     #[cfg(feature = "cuda")]
     {
         Context::discover(init, physics_models::cuda::device)

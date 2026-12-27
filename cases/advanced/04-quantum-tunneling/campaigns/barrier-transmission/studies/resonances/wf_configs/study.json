@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Which transmission peaks survive changes in packet width?",
+    "variables": {
+      "n": "resolution",
+      "dx": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "k": "predictor",
+      "sigma": "predictor",
+      "width": "control",
+      "height": "control"
+    },
+    "quantities": {
+      "sampled_maxima": {
+        "unit": "reduced energy",
+        "estimator": "Strict local maxima bracketed by adjacent sampled energies at each packet width"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

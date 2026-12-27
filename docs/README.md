@@ -10,6 +10,7 @@ These examples teach the **staged-science suite and Scientific Workflow** throug
 | --- | --- | --- |
 | Read an update without the runtime setup | [Euler step](../cases/basic/01-harmonic-oscillator/src/algorithm.rs) | Trace the new velocity through each drift choice, then find the [named state and observation](../cases/basic/01-harmonic-oscillator/src/simulation.rs) |
 | Turn a physical model into a Workflow study | [Oscillator walkthrough](workflow-and-campaigns.md) | Follow a sweep through the model, recording schedule, fit and saved report |
+| Choose the right scientific object | [Axes, vectors, matrices and samples](suite.md#choosing-mathematical-objects) | Check how a dot product identifies particles and how integration weights determine probability |
 | Choose precision at simulation time | [Workflow precision](execution.md#choose-precision) | Follow the study setting through [deferred type manifestation](suite.md#deferred-type-manifestation) to the reported values |
 | Return a typed calculation result | [Capacitor](cases/09-capacitor.md) | Follow the residual and two capacitance estimates through the [result reader](../runner/src/studies.rs) |
 | Build and reuse a numerical update | [Coupled chain](../cases/advanced/02-coupled-chain/algorithm.rs) | Prepare the spring model once per trajectory, advance it repeatedly and observe positions |

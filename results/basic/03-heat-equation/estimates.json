@@ -2,7 +2,7 @@
   "alternating": {
     "objective": "thermal-diffusion",
     "study": "alternating",
-    "cpu_run": "20261226T200518.340837901Z",
+    "cpu_run": "20261227T044007.514006079Z",
     "profile": "full",
     "series": 2,
     "estimates": {
@@ -19,12 +19,31 @@
         -0.08287343490634307
       ]
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Does the alternating mode reproduce the Euler stability threshold?",
+      "variables": {
+        "length": "control",
+        "method": "method",
+        "mode": "control",
+        "n": "resolution",
+        "ratio": "resolution",
+        "steps": "resolution"
+      },
+      "quantities": {
+        "one_step": {
+          "unit": "1",
+          "estimator": "Ratio of projected amplitudes after and before one step"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "relaxation": {
     "objective": "thermal-diffusion",
     "study": "relaxation",
-    "cpu_run": "20261226T200518.340837901Z",
+    "cpu_run": "20261227T044007.514006079Z",
     "profile": "full",
     "series": 12,
     "estimates": {
@@ -49,6 +68,25 @@
         0.9999999999999681
       ]
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "How does the decay rate scale with the wave number?",
+      "variables": {
+        "length": "control",
+        "method": "method",
+        "mode": "predictor",
+        "n": "resolution",
+        "ratio": "resolution",
+        "steps": "resolution"
+      },
+      "quantities": {
+        "dynamic_exponent": {
+          "unit": "1",
+          "estimator": "Slope of log decay rate against log wave number up to 10 in reciprocal length"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

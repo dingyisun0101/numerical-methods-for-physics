@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How do box energies scale with mode number and length?",
+    "variables": {
+      "n": "resolution",
+      "length": "predictor",
+      "height": "control",
+      "width": "control",
+      "step": "resolution",
+      "steps": "resolution"
+    },
+    "quantities": {
+      "energy_1": {
+        "unit": "reduced energy",
+        "estimator": "Lowest eigenvalue of the Dirichlet Hamiltonian"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

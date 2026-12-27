@@ -41,5 +41,24 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How do the two Euler methods drift in phase over the same elapsed time?",
+    "variables": {
+      "method": "method",
+      "equation": "method",
+      "checkpoint_at": "control",
+      "mass": "control",
+      "stiffness": "control",
+      "step": "resolution",
+      "amplitude": "control"
+    },
+    "quantities": {
+      "phase_drift_rad": {
+        "unit": "rad",
+        "estimator": "Unwrapped phase of the scaled position and velocity relative to the exact oscillator"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

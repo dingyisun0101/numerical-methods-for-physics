@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does capacitance depend on the plate separation?",
+    "variables": {
+      "n": "resolution",
+      "side": "control",
+      "width": "control",
+      "gap": "predictor",
+      "tolerance": "resolution",
+      "geometry": "method"
+    },
+    "quantities": {
+      "log_slope": {
+        "unit": "1",
+        "estimator": "Slope of log capacitance against log separation"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

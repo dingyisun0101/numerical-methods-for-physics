@@ -11,54 +11,51 @@ real_module! {
         const TAU: Real = crate::common::TAU as Real;
         include!("algorithm.rs");
 
-        use staged_math::stencil::{Boundary, Running};
-
-        pub(crate) struct Experiment<'a> {
-            pub(crate) fields: Fields,
-            pub(crate) ctx: &'a dyn Executor,
+        use staged_math::stencil::{Boundary, Fields as Evolution};
+        fn start_diffusion(
+            fields: Fields,
+            ctx: &dyn Executor,
+            ratio: Real,
+            temperature: Vector<Real>,
+        ) -> Result<Evolution<Real, Vector<Real>, 1>> {
+            Evolution::start(
+                fields,
+                ctx,
+                Diffusion { ratio },
+                Cell { temperature }.into_components(),
+                Boundary::Periodic,
+            )
         }
+        #[cfg(test)]
+        pub(crate) fn check_stencil(fields: Fields, ctx: &dyn Executor) -> Result<()> {
+            let pulse = Axis::named("position", 4)?.vector(|i| Real::from(i == 0));
+            let mut run = start_diffusion(fields, ctx, 0.25, pulse)?;
+            run.advance(1)?;
+            assert_eq!(
+                run.sample(Cell::from_components)?.temperature.components(),
+                &[0.5, 0.25, 0., 0.25]
+            );
 
-        impl Experiment<'_> {
-            fn start(
-                &self,
-                diffusion: Diffusion,
-                temperature: Vec<Real>,
-            ) -> Result<Running<Real, { Diffusion::COMPONENTS }>> {
-                let shape = [temperature.len(), 1];
-                let batch = diffusion.initialize(Cell { temperature })
-                    .manifest(self.fields, shape, Boundary::Periodic)?;
-                batch.start(self.ctx)
+            // Compare two sides of the stability limit against an independent
+            // pointwise evolution of the alternating eigenmode.
+            for ratio in [0.375, 0.625] {
+                let pulse =
+                    Axis::named("position", 6)?.vector(|i| if i % 2 == 0 { -1. } else { 1. });
+                let mut run = start_diffusion(fields, ctx, ratio, pulse.clone())?;
+                let mut field = fields.real([pulse.len()])?;
+                let mut inputs = staged_math::compute::Inputs::new();
+                inputs.bind(&field, pulse.into_components())?;
+                let multiplier = 1. - 4. * ratio;
+                let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
+                let mut reference = ctx.start(&fields.program().transition(scale), &inputs)?;
+                run.advance(5)?;
+                reference.advance(5)?;
+                assert_eq!(
+                    run.sample(Cell::from_components)?.temperature.components(),
+                    reference.state().observe(&field)?
+                );
             }
-
-            fn fourier(&self, n: usize) -> Result<FourierPlan<Real>> {
-                Ok(FourierPlan::resolve(self.fields, n, Normalization::Inverse)?)
-            }
-
-            #[cfg(test)]
-            pub(crate) fn check_stencil(&self) -> Result<()> {
-                let mut run = self.start(Diffusion { ratio: 0.25 }, vec![1., 0., 0., 0.])?;
-                run.advance(1)?;
-                let sample = run.sample()?;
-                assert_eq!(Cell::view(&sample).temperature, &[0.5, 0.25, 0., 0.25]);
-
-                // Compare two sides of the stability limit against an independent
-                // pointwise evolution of the alternating eigenmode.
-                for ratio in [0.375, 0.625] {
-                    let pulse = vec![-1., 1., -1., 1., -1., 1.];
-                    let mut run = self.start(Diffusion { ratio }, pulse.clone())?;
-                    let mut field = self.fields.real([pulse.len()])?;
-                    let mut inputs = Inputs::new();
-                    inputs.bind(&field, pulse)?;
-                    let multiplier = 1. - 4. * ratio;
-                    let scale = staged_math::stencil::pointwise(&mut field, move |x| multiplier * *x)?;
-                    let mut reference = self.ctx.start(&self.fields.program().transition(scale), &inputs)?;
-                    run.advance(5)?;
-                    reference.advance(5)?;
-                    let sample = run.sample()?;
-                    assert_eq!(Cell::view(&sample).temperature, reference.state().observe(&field)?);
-                }
-                Ok(())
-            }
+            Ok(())
         }
     }
 }
@@ -68,7 +65,7 @@ pub fn solve(s: &Settings, _seed: u64, ctx: &dyn Executor) -> Result<Data> {
     s.validate()?;
     specialize!(ctx.manifest(), resolved, |fields, model| {
         let parameters = s.resolve(fields)?;
-        model::solve(&parameters, model::Experiment { fields, ctx })?.export()
+        model::solve(&parameters, fields, ctx)?.export()
     })
 }
 
@@ -78,7 +75,7 @@ fn periodic_impulse_and_alternating_modes() -> Result<()> {
     for precision in [Precision::Single, Precision::Double] {
         let ctx = ExecutionContext::declare().with_precision(precision);
         specialize!(ctx.manifest(), resolved, |fields, model| {
-            model::Experiment { fields, ctx: &ctx }.check_stencil()?
+            model::check_stencil(fields, &ctx)?
         });
     }
     Ok(())

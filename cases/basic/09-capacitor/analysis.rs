@@ -9,7 +9,7 @@ pub fn analyze(rows: &[Data]) -> Analysis {
         power(rows.iter().map(|r| (r["dx"], r["reference_error"])))
     };
     Ok((
-        json!({"log_slope":slope,"preconditioner":"none","unmet_cg_targets":rows.iter().filter(|r|r["target_met"]==0.).count()}),
+        json!({"log_slope":slope,"preconditioner":"none","unmet_cg_targets":rows.iter().filter(|r|!r.flags["target_met"]).count()}),
         [
             trace(r, "axis potential", "Height", "Potential"),
             trace(r, "residual", "CG iteration", "Residual norm"),

@@ -1,0 +1,635 @@
+{
+  "profile": "quick",
+  "tasks": 543,
+  "campaigns": [
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "cpu_run": "20261227T043905.641702325Z",
+      "mixed_run": "20261227T044624.656036837Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "crossover-14915577096469409718",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "crossover-15877125456079671685",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "crossover-9746287020644123038",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "diffusion",
+          "precision": "f64",
+          "series": 27,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "step-bias",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "cpu_run": "20261227T043901.375293769Z",
+      "mixed_run": "20261227T044615.710468705Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "enclosure",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "fringing",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "harmonic",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "mesh",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "spacing",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "uniform",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "coupled-chain",
+      "objective": "wave-transport",
+      "cpu_run": "20261227T043850.376911090Z",
+      "mixed_run": "20261227T044509.826664575Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "dispersion",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "cuda-site-stencil"
+          ],
+          "gpu_steps": 6912,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "pulse",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "cuda-site-stencil"
+          ],
+          "gpu_steps": 768,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "resolution",
+          "precision": "f64",
+          "series": 4,
+          "mixed_providers": [
+            "cuda-site-stencil"
+          ],
+          "gpu_steps": 6144,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "cpu_run": "20261227T043856.680376005Z",
+      "mixed_run": "20261227T044603.123422049Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "convergence",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "rayon"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "period-law",
+          "precision": "f64",
+          "series": 36,
+          "mixed_providers": [
+            "rayon"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "phase",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "rayon"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "stability",
+          "precision": "f64",
+          "series": 20,
+          "mixed_providers": [
+            "rayon"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "cpu_run": "20261227T043854.433878627Z",
+      "mixed_run": "20261227T044555.739279799Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "alternating",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "cuda-site-stencil"
+          ],
+          "gpu_steps": 40,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "cooling",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "cuda-site-stencil",
+            "native"
+          ],
+          "gpu_steps": 64,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "grid",
+          "precision": "f64",
+          "series": 18,
+          "mixed_providers": [
+            "cuda-site-stencil",
+            "native"
+          ],
+          "gpu_steps": 384,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "relaxation",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "spreading",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "cpu_run": "20261227T043910.403763682Z",
+      "mixed_run": "20261227T044636.770822473Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "enumeration",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "rayon"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "field",
+          "precision": "f64",
+          "series": 144,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "magnet",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "scaling",
+          "precision": "f64",
+          "series": 140,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "small-chains",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "kepler",
+      "objective": "orbital-laws",
+      "cpu_run": "20261227T043908.923793190Z",
+      "mixed_run": "20261227T044633.213866122Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "ellipse",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "integrators",
+          "precision": "f64",
+          "series": 12,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "periods",
+          "precision": "f64",
+          "series": 8,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "equation-of-state",
+      "cpu_run": "20261227T043943.651698338Z",
+      "mixed_run": "20261227T044744.854376951Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "equation-of-state",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "liquid",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "self-diffusion",
+      "cpu_run": "20261227T043947.537363048Z",
+      "mixed_run": "20261227T044755.397864575Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "conservation",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "transport",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "cpu_run": "20261227T043851.590844778Z",
+      "mixed_run": "20261227T044518.916929996Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "attenuation",
+          "precision": "f64",
+          "series": 5,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 4000,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 9.947598300641403e-14
+        },
+        {
+          "product": "distance",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 1600,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 8.681944052568724e-14
+        },
+        {
+          "product": "free",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 6.183942247162122e-14
+        },
+        {
+          "product": "free-spectrum",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 128,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.762568147806599e-14
+        },
+        {
+          "product": "refinement",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 3200,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.5232259897857148e-13
+        },
+        {
+          "product": "resonances",
+          "precision": "f64",
+          "series": 10,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 5500,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.1823875212257917e-13
+        },
+        {
+          "product": "scattering",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "cuda-spectral"
+          ],
+          "gpu_steps": 800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 8.681944052568724e-14
+        }
+      ]
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "cpu_run": "20261227T043848.512692231Z",
+      "mixed_run": "20261227T044504.522914165Z",
+      "devices": [
+        "cuda:0 NVIDIA GeForce RTX 4090"
+      ],
+      "products": [
+        {
+          "product": "box",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "refine",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "splitting",
+          "precision": "f64",
+          "series": 8,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        },
+        {
+          "product": "transfer",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "native"
+          ],
+          "gpu_steps": 0,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0
+        }
+      ]
+    }
+  ]
+}

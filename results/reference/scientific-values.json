@@ -1,0 +1,252 @@
+{
+  "baseline": "af96c2b",
+  "packages": {
+    "scientific-workflow": "0.23.0",
+    "scientific-workflow-macros": "0.3.0",
+    "staged-compute": "0.5.3",
+    "staged-math": "0.8.0",
+    "staged-physics": "0.6.0"
+  },
+  "hardware": "NVIDIA GeForce RTX 4090",
+  "mps_active_thread_percentage": 60,
+  "comparisons": [
+    {
+      "profile": "quick",
+      "precision": "f32",
+      "trajectories_per_build": 543,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 13824,
+        "harmonic-oscillator": 0,
+        "heat-equation": 488,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 16028,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 0.0002511739730834961,
+        "quantum-wells": 0
+      },
+      "before_after": {
+        "c": {
+          "counts": {
+            "products": 46,
+            "headline_values": 166,
+            "trajectories": 543,
+            "identical_metrics": 8296,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 41
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        },
+        "g": {
+          "counts": {
+            "products": 46,
+            "headline_values": 166,
+            "trajectories": 543,
+            "identical_metrics": 8296,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 41
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        }
+      }
+    },
+    {
+      "profile": "quick",
+      "precision": "f64",
+      "trajectories_per_build": 543,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 13824,
+        "harmonic-oscillator": 0,
+        "heat-equation": 488,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 16028,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 1.5232259897857148e-13,
+        "quantum-wells": 0
+      },
+      "before_after": {
+        "c": {
+          "counts": {
+            "products": 46,
+            "headline_values": 166,
+            "trajectories": 543,
+            "identical_metrics": 8296,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 41
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        },
+        "g": {
+          "counts": {
+            "products": 46,
+            "headline_values": 166,
+            "trajectories": 543,
+            "identical_metrics": 8296,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 41
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "precision": "f32",
+      "trajectories_per_build": 876,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 52224,
+        "harmonic-oscillator": 0,
+        "heat-equation": 3152,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 67056,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 0.0006657921191588478,
+        "quantum-wells": 0
+      },
+      "before_after": {
+        "c": {
+          "counts": {
+            "products": 46,
+            "headline_values": 173,
+            "trajectories": 876,
+            "identical_metrics": 13074,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 84
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        },
+        "g": {
+          "counts": {
+            "products": 46,
+            "headline_values": 173,
+            "trajectories": 876,
+            "identical_metrics": 13074,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 84
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        }
+      }
+    },
+    {
+      "profile": "full",
+      "precision": "f64",
+      "trajectories_per_build": 876,
+      "gpu_steps": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 52224,
+        "harmonic-oscillator": 0,
+        "heat-equation": 3152,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 67056,
+        "quantum-wells": 0
+      },
+      "max_absolute_differences": {
+        "brownian-motion": 0,
+        "capacitor": 0,
+        "coupled-chain": 0,
+        "harmonic-oscillator": 0,
+        "heat-equation": 0,
+        "ising": 0,
+        "kepler": 0,
+        "lennard-jones": 0,
+        "quantum-tunneling": 2.90878432451791e-13,
+        "quantum-wells": 0
+      },
+      "before_after": {
+        "c": {
+          "counts": {
+            "products": 46,
+            "headline_values": 173,
+            "trajectories": 876,
+            "identical_metrics": 13074,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 84
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        },
+        "g": {
+          "counts": {
+            "products": 46,
+            "headline_values": 173,
+            "trajectories": 876,
+            "identical_metrics": 13074,
+            "identical_samples.csv": 46,
+            "identical_figure.svg": 46,
+            "flags": 84
+          },
+          "max_absolute_metric_changes": {},
+          "unresolved_headlines": []
+        }
+      }
+    }
+  ],
+  "strict_heat": {
+    "f32": {
+      "run": "20261227T050109.026712895Z",
+      "steps": 80
+    },
+    "f64": {
+      "run": "20261227T050110.054075424Z",
+      "steps": 80
+    }
+  }
+}

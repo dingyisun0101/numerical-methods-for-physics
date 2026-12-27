@@ -28,5 +28,24 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Does the local spin flip rule reproduce exact lattice energetics?",
+    "variables": {
+      "n": "resolution",
+      "temperature": "predictor",
+      "field": "control",
+      "warmup": "resolution",
+      "sweeps": "resolution",
+      "replica": "replicate",
+      "exact": "method"
+    },
+    "quantities": {
+      "checked_energy_levels": {
+        "unit": "count",
+        "estimator": "Number of distinct zero field energy levels checked by independent bond reduction"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

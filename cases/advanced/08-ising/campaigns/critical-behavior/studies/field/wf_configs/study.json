@@ -28,5 +28,24 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does signed magnetization respond to an external field?",
+    "variables": {
+      "n": "predictor",
+      "temperature": "predictor",
+      "field": "predictor",
+      "warmup": "resolution",
+      "sweeps": "resolution",
+      "replica": "replicate",
+      "exact": "method"
+    },
+    "quantities": {
+      "delta": {
+        "unit": "1",
+        "estimator": "Reciprocal log slope of magnetization magnitude against positive field magnitude"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

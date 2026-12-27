@@ -26,23 +26,20 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 ## Reading the files
 
-- Each study CSV combines the simulation inputs and measured quantities, with one row per series. Read the seed column as an integer or text to preserve every digit. Each Brownian crossover replicate has its own files.
+- Each study CSV combines the simulation inputs and measured quantities, with one row per series. Integer counts and true or false flags preserve their scientific roles. The strip geometry has no exact reference potential and omits that error column. Read the seed column as an integer or text to preserve every digit. Each Brownian crossover replicate has its own files.
 - Each SVG is the figure exported by the corresponding study. Some figures illustrate one trajectory from a larger sweep. Use the full table for comparisons across parameters.
-- Each `estimates.json` records the source run ID, study, simulation precision, number of series, estimates and fit diagnostics. The values are copied from the reports at the precision they recorded.
+- Each `estimates.json` records the source run ID, study, experimental design, simulation precision, number of series, estimates, unresolved measurements and fit diagnostics. The values are copied from the reports at the precision they recorded.
 - Selected `-samples.csv` files include time histories. The commands on each page regenerate complete curves, including those too large to include here. New report directories go under `runs/results/` by default and leave these examples untouched.
 
 ## Measurement history
 
-The [ownership refactor checks](../docs/verification.md#checking-the-ownership-refactor)
-compare the same investigations with shared input records, stencils and direct
-solvers. The single-precision empty-box comparison includes an independent
-discrete-spectrum check. The earlier sample files retain their original provenance.
+The [Workflow 0.23 full comparison](reference/workflow-023-full-f64.json) identifies the CPU runs behind these samples and their paired CUDA-enabled runs. The [quick comparison](reference/workflow-023-quick-f64.json) covers the smaller systems in the model guides. The single-precision [full](reference/workflow-023-full-f32.json) and [quick](reference/workflow-023-quick-f32.json) records cover the same studies. See the [measurement checks](../docs/verification.md#scientific-values-and-study-design) and [precision limits](../docs/verification.md#interpretation).
+
+The [ownership refactor checks](../docs/verification.md#checking-the-ownership-refactor) document the earlier shared input records, stencils and direct solvers. The single-precision empty-box comparison includes an independent discrete-spectrum check.
 
 The [Workflow 0.22.1 comparison](../docs/verification.md#named-state-and-deferred-precision) repeats all profiles and both precisions after separating model equations from simulation setup. The saved data, plots and reported estimates are unchanged.
 
-The [full comparison](reference/workflow-022-full-f64.json) identifies the CPU runs behind these samples and the paired CUDA-enabled runs. The [compact comparison](reference/workflow-022-quick-f64.json) covers the smaller systems used in the model guides. The [verification procedure](../docs/verification.md) explains how to regenerate the plots, tables and comparison records.
-
-The [single-precision full](reference/workflow-022-full-f32.json) and [single-precision compact](reference/workflow-022-quick-f32.json) comparisons cover the same studies. Check [the precision limits](../docs/verification.md#interpretation) before interpreting their differences.
+The Workflow 0.22 results remain available for the [full double](reference/workflow-022-full-f64.json), [quick double](reference/workflow-022-quick-f64.json), [full single](reference/workflow-022-full-f32.json) and [quick single](reference/workflow-022-quick-f32.json) runs.
 
 The [heat site rule comparison](reference/heat-site-rule.json) tracks CUDA execution by integration method. Forward Euler runs on the device while midpoint and exact Fourier propagation stay on the CPU. The [heat checks](../docs/verification.md#forward-euler-heat-diffusion) cover both widths and both profiles.
 

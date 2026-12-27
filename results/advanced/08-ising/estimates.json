@@ -2,7 +2,7 @@
   "scaling": {
     "objective": "critical-behavior",
     "study": "scaling",
-    "cpu_run": "20261226T200741.584698777Z",
+    "cpu_run": "20261227T044122.618353057Z",
     "profile": "full",
     "series": 252,
     "estimates": {
@@ -41,16 +41,26 @@
       "beta": 0.10046931847342275,
       "gamma": 1.9902078833364305,
       "alpha_effective": 0.29582600673882786,
-      "heat_log_fit": [
-        0.4983359666160411,
-        0.1779664312415763,
-        0.04486637946072339
-      ],
-      "heat_power_0.1_fit": [
-        3.6287770618400805,
-        -3.2366054867956167,
-        0.050310668423008194
-      ],
+      "heat_log_fit": {
+        "slope": 0.4983359666160411,
+        "intercept": 0.1779664312415763,
+        "rms": 0.04486637946072339,
+        "count": 7,
+        "range": [
+          2.0794415416798357,
+          4.1588830833596715
+        ]
+      },
+      "heat_power_0.1_fit": {
+        "slope": 3.6287770618400805,
+        "intercept": -3.2366054867956167,
+        "rms": 0.050310668423008194,
+        "count": 7,
+        "range": [
+          1.2311444133449163,
+          1.515716566510398
+        ]
+      },
       "alpha_status": "finite sizes cannot establish a divergence",
       "eta": 0.13797548216199199,
       "dynamic_z_m": 1.879379659667657,
@@ -1337,16 +1347,26 @@
         "beta": 0.09644984782792547,
         "gamma": 1.9358577948425215,
         "alpha_effective": 0.27286652612453416,
-        "heat_log_fit": [
-          0.49007222027019826,
-          0.2076857192296595,
-          0.04784556391334879
-        ],
-        "heat_power_0.1_fit": [
-          3.503050324094243,
-          -3.055987297379258,
-          0.051664471911002444
-        ],
+        "heat_log_fit": {
+          "slope": 0.49007222027019826,
+          "intercept": 0.2076857192296595,
+          "rms": 0.04784556391334879,
+          "count": 6,
+          "range": [
+            2.4849066497880004,
+            4.1588830833596715
+          ]
+        },
+        "heat_power_0.1_fit": {
+          "slope": 3.503050324094243,
+          "intercept": -3.055987297379258,
+          "rms": 0.051664471911002444,
+          "count": 6,
+          "range": [
+            1.2820888539868154,
+            1.515716566510398
+          ]
+        },
         "alpha_status": "finite sizes cannot establish a divergence",
         "eta": 0.13797548216199199,
         "dynamic_z_m": 1.825493159938082,
@@ -2446,15 +2466,56 @@
       },
       "valid_jackknife_crossings": 4
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Which critical exponents are supported by the sampled lattice sizes?",
+      "variables": {
+        "exact": "method",
+        "field": "control",
+        "n": "predictor",
+        "replica": "replicate",
+        "sweeps": "resolution",
+        "temperature": "predictor",
+        "warmup": "resolution"
+      },
+      "quantities": {
+        "Tc": {
+          "unit": "J divided by kB",
+          "estimator": "Linear interpolation at the largest L with one directed Binder crossing between sizes L and 2L"
+        },
+        "alpha_effective": {
+          "unit": "1",
+          "estimator": "Effective size slope of peak heat capacity on a log scale"
+        },
+        "beta": {
+          "unit": "1",
+          "estimator": "Negative magnetization size slope multiplied by nu"
+        },
+        "eta": {
+          "unit": "1",
+          "estimator": "Negative correlation slope on a log scale at the largest size interpolated to the crossing"
+        },
+        "gamma": {
+          "unit": "1",
+          "estimator": "Size slope of peak absolute susceptibility multiplied by nu"
+        },
+        "nu": {
+          "unit": "1",
+          "estimator": "Inverse log slope of the absolute Binder derivative at the crossing temperature"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "field": {
     "objective": "critical-behavior",
     "study": "field",
-    "cpu_run": "20261226T200741.584698777Z",
+    "cpu_run": "20261227T044122.618353057Z",
     "profile": "full",
     "series": 144,
     "estimates": {
+      "Number of bracketed field fits": 3,
       "Effective δ at T=2.22 L=48.0": 22.189354397745728,
       "Effective δ at T=2.27 L=48.0": 15.51982095851689,
       "Effective δ at T=2.32 L=48.0": 11.175946678734416
@@ -2532,12 +2593,32 @@
         }
       ]
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "How does signed magnetization respond to an external field?",
+      "variables": {
+        "exact": "method",
+        "field": "predictor",
+        "n": "predictor",
+        "replica": "replicate",
+        "sweeps": "resolution",
+        "temperature": "predictor",
+        "warmup": "resolution"
+      },
+      "quantities": {
+        "delta": {
+          "unit": "1",
+          "estimator": "Reciprocal log slope of magnetization magnitude against positive field magnitude"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "enumeration": {
     "objective": "critical-behavior",
     "study": "enumeration",
-    "cpu_run": "20261226T200741.584698777Z",
+    "cpu_run": "20261227T044122.618353057Z",
     "profile": "full",
     "series": 3,
     "estimates": {
@@ -2553,6 +2634,26 @@
         3.2
       ]
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Does the local spin flip rule reproduce exact lattice energetics?",
+      "variables": {
+        "exact": "method",
+        "field": "control",
+        "n": "resolution",
+        "replica": "replicate",
+        "sweeps": "resolution",
+        "temperature": "predictor",
+        "warmup": "resolution"
+      },
+      "quantities": {
+        "checked_energy_levels": {
+          "unit": "count",
+          "estimator": "Number of distinct zero field energy levels checked by independent bond reduction"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

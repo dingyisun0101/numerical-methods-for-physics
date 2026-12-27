@@ -41,5 +41,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does the period depend on mass and spring stiffness?",
+    "variables": {
+      "method": "method",
+      "equation": "method",
+      "mass": "predictor",
+      "stiffness": "predictor",
+      "step": "resolution",
+      "amplitude": "control"
+    },
+    "quantities": {
+      "period": {
+        "unit": "reduced time",
+        "estimator": "Interval between downward crossings averaged over complete cycles"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

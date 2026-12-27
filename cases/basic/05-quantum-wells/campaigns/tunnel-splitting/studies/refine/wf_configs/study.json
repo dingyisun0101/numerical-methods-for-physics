@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How sensitive is coherent transfer to the mesh and time step?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "height": "control",
+      "width": "control",
+      "step": "resolution",
+      "steps": "resolution"
+    },
+    "quantities": {
+      "measured_period": {
+        "unit": "reduced time",
+        "estimator": "Mean interval between downward crossings of half the left well probability"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

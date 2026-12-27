@@ -28,5 +28,44 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Which critical exponents are supported by the sampled lattice sizes?",
+    "variables": {
+      "n": "predictor",
+      "temperature": "predictor",
+      "field": "control",
+      "warmup": "resolution",
+      "sweeps": "resolution",
+      "replica": "replicate",
+      "exact": "method"
+    },
+    "quantities": {
+      "Tc": {
+        "unit": "J divided by kB",
+        "estimator": "Linear interpolation at the largest L with one directed Binder crossing between sizes L and 2L"
+      },
+      "nu": {
+        "unit": "1",
+        "estimator": "Inverse log slope of the absolute Binder derivative at the crossing temperature"
+      },
+      "beta": {
+        "unit": "1",
+        "estimator": "Negative magnetization size slope multiplied by nu"
+      },
+      "gamma": {
+        "unit": "1",
+        "estimator": "Size slope of peak absolute susceptibility multiplied by nu"
+      },
+      "eta": {
+        "unit": "1",
+        "estimator": "Negative correlation slope on a log scale at the largest size interpolated to the crossing"
+      },
+      "alpha_effective": {
+        "unit": "1",
+        "estimator": "Effective size slope of peak heat capacity on a log scale"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

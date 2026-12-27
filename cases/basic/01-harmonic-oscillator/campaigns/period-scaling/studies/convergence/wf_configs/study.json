@@ -41,5 +41,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How fast does the final state converge as the time step decreases?",
+    "variables": {
+      "method": "method",
+      "equation": "method",
+      "mass": "control",
+      "stiffness": "control",
+      "step": "resolution",
+      "amplitude": "control"
+    },
+    "quantities": {
+      "order": {
+        "unit": "1",
+        "estimator": "Slope of log joint error against log time step at a common end time"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

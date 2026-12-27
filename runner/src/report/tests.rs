@@ -26,6 +26,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         provider: "test".into(),
     };
     let conditions = Conditions {
+        design: None,
         parameters: p,
         restart: None,
         usage,

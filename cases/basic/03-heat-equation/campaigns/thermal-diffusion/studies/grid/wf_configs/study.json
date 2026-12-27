@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How sensitive is the inferred diffusivity to grid spacing and time step?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "ratio": "resolution",
+      "mode": "control",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "D": {
+        "unit": "length² per time",
+        "estimator": "Decay rate divided by the discrete Laplacian eigenvalue magnitude"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

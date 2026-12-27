@@ -84,8 +84,9 @@ fn alternating_and_pulse_limits() -> Result<()> {
     }
     let d = trial!(
         heat_equation,
-        json!({"n":64,"length":16.,"ratio":0.2,"mode":0,"steps":15,"method":"exact"})
+        json!({"n":64,"length":16.,"ratio":0.2,"mode":"pulse","steps":15,"method":"exact"})
     );
+    assert!(!d.values.contains_key("expected") && !d.values.contains_key("rate"));
     assert!((d["D"] - 1.).abs() < 1e-8);
     Ok(())
 }
@@ -157,7 +158,9 @@ fn equilibrium_ensemble_and_reproducibility() -> Result<()> {
     let mut linear = d.clone();
     linear.curves.insert(
         "MSD".into(),
-        vec![(1., 300.), (8., 35.), (9., 39.), (10., 43.)],
+        [(1., 300.), (8., 35.), (9., 39.), (10., 43.)]
+            .into_iter()
+            .collect(),
     );
     assert_eq!(brownian_motion::late_diffusion(&linear)?, 2.);
     assert!((d["equipartition"] - 1.).abs() < 0.13);
@@ -305,7 +308,8 @@ fn field_estimator_pairs_opposite_signs() -> Result<()> {
             row.values.insert(key.into(), value);
         }
         for name in ["magnetization", "histogram"] {
-            row.curves.insert(name.into(), vec![(0., 1.)]);
+            row.curves
+                .insert(name.into(), [(0., 1.)].into_iter().collect());
         }
         rows.push(row);
     }
@@ -352,5 +356,72 @@ fn dropping_a_suspended_ensemble_preserves_the_seeded_result() -> Result<()> {
     let repeated = finish(solve())?;
     assert_eq!(repeated.values, reference.values);
     assert_eq!(repeated.curves, reference.curves);
+    Ok(())
+}
+
+#[test]
+fn resolution_changes_do_not_create_scaling_experiments() -> Result<()> {
+    let rows: Vec<_> = (0..24)
+        .map(|i| {
+            let mut row = Data::default();
+            row.values.extend([
+                ("q".into(), 0.3),
+                ("rate".into(), 0.09 + i as f64 * 1e-6),
+                ("D".into(), 1.),
+                ("axis".into(), 1.),
+                ("measured_axis".into(), 1. + i as f64 * 1e-6),
+                ("period".into(), 6. + i as f64 * 1e-5),
+            ]);
+            row.flags.insert("verlet".into(), true);
+            for curve in ["temperature step 0", "signal", "orbit", "specific energy"] {
+                row.curves
+                    .insert(curve.into(), [(0., 0.)].into_iter().collect());
+            }
+            row
+        })
+        .collect();
+    for name in [
+        heat_equation::Comparison::Profile,
+        heat_equation::Comparison::ModeScan,
+    ] {
+        let (estimates, _) = heat_equation::analyze(&rows, name)?;
+        assert!(estimates["dynamic_exponent"].is_null());
+        assert!(estimates["low_q_exponent"].is_null());
+    }
+    for name in [false, true] {
+        let (estimates, _) = kepler::analyze(&rows, name)?;
+        assert!(estimates["period_axis_exponent"].is_null());
+    }
+    Ok(())
+}
+
+#[test]
+fn singular_or_undefined_inputs_are_reported() -> Result<()> {
+    let uniform: heat_equation::Settings = serde_json::from_value(json!({
+        "n":64,"length":16.,"ratio":0.2,"mode":0,"steps":15,"method":"exact"
+    }))?;
+    assert!(uniform.validate().is_err());
+    let single = ExecutionContext::declare().with_precision(Precision::Single);
+    let orbit: kepler::Settings = serde_json::from_value(json!({
+        "axis":1.,"e":0.99999999999,"step":0.01,"steps":300,"method":"verlet"
+    }))?;
+    orbit.validate()?;
+    let error = kepler::solve(&orbit, 0, &single).unwrap_err();
+    assert!(error.to_string().contains("periapsis"));
+    Ok(())
+}
+
+#[test]
+fn saturated_spins_have_no_measurable_correlation_time() -> Result<()> {
+    let d = trial!(async ising,json!({
+        "n":4,"temperature":0.001,"field":0.,"warmup":0,"sweeps":64,
+        "exact":false,"replica":0
+    }));
+    assert_eq!(d["abs_m"], 1.);
+    assert_eq!(d.counts["size"], 4);
+    for key in ["tau_m", "tau_E", "effective_m"] {
+        assert!(!d.values.contains_key(key));
+        assert!(d.unresolved.contains_key(key));
+    }
     Ok(())
 }

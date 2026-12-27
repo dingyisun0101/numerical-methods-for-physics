@@ -2,7 +2,7 @@
 use crate::common::*;
 use staged_math::spectral::{
     self,
-    Operation::{Forward, Inverse, Multiply},
+    Step::{Forward, Inverse, Multiply},
 };
 
 staged_math::compute::parameters! {

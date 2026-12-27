@@ -1,12 +1,11 @@
-use staged_math::random::{RandomReal, RandomStep};
+use staged_math::random::{Draws, Normal, Purpose};
 use staged_physics::BathStep;
 
-// The two velocity ensembles share a draw sequence. Only the initially
-// thermal particles need positions for the displacement measurement.
+#[derive(Clone)]
 struct Ensemble {
-    position: Vec<Real>,
-    velocity: Vec<Real>,
-    next_velocity: Vec<Real>,
+    position: Vector<Real>,
+    thermal: Vector<Real>,
+    cold: Vector<Real>,
 }
 
 struct Sample {
@@ -16,26 +15,28 @@ struct Sample {
 }
 
 impl Ensemble {
-    fn sample(&self, initial: &[Real]) -> Sample {
-        let n = initial.len();
-        let (thermal, from_rest) = self.velocity.split_at(n);
-        let corr = initial
-            .iter()
-            .zip(thermal)
-            .map(|(a, b)| a * b)
-            .sum::<Real>()
-            / n as Real;
-        let msd = self.position.iter().map(|x| x * x).sum::<Real>() / n as Real;
-        let cold = from_rest.iter().map(|v| v * v).sum::<Real>() / n as Real;
-        Sample { corr, msd, cold }
+    fn sample(&self, initial: &Vector<Real>) -> Result<Sample> {
+        let n = Natural::count(initial.len()).exact::<Real>()?;
+        Ok(Sample {
+            corr: initial.dot(&self.thermal)? / n,
+            msd: self.position.norm_squared() / n,
+            cold: self.cold.norm_squared() / n,
+        })
     }
 
-    fn advance(&mut self, bath: BathStep<Real>, step: Real, draws: RandomStep) -> Result<()> {
-        bath.apply_indexed(&self.velocity, &mut self.next_velocity, draws, 0, 0)?;
-        for (i, x) in self.position.iter_mut().enumerate() {
-            *x += step * (self.velocity[i] + self.next_velocity[i]) / 2.;
+    fn evolve(
+        &self,
+        next: &mut Self,
+        bath: BathStep<Real>,
+        step: Real,
+        draws: Draws,
+    ) -> Result<()> {
+        let (equilibrium, from_rest) = draws.split(self.position.axis())?;
+        bath.propose(&self.thermal, &mut next.thermal, equilibrium)?;
+        bath.propose(&self.cold, &mut next.cold, from_rest)?;
+        for i in self.position.axis().indices() {
+            next.position[i] = self.position[i] + step * (self.thermal[i] + next.thermal[i]) / 2.;
         }
-        std::mem::swap(&mut self.velocity, &mut self.next_velocity);
         Ok(())
     }
 }
@@ -43,6 +44,7 @@ impl Ensemble {
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
     s: &Settings<Real>,
+    fields: Fields,
     seed: u64,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
@@ -51,16 +53,14 @@ pub(crate) async fn solve(
     let random = rng(seed);
     let bath = LangevinBath::new(FrictionRate(s.gamma), ThermalEnergy(s.temperature))?
         .velocity_step(Mass(1.), TimeStep(h))?;
-    let initial: Vec<_> = (0..n)
-        .map(|i| s.temperature.sqrt() * Real::normal(random.at(0, 1).event(i as u64, 0)))
-        .collect();
-    let mut velocity = initial.clone();
-    velocity.resize(2 * n, 0.);
-    let mut state = Ensemble {
-        position: vec![0.; n],
-        velocity,
-        next_velocity: vec![0.; 2 * n],
-    };
+    let particles = Axis::named("particle", n)?;
+    let draw = random.draws(Purpose::fixed("thermal equilibrium", 1), 0);
+    let initial = Normal::new(0., s.temperature.sqrt())?.sample(&particles, draw);
+    let mut state = fields.state(Ensemble {
+        position: particles.vector(|_| 0.),
+        thermal: initial.clone(),
+        cold: particles.vector(|_| 0.),
+    });
     let mut d = Data::default();
     let mut integral = 0.;
     let mut last = 0.;
@@ -70,11 +70,11 @@ pub(crate) async fn solve(
             progress().await;
         }
         if t > 0 {
-            let draws = random.at((t - 1) as u64, 2);
-            state.advance(bath, h, draws)?;
+            let draws = random.draws(Purpose::fixed("Langevin bath", 2), t - 1);
+            state.advance(|old, next| old.evolve(next, bath, h, draws))?;
         }
         let time = t as Real * h;
-        let Sample { corr, msd, cold } = state.sample(&initial);
+        let Sample { corr, msd, cold } = state.current().sample(&initial)?;
         if t > 0 && time * s.gamma <= 5. {
             integral += (last + corr) * h / 2.;
         }
@@ -101,9 +101,8 @@ pub(crate) async fn solve(
         power(
             ms.iter()
                 .copied()
-                .filter(|(t, _)| (lo..=hi).contains(&(t * s.gamma))),
+                .filter(|(t, _)| *t > 0. && (lo..=hi).contains(&(t * s.gamma))),
         )
-        .unwrap_or(0.)
     };
     let early = slope(0., 0.35);
     let late = slope(8., Real::INFINITY);
@@ -113,15 +112,16 @@ pub(crate) async fn solve(
         .filter(|(t, _)| t * s.gamma >= 6.)
         .collect::<Points>())
     .ok_or("no late window")?
-    .0 / 2.;
+    .slope
+        / 2.;
     let decay = fit(&d.curves["correlation"]
         .iter()
         .filter(|(t, y)| *y > 0. && t * s.gamma <= 1.5)
         .map(|(t, y)| (*t, y.ln()))
         .collect::<Points>())
     .ok_or("no relaxation window")?
-    .0;
-    let mut hist = [0.; 32];
+    .slope;
+    let mut hist = Axis::named("standardized speed bin", 32)?.vector(|_| 0.);
     for &v in &initial {
         let k = (v / s.temperature.sqrt() + 4.) * 4.;
         if (0.0..32.).contains(&k) {
@@ -133,15 +133,25 @@ pub(crate) async fn solve(
     }
     d.add("gamma", s.gamma);
     d.add("temperature", s.temperature);
-    d.add("n", n as Real);
-    d.add("steps", s.steps as Real);
+    d.count("n", n);
+    d.count("replica", s.replica);
+    d.count("steps", s.steps);
     d.add("D_msd", diff);
     d.add("D_gk", integral);
     d.add("D_gk_short", peak);
     d.add("D_reference", s.temperature / s.gamma);
-    d.add("tau", -1. / decay);
-    d.add("early_power", early);
-    d.add("late_power", late);
+    if decay < 0. {
+        d.add("tau", -1. / decay);
+    } else {
+        d.missing("tau", "correlation did not decay");
+    }
+    for (name, value) in [("early_power", early), ("late_power", late)] {
+        if let Some(v) = value {
+            d.add(name, v);
+        } else {
+            d.missing(name, "insufficient positive displacement data");
+        }
+    }
     d.add("h", h);
     d.add(
         "equipartition",

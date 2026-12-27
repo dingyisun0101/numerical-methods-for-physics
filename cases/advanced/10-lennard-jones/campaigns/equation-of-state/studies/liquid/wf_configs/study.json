@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How many neighbors occupy the first coordination shell?",
+    "variables": {
+      "cells": "control",
+      "density": "control",
+      "temperature": "control",
+      "cutoff": "control",
+      "step": "resolution",
+      "warmup": "resolution",
+      "steps": "resolution",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "coordination": {
+        "unit": "neighbors per particle",
+        "estimator": "Pair count through the first radial minimum normalized by frames and particles"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

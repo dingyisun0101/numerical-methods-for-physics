@@ -28,5 +28,22 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Which integrator best conserves energy and reverses the orbit?",
+    "variables": {
+      "axis": "control",
+      "e": "predictor",
+      "step": "resolution",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "energy_error": {
+        "unit": "specific energy",
+        "estimator": "Peak absolute deviation from the initial specific orbital energy"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

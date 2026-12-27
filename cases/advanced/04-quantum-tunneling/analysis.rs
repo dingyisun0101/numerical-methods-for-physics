@@ -16,7 +16,7 @@ pub fn analyze(rows: &[Data]) -> Analysis {
         .collect();
     let energy_scan = rows.iter().any(|a| a["energy"] != r["energy"]);
     let transmission = if energy_scan {
-        let mut widths: Vec<_> = rows.iter().map(|a| a["sigma"]).collect();
+        let mut widths: Samples<_> = rows.iter().map(|a| a["sigma"]).collect();
         widths.sort_by(Input::total_cmp);
         widths.dedup();
         let mut peaks = vec![];
@@ -41,9 +41,10 @@ pub fn analyze(rows: &[Data]) -> Analysis {
             ("Transmission", "Incident energy", "Probability", lines),
         )
     } else {
-        let predicted = -2. * (2. * (r["height"] - r["energy"]).max(0.)).sqrt();
+        let predicted =
+            (r["height"] > r["energy"]).then(|| -2. * (2. * (r["height"] - r["energy"])).sqrt());
         (
-            json!({"log_transmission_fit":fit(&opaque),"points":opaque.len(),"monochromatic_slope":predicted}),
+            json!({"log_transmission_fit":report_fit(fit(&opaque)),"points":opaque.len(),"monochromatic_slope":predicted}),
             (
                 "Transmission",
                 "Barrier width",

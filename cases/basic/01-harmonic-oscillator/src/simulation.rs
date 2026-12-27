@@ -2,7 +2,7 @@
 use crate::model::report;
 use crate::{Equation, Method, Parameters, Result, Sample};
 use staged_physics::{
-    LinearSpring,
+    Mass, SpringMass, Stiffness,
     compute::{self, CheckpointSchema, Executor, Plan, Run, Simulation, real_module, specialize},
 };
 
@@ -13,8 +13,7 @@ real_module! {
         compute::model! {
             parameters Dynamics {
                 origin: Real,
-                mass: Real,
-                spring: LinearSpring<Real>,
+                spring: SpringMass<Real>,
                 step: Real,
                 method: Method,
             }
@@ -26,19 +25,22 @@ real_module! {
         pub(crate) fn prepare(fields: Fields, input: Parameters) -> Result<Simulation<Sample>> {
             let p = input.resolve(fields)?;
             let origin = match p.equation {
-                Equation::Anchored { rest_length } =>
-                    compute::parameter(fields, "rest_length", rest_length)?,
+                Equation::Anchored { rest_length } => {
+                    compute::parameter(fields, "rest_length", rest_length)?
+                }
                 Equation::Displacement => 0.,
             };
             let position = origin + p.amplitude;
             if !position.is_finite() || position == origin {
                 return Err("oscillator scales are unresolved in this precision".into());
             }
-            let initial = Phase { position, velocity: 0. };
+            let initial = Phase {
+                position,
+                velocity: 0.,
+            };
             let dynamics = Dynamics {
                 origin,
-                mass: p.mass,
-                spring: LinearSpring::new(p.stiffness)?,
+                spring: SpringMass::new(Mass(p.mass), Stiffness(p.stiffness))?,
                 step: p.step,
                 method: p.method,
             };
@@ -51,7 +53,8 @@ real_module! {
                 let energy = input.energy(q, v);
                 Sample { time, q, v, energy }
             };
-            Ok(dynamics.initialize(initial)
+            Ok(dynamics
+                .initialize(initial)
                 .evolve("Euler step", advance)
                 .manifest(fields, observe)?)
         }

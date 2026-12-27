@@ -20,6 +20,8 @@ pub async fn solve(
     s.validate()?;
     specialize!(ctx.manifest(), resolved, |fields, model| {
         let parameters = s.resolve(fields)?;
-        model::solve(&parameters, seed, progress).await?.export()
+        model::solve(&parameters, fields, seed, progress)
+            .await?
+            .export()
     })
 }

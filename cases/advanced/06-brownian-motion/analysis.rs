@@ -12,7 +12,7 @@ pub fn late_diffusion(data: &Data) -> Result<Input> {
         .copied()
         .filter(|(t, _)| t * gamma >= 8.)
         .collect();
-    Ok(fit(&points).ok_or("insufficient late displacements")?.0 / 2.)
+    Ok(fit(&points).ok_or("insufficient late displacements")?.slope / 2.)
 }
 
 /// Reintegrate the stored correlation with a shorter cutoff, using recorded times.
@@ -27,21 +27,16 @@ pub fn short_diffusion(data: &Data) -> Result<Input> {
             && points.last().is_some_and(|p| p.0 * gamma >= 3.),
         "incomplete correlation window",
     )?;
-    let mut integral = 0.;
-    for pair in points.windows(2).take_while(|p| p[1].0 * gamma <= 3.) {
-        let [(t0, c0), (t1, c1)] = [pair[0], pair[1]];
-        require(t1 > t0, "non-increasing time")?;
-        integral += (t1 - t0) * (c0 + c1) / 2.;
-    }
-    Ok(integral)
+    let end = points.partition_point(|p| p.0 * gamma <= 3.);
+    Ok(statistics::trapezoid(&points[..end])?)
 }
 
 pub fn analyze(rows: &[Data]) -> Analysis {
     let r = &rows[0];
-    let values: Vec<_> = rows.iter().map(|r| r["D_msd"] / r["D_reference"]).collect();
+    let values: Samples<_> = rows.iter().map(|r| r["D_msd"] / r["D_reference"]).collect();
     let avg = mean(&values);
     Ok((
-        json!({"replicates":replicates(rows,&["gamma","temperature","n","steps","h"],&["D_msd","D_gk","tau"]),"mean_D_ratio":avg,"relaxation_time":r["tau"],"early":r["early_power"],"late":r["late_power"]}),
+        json!({"replicates":replicates(rows,&["gamma","temperature","n","steps","h"],&["D_msd","D_gk","tau"]),"mean_D_ratio":avg,"relaxation_time":r.values.get("tau"),"early":r.values.get("early_power"),"late":r.values.get("late_power")}),
         [
             (
                 "Displacement",

@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How accurately is a smooth harmonic potential recovered?",
+    "variables": {
+      "n": "resolution",
+      "side": "control",
+      "width": "control",
+      "gap": "control",
+      "tolerance": "resolution",
+      "geometry": "method"
+    },
+    "quantities": {
+      "reference_error": {
+        "unit": "reduced potential",
+        "estimator": "Maximum absolute nodal difference from the harmonic solution"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

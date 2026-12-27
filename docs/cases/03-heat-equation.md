@@ -22,7 +22,7 @@ Compare `advance` with `amplification`. One acts on neighboring cells and
 the other acts on Fourier modes. The alternating-mode check evaluates its
 own recurrence so a shared implementation cannot mask a stencil error.
 
-The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Mode zero in the input selects a localized pulse. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
+The supplied runs set the diffusivity to one. `forward` applies the periodic stencil. `midpoint` and `exact` reuse the Fourier multipliers of the discrete Laplacian. Use `"mode": "pulse"` for a localized pulse. A positive integer selects a cosine mode. A pulse has a variance slope, so its result omits the single-mode rate and multiplier. Only `relaxation` varies the wave number to fit an exponent. Check `one_step` against `expected` for nonzero modes. Compare `low_q_exponent` with `dynamic_exponent` to see the effect of the upper wave-number cutoff.
 
 ![Three methods give slightly different diffusivities as a sinusoidal temperature profile relaxes.](../figures/03-heat-equation.svg)
 

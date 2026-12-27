@@ -22,7 +22,7 @@ def rows(series):
                 inputs["verified_steps"] = conditions["restart"]["verified_steps"]
         else:
             inputs = {"seed": item["seed"], **item["parameters"]}
-        yield {"series": index, **inputs, **item["metrics"]}
+        yield {"series": index, **inputs, **item["metrics"], **item.get("counts", {}), **item.get("flags", {})}
 
 
 def refresh(full, quick):
@@ -40,7 +40,8 @@ def refresh(full, quick):
                     f"Expected CPU sample for {key}/{name}")
             require(summary["precision"] == "f64", f"Expected a double-precision reference in {folder}")
             sample.update(cpu_run=folder.name, profile="full", precision=summary["precision"],
-                          series=len(summary["series"]),
+                          series=len(summary["series"]), design=summary.get("design"),
+                          unresolved=answers["studies"][name].get("unresolved", []),
                           estimates=answers["studies"][name]["estimates"], fits=summary["fits"])
             table = path.with_name(f"{name}.csv")
             # Keep the published column order, including optional observables.
@@ -51,6 +52,10 @@ def refresh(full, quick):
             # Keep established columns, appending the new numerical checks.
             allowed = {"mode_limit", "field_limit", "multiplier_limit", "norm_limit", "angular_limit",
                        "target_met", "scaled_residual", "charge_limit", "momentum_limit"}
+            if summary.get("design"):
+                allowed.update({"replica", "axis", "verlet"})
+                if not any("reference_error" in row for row in data) and model == "capacitor":
+                    fields = [f for f in fields if f != "reference_error"]
             fields += sorted((present - set(fields)) & allowed)
             require(set(fields) == present,
                     f"Changed columns in {table}")

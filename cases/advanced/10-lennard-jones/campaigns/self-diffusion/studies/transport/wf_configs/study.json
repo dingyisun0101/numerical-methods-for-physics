@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How stable is the diffusion estimate across system sizes and time windows?",
+    "variables": {
+      "cells": "predictor",
+      "density": "control",
+      "temperature": "control",
+      "cutoff": "control",
+      "step": "resolution",
+      "warmup": "resolution",
+      "steps": "resolution",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "D_msd": {
+        "unit": "length² per time",
+        "estimator": "One sixth of the displacement slope over the second half of sampled lags"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

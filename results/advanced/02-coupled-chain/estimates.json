@@ -2,7 +2,7 @@
   "pulse": {
     "objective": "wave-transport",
     "study": "pulse",
-    "cpu_run": "20261226T200508.691491773Z",
+    "cpu_run": "20261227T043954.742981432Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -14,6 +14,24 @@
       "group_velocity": 0.70882105696643,
       "reference_speed": 1.0
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Does translating an initial pulse translate its entire solution?",
+      "variables": {
+        "n": "resolution",
+        "step": "resolution",
+        "steps": "resolution",
+        "stride": "resolution",
+        "translated_pulses": "control"
+      },
+      "quantities": {
+        "translation_error": {
+          "unit": "reduced displacement",
+          "estimator": "Largest mismatch over source locations and sampled times"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

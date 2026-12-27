@@ -123,7 +123,7 @@ fn fits(study: Study, rows: &[Row]) -> UnitResult<Vec<Value>> {
         .iter()
         .map(|row| analysis::Observation {
             parameters: row.parameters(),
-            metrics: &row.metrics,
+            metrics: row.metrics.clone(),
         })
         .collect();
     analysis::fits(study, &observations)
@@ -150,7 +150,7 @@ fn publish(folder: &Path, study: Study, objective: &Value, rows: &[Row]) -> Unit
     {
         return Err("inconsistent precision within an oscillator study".into());
     }
-    let summary = json!({"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":first.precision,
+    let summary = json!({"design":rows[0].conditions.design,"objective":objective,"model":"harmonic-oscillator","study":study,"units":"dimensionless","precision":first.precision,
         "execution":{"mode":first.mode,"cuda_build":cfg!(feature="cuda"),"devices":devices,
                      "fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),
                      "trajectories_with_gpu_steps":accelerated},

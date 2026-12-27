@@ -2,7 +2,7 @@
   "transfer": {
     "objective": "tunnel-splitting",
     "study": "transfer",
-    "cpu_run": "20261226T201113.840935043Z",
+    "cpu_run": "20261227T043951.560712877Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -15,6 +15,25 @@
       "length_exponent": null,
       "period_ratio": 1.0000297739850534
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Does the observed transfer period match the spectral splitting?",
+      "variables": {
+        "height": "control",
+        "length": "control",
+        "n": "resolution",
+        "step": "resolution",
+        "steps": "resolution",
+        "width": "control"
+      },
+      "quantities": {
+        "predicted_period": {
+          "unit": "reduced time",
+          "estimator": "Two pi divided by the gap in units with reduced Planck constant one"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

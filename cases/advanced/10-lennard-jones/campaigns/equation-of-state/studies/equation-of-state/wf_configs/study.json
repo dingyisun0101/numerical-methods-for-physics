@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does pressure vary with density and initial temperature?",
+    "variables": {
+      "cells": "control",
+      "density": "predictor",
+      "temperature": "predictor",
+      "cutoff": "control",
+      "step": "resolution",
+      "warmup": "resolution",
+      "steps": "resolution",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "pressure": {
+        "unit": "reduced pressure",
+        "estimator": "Mean kinetic and virial pressure over the production trajectory"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

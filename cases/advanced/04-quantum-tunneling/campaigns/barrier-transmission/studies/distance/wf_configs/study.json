@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How sensitive is transmission to the size of the periodic box?",
+    "variables": {
+      "n": "predictor",
+      "dx": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "k": "control",
+      "sigma": "control",
+      "width": "control",
+      "height": "control"
+    },
+    "quantities": {
+      "T": {
+        "unit": "probability",
+        "estimator": "Final integrated probability density to the right of the barrier"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

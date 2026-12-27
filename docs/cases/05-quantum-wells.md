@@ -18,8 +18,8 @@ Study inputs include [`transfer`](../../cases/basic/05-quantum-wells/campaigns/t
 
 [Core algorithm](../../cases/basic/05-quantum-wells/algorithm.rs) · [Simulation](../../cases/basic/05-quantum-wells/simulation.rs) · [Settings](../../cases/basic/05-quantum-wells/model.rs) · [Analysis](../../cases/basic/05-quantum-wells/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-Both inverse iteration and midpoint propagation use the same
-[tridiagonal factorization](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/linear.rs).
+`DifferenceOperator` specifies a diagonal potential and a nearest-neighbor Laplacian with Dirichlet walls. Both inverse iteration and midpoint propagation use the same
+[tridiagonal factorization](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/linear.rs).
 The case builds a real Hamiltonian for mode refinement and a complex system
 for the midpoint increment. Each reuses its factors for subsequent right-hand
 sides. The [regression tests](../../cases/tests/reference.rs) compare the

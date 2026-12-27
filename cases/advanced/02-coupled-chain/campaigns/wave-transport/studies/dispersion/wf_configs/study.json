@@ -28,5 +28,21 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How do the measured frequencies and packet speed compare with lattice theory?",
+    "variables": {
+      "n": "predictor",
+      "step": "resolution",
+      "steps": "resolution",
+      "stride": "resolution"
+    },
+    "quantities": {
+      "sound_speed": {
+        "unit": "sites per reduced time",
+        "estimator": "Slope of frequency against wave number for the first three positive modes"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

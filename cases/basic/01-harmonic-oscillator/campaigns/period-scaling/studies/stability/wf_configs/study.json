@@ -41,5 +41,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Which steps bound the energy over the observation window?",
+    "variables": {
+      "method": "method",
+      "equation": "method",
+      "mass": "control",
+      "stiffness": "control",
+      "step": "resolution",
+      "amplitude": "control"
+    },
+    "quantities": {
+      "max_energy_ratio": {
+        "unit": "1",
+        "estimator": "Largest measured energy divided by the initial energy"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

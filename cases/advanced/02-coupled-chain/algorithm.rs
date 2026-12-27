@@ -20,7 +20,7 @@ fn pulse(site: usize, origin: usize, n: usize) -> Real {
 /// Superpose positive-frequency modes to form a traveling packet.
 fn wave_packet(n: usize) -> impl Fn(usize) -> (Complex, Complex) {
     let carrier = n / 4;
-    let modes: Vec<_> = (1..n / 2)
+    let modes: Samples<_> = (1..n / 2)
         .map(|j| {
             let q = TAU * j as Real / n as Real;
             (
@@ -45,24 +45,29 @@ fn wave_packet(n: usize) -> impl Fn(usize) -> (Complex, Complex) {
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
     s: &Settings<Real>,
-    experiment: Experiment<'_>,
-    mut fourier: FourierPlan<Real>,
+    fields: Fields,
+    ctx: &dyn Executor,
+    mut fourier: Transform<Real>,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let (n, h) = (s.n, s.step);
-    let mut k: Vec<Real> = vec![0.; n * n];
-
-    for i in 0..n {
-        k[i * n + i] = 2.;
-        for j in [(i + 1) % n, (i + n - 1) % n] {
-            k[i * n + j] = -1.;
+    require(h < 1., "chain step rounds to the stability limit")?;
+    let sites = Axis::named("chain site", n)?;
+    let stiffness: Matrix<Real> = sites.matrix(&sites, |i, j| {
+        if i == j {
+            2.
+        } else if (i + 1) % n == j || (j + 1) % n == i {
+            -1.
+        } else {
+            0.
         }
-    }
-    let eigen = spectrum(&k, n)?;
+    })?;
+    let eigen = stiffness.eigenpairs()?;
     let mut d = Data::default();
     let mut residual = Real::default();
-    let mut bins = [0usize; 12];
-    for (l, v) in &eigen {
+    let mut bins = Axis::named("frequency bin", 12)?.vector(|_| 0usize);
+    for pair in &eigen {
+        let (l, v) = (pair.value, &pair.vector);
         for i in 0..n {
             residual = residual.max(((2. - l) * v[i] - v[(i + 1) % n] - v[(i + n - 1) % n]).abs());
         }
@@ -78,11 +83,11 @@ pub(crate) async fn solve(
     let mode_limit = (32. * (n as Real).sqrt() * Real::EPSILON).max(1e-9);
     d.add("mode_limit", mode_limit);
     require(
-        residual < mode_limit && eigen[0].0.abs() < mode_limit,
+        residual < mode_limit && eigen[0].value.abs() < mode_limit,
         "invalid normal modes",
     )?;
     d.add("eigen_residual", residual);
-    d.add("n", n as Real);
+    d.count("n", n);
     d.add("h", h);
     let mut translation_error = Real::default();
     let dynamics = Dynamics {
@@ -90,22 +95,18 @@ pub(crate) async fn solve(
         mass: 1.,
         dt: h,
     };
-    let mut state = experiment.start(dynamics)?;
-    let basis: Vec<Vec<_>> = (1..=n / 2)
-        .map(|j| {
-            (0..n)
-                .map(|i| (TAU * (i * j) as Real / n as Real).cos())
-                .collect()
-        })
-        .collect();
-    let mut signals = vec![vec![]; n / 2];
+    let mut state = start(fields, ctx, &sites, s.translated_pulses, dynamics)?;
+    let modes = Axis::named("positive mode", n / 2)?;
+    let basis = modes.matrix(&sites, |j, i| {
+        (TAU * (i * (j + 1)) as Real / n as Real).cos()
+    })?;
+    let mut signals = modes.vector(|_| Series::new());
     for step in (0..s.steps).step_by(s.stride) {
         if step > 0 && (step / s.stride).is_multiple_of(32) {
             progress().await;
         }
         {
-            let snapshot = state.sample()?;
-            let x = experiment.displacements(&snapshot);
+            let x = Displacements(state.sample(Phase::from_components)?.position);
             let t = step as Real * h;
             if s.translated_pulses {
                 for i in 0..n {
@@ -121,8 +122,12 @@ pub(crate) async fn solve(
                 }
                 d.point("maximum translation error", t, translation_error);
             }
-            for (j, b) in basis.iter().enumerate() {
-                let val: Real = b.iter().enumerate().map(|(i, w)| x.pulse(i, 0) * w).sum();
+            for j in modes.indices() {
+                let val: Real = basis
+                    .row(j)
+                    .enumerate()
+                    .map(|(i, w)| x.pulse(i, 0) * w)
+                    .sum();
                 signals[j].push((t, val));
             }
             if t < n as Real * 0.42 {
@@ -145,19 +150,19 @@ pub(crate) async fn solve(
                 }
             }
         }
-        state.advance(s.stride as u64)?;
+        state.advance(s.stride)?;
     }
     if s.translated_pulses {
         require(translation_error < 1e-8, "translated pulses disagree")?;
-        d.add("pulse_origins", n as Real);
+        d.count("pulse_origins", n);
         d.add("translation_error", translation_error);
     }
-    let mut slope = vec![];
+    let mut slope = Series::new();
     let resolution = TAU / (s.steps as Real * h);
     for (j, series) in signals.iter().enumerate() {
         let q = TAU * (j + 1) as Real / n as Real;
-        let mut powers: Vec<_> = series.iter().map(|p| Complex::new(p.1, 0.)).collect();
-        fourier.forward(&mut powers)?;
+        let signal = fourier.samples().vector(|i| Complex::new(series[i].1, 0.));
+        let powers = fourier.forward(signal)?;
         let peak = (1..=powers.len() / 2)
             .max_by(|&a, &b| powers[a].norm_sqr().total_cmp(&powers[b].norm_sqr()))
             .unwrap();
@@ -171,17 +176,19 @@ pub(crate) async fn solve(
         let omega = TAU / period(series, 0.)?;
         d.point("dispersion", q, omega);
         d.point("spectral peak", q, peak as Real * resolution);
-        d.point("eigenfrequency", q, eigen[2 * j + 1].0.max(0.).sqrt());
+        d.point("eigenfrequency", q, eigen[2 * j + 1].value.max(0.).sqrt());
         d.point("analytic", q, 2. * (q / 2.).sin());
         if j < 3 {
             slope.push((q, omega));
         }
     }
     d.add("frequency_bin", resolution);
-    d.add("sound_speed", fit(&slope).ok_or("no sound fit")?.0);
+    d.add("sound_speed", fit(&slope).ok_or("no sound fit")?.slope);
     d.add(
         "group_velocity",
-        fit(&d.curves["packet center"]).ok_or("no packet fit")?.0,
+        fit(&d.curves["packet center"])
+            .ok_or("no packet fit")?
+            .slope,
     );
     d.add("group_reference", (PI / 4.).cos());
     Ok(d)

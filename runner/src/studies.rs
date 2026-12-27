@@ -20,6 +20,8 @@ use std::{
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Observation {
+    #[serde(default)]
+    design: Option<scientific_workflow::StudyDesign>,
     parameters: Value,
     seed: u64,
     data: Data,
@@ -46,6 +48,7 @@ macro_rules! bind {
                 let data = $module::solve(&self.0, seed, &ctx)?;
                 data.validate()?;
                 Ok(Observation {
+                    design: init.design().cloned(),
                     parameters: serde_json::to_value(&self.0)?,
                     seed,
                     data,
@@ -88,11 +91,13 @@ macro_rules! bounded {
                 if let Solve::Initial(p) = &self.0 {
                     let ctx = backend::admit(init)?;
                     let seed = init.shared_seed($id)?;
+                    let design = init.design().cloned();
                     let p = p.clone();
                     self.0 = Solve::Active(Bounded::new(async move {
                         let data = $module::solve(&p, seed, &ctx, progress).await?;
                         data.validate()?;
                         Ok(Observation {
+                            design,
                             parameters: serde_json::to_value(&p)?,
                             seed,
                             data,
@@ -141,9 +146,9 @@ fn observations(ctx: &TaskContext, model: &str) -> UnitResult<(Vec<Observation>,
     }
     if results
         .iter()
-        .any(|o| o.usage.precision != results[0].usage.precision)
+        .any(|o| o.usage.precision != results[0].usage.precision || o.design != results[0].design)
     {
-        return Err("inconsistent precision within a calculation study".into());
+        return Err("inconsistent precision or design within a calculation study".into());
     }
     Ok((results, rows))
 }
@@ -207,13 +212,30 @@ pub fn analyze() -> UnitResult {
     } else {
         spec.study.clone()
     };
+    let predictor = |name: &str| {
+        results[0]
+            .design
+            .as_ref()
+            .and_then(|design| design.variables.get(name))
+            == Some(&scientific_workflow::VariableRole::Predictor)
+    };
     let (fits, charts) = match spec.model.as_str() {
         "coupled-chain" => coupled_chain::analyze(&rows)?,
-        "heat-equation" => heat_equation::analyze(&rows)?,
+        "heat-equation" => {
+            use heat_equation::Comparison;
+            let comparison = if predictor("mode") {
+                Comparison::ModeScan
+            } else if spec.study == "cooling" {
+                Comparison::Methods
+            } else {
+                Comparison::Profile
+            };
+            heat_equation::analyze(&rows, comparison)?
+        }
         "quantum-tunneling" => quantum_tunneling::analyze(&rows)?,
         "quantum-wells" => quantum_wells::analyze(&rows)?,
         "brownian-motion" => brownian_motion::analyze(&rows)?,
-        "kepler" => kepler::analyze(&rows)?,
+        "kepler" => kepler::analyze(&rows, predictor("axis"))?,
         "ising" => ising::analyze(&rows)?,
         "capacitor" => capacitor::analyze(&rows)?,
         "lennard-jones" => lennard_jones::analyze(&rows)?,
@@ -235,12 +257,12 @@ pub fn analyze() -> UnitResult {
     let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
     let accelerated = usage.filter(|u| u.gpu_steps != 0).count();
     let execution = json!({"cuda_build":cfg!(feature="cuda"),"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
-    let series:Vec<_>=rows.iter().zip(&results).map(|(row,o)|json!({"parameters":o.parameters,"seed":o.seed,"usage":o.usage,"metrics":row.values})).collect();
+    let series:Vec<_>=rows.iter().zip(&results).map(|(row,o)|json!({"parameters":o.parameters,"seed":o.seed,"usage":o.usage,"metrics":row.values,"counts":row.counts,"flags":row.flags,"unresolved":row.unresolved})).collect();
     fs::create_dir_all(folder)?;
     fs::write(
         path("summary.json"),
         serde_json::to_vec_pretty(
-            &json!({"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":results[0].usage.precision,"execution":execution,"fits":fits,"series":series}),
+            &json!({"design":results[0].design,"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":results[0].usage.precision,"execution":execution,"fits":fits,"series":series}),
         )?,
     )?;
     let mut traces = BufWriter::new(fs::File::create(path("samples.csv"))?);
@@ -279,7 +301,7 @@ pub fn analyze() -> UnitResult {
                 label,
                 color,
                 markers: points.len() < 32,
-                points,
+                points: points.into_iter().collect(),
             })
             .collect(),
     });

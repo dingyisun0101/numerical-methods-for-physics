@@ -28,5 +28,24 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does magnetic ordering change with temperature?",
+    "variables": {
+      "n": "resolution",
+      "temperature": "predictor",
+      "field": "control",
+      "warmup": "resolution",
+      "sweeps": "resolution",
+      "replica": "replicate",
+      "exact": "method"
+    },
+    "quantities": {
+      "abs_m": {
+        "unit": "spin per site",
+        "estimator": "Mean absolute magnetization per site after equilibration"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

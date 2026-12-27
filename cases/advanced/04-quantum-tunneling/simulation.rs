@@ -6,42 +6,7 @@ real_module! {
         use super::super::*;
         type Complex = crate::common::Complex<Real>;
         type Data = crate::common::Measurements<Real>;
-        const TAU: Real = crate::common::TAU as Real;
         include!("algorithm.rs");
-
-        pub(crate) struct Experiment<'a> {
-            pub(crate) fields: Fields,
-            pub(crate) ctx: &'a dyn Executor,
-        }
-
-        impl Experiment<'_> {
-            fn start(
-                self,
-                initial: Vec<Complex>,
-                potential_half: Vec<Complex>,
-                kinetic_step: Vec<Complex>,
-            ) -> Result<impl FnMut(u64) -> Result<Vec<Complex>>> {
-                let n = initial.len();
-                let mut psi = spectral::signal(self.fields, [n])?;
-                let half = spectral::signal(self.fields, [n])?;
-                let kinetic = spectral::signal(self.fields, [n])?;
-                let mut inputs = Inputs::new();
-                inputs.bind(&psi, initial)?;
-                inputs.bind(&half, potential_half)?;
-                inputs.bind(&kinetic, kinetic_step)?;
-                let program = spectral::program(
-                    &mut psi,
-                    &split_step(Multiply(&half), Multiply(&kinetic)),
-                )?;
-                let mut state = self.ctx.start(&program, &inputs)?;
-                Ok(move |steps| {
-                    if steps > 0 {
-                        state.advance(steps)?;
-                    }
-                    Ok(state.state().observe(&psi)?)
-                })
-            }
-        }
     }
 }
 
@@ -57,8 +22,13 @@ pub async fn solve(
         let parameters = s.resolve(fields)?;
         model::solve(
             &parameters,
-            model::Experiment { fields, ctx },
-            FourierPlan::resolve(fields, parameters.n, Normalization::Inverse)?,
+            fields,
+            ctx,
+            Transform::resolve(
+                fields,
+                &Axis::named("position", parameters.n)?,
+                Normalization::Inverse,
+            )?,
             progress,
         )
         .await?

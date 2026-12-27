@@ -2,14 +2,21 @@
 use num_traits::Float;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use serde_json::{Value, json};
-pub(crate) use staged_math::compute::{Executor, Inputs, real_module, specialize};
+pub(crate) use staged_math::compute::{Executor, real_module, specialize};
 use std::collections::BTreeMap;
 pub(crate) use std::f64::consts::{PI, TAU};
 use std::iter::Sum;
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 /// Decimal study inputs and exported chart coordinates use the interchange width.
 pub type Input = f64;
-pub(crate) type Points<R = Input> = Vec<(R, R)>;
+pub(crate) use staged_math::{
+    Axis,
+    fourier::{Normalization, Transform, phase},
+    quantities::{Natural, Positive},
+    statistics::{self, Samples, Series},
+    values::{Matrix, Vector},
+};
+pub(crate) type Points<R = Input> = Series<R>;
 pub type Data = Measurements<Input>;
 pub(crate) type Complex<R = Input> = staged_math::fourier::Complex<R>;
 
@@ -17,11 +24,26 @@ pub(crate) type Complex<R = Input> = staged_math::fourier::Complex<R>;
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Measurements<R> {
     pub values: BTreeMap<String, R>,
+    #[serde(default)]
+    pub counts: BTreeMap<String, u64>,
+    #[serde(default)]
+    pub flags: BTreeMap<String, bool>,
+    #[serde(default)]
+    pub unresolved: BTreeMap<String, String>,
     pub curves: BTreeMap<String, Points<R>>,
 }
 impl<R> Measurements<R> {
     pub(crate) fn add(&mut self, name: &str, value: R) {
         self.values.insert(name.into(), value);
+    }
+    pub(crate) fn count(&mut self, name: &str, n: usize) {
+        self.counts.insert(name.into(), Natural::count(n).value());
+    }
+    pub(crate) fn flag(&mut self, name: &str, value: bool) {
+        self.flags.insert(name.into(), value);
+    }
+    pub(crate) fn missing(&mut self, name: &str, why: &str) {
+        self.unresolved.insert(name.into(), why.into());
     }
     pub(crate) fn point(&mut self, name: &str, x: R, y: R) {
         self.curves.entry(name.into()).or_default().push((x, y));
@@ -29,12 +51,20 @@ impl<R> Measurements<R> {
 }
 impl<R: Into<Input>> Measurements<R> {
     pub(crate) fn export(self) -> Result<Data> {
+        let mut values: BTreeMap<_, Input> = self
+            .values
+            .into_iter()
+            .map(|(k, v)| (k, v.into()))
+            .collect();
+        for (name, &count) in &self.counts {
+            // Preserve integer identity even when a count doubles as a plot coordinate.
+            values.insert(name.clone(), Natural::new(count).exact()?);
+        }
         let data = Data {
-            values: self
-                .values
-                .into_iter()
-                .map(|(k, v)| (k, v.into()))
-                .collect(),
+            values,
+            counts: self.counts,
+            flags: self.flags,
+            unresolved: self.unresolved,
             curves: self
                 .curves
                 .into_iter()
@@ -52,6 +82,19 @@ impl<R: Into<Input>> Measurements<R> {
 }
 impl Data {
     pub fn validate(&self) -> Result<()> {
+        for (name, &n) in &self.counts {
+            if self.values.get(name) != Some(&Natural::new(n).exact::<Input>()?) {
+                return Err(format!("inconsistent count {name}").into());
+            }
+        }
+        if self
+            .flags
+            .keys()
+            .chain(self.unresolved.keys())
+            .any(|name| self.values.contains_key(name))
+        {
+            return Err("a status cannot also be a measurement".into());
+        }
         if self.values.is_empty()
             || self.values.values().any(|v| !v.is_finite())
             || self
@@ -72,25 +115,16 @@ impl<R> std::ops::Index<&str> for Measurements<R> {
     }
 }
 pub(crate) fn mean<R: Float + Sum>(a: &[R]) -> R {
-    a.iter().copied().sum::<R>() / R::from(a.len()).unwrap()
+    statistics::mean(a).expect("nonempty measurements")
 }
-/// Centered regression with a free intercept. Degenerate designs stay unresolved.
-pub(crate) fn fit<R: Float + Sum>(data: &[(R, R)]) -> Option<(R, R, R)> {
-    let n = R::from(data.len()).unwrap();
-    let x = data.iter().map(|p| p.0).sum::<R>() / n;
-    let y = data.iter().map(|p| p.1).sum::<R>() / n;
-    let xx = data.iter().map(|p| (p.0 - x).powi(2)).sum::<R>();
-    let m = data.iter().map(|p| (p.0 - x) * (p.1 - y)).sum::<R>() / xx;
-    let b = y - m * x;
-    let rms = (data.iter().map(|p| (p.1 - b - m * p.0).powi(2)).sum::<R>() / n).sqrt();
-    (m.is_finite() && b.is_finite() && rms.is_finite()).then_some((m, b, rms))
+pub(crate) fn fit<R: Float + Sum>(data: &[(R, R)]) -> Option<statistics::Fit<R>> {
+    statistics::linear_fit(data).ok()
 }
 pub(crate) fn power<R: Float + Sum>(points: impl Iterator<Item = (R, R)>) -> Option<R> {
-    fit(&points
-        .filter(|&(x, y)| x > R::zero() && y > R::zero())
-        .map(|(x, y)| (x.ln(), y.ln()))
-        .collect::<Points<R>>())
-    .map(|p| p.0)
+    statistics::power_fit(points).ok().map(|f| f.slope)
+}
+pub(crate) fn report_fit(fit: Option<statistics::Fit<Input>>) -> Value {
+    fit.map(|f|json!({"slope":f.slope,"intercept":f.intercept,"rms":f.rms,"count":f.count,"range":f.range})).unwrap_or(Value::Null)
 }
 pub(crate) fn rng(seed: u64) -> staged_math::random::IndexedRng {
     staged_math::random::IndexedRng::splitmix64_v1(seed)
@@ -102,18 +136,7 @@ pub(crate) fn require(ok: bool, message: &str) -> Result<()> {
     }
     Ok(())
 }
-pub(crate) use staged_math::linear::symmetric_eigenpairs as spectrum;
-
-/// Estimate periods from all downward crossings of an independently specified level.
-pub(crate) fn period<R: Float>(series: &[(R, R)], level: R) -> Result<R> {
-    let times: Vec<_> = series
-        .windows(2)
-        .filter(|w| w[0].1 > level && w[1].1 <= level)
-        .map(|w| w[0].0 + (w[1].0 - w[0].0) * (w[0].1 - level) / (w[0].1 - w[1].1))
-        .collect();
-    require(times.len() > 1, "insufficient complete cycles")?;
-    Ok((times[times.len() - 1] - times[0]) / R::from(times.len() - 1).unwrap())
-}
+pub(crate) use statistics::crossing_period as period;
 
 type Label = &'static str;
 pub type Chart = (Label, Label, Label, Vec<(String, Points)>);
@@ -132,11 +155,6 @@ pub(crate) fn series(rows: &[Data], x: &str, y: &str) -> Points {
     points
 }
 
-pub(crate) fn phase<R: Float>(a: R) -> Complex<R> {
-    Complex::new(a.cos(), a.sin())
-}
-pub(crate) use staged_math::fourier::{FourierPlan, Normalization};
-
 /// Across independent seeds only. Keep a separate estimate for each design point.
 pub(crate) fn replicates(rows: &[Data], keys: &[&str], observables: &[&str]) -> Value {
     let mut groups = BTreeMap::<Vec<u64>, Vec<&Data>>::new();
@@ -154,12 +172,11 @@ pub(crate) fn replicates(rows: &[Data], keys: &[&str], observables: &[&str]) -> 
             item[k] = json!(group[0][k]);
         }
         for &key in observables {
-            let v: Vec<_> = group.iter().map(|r| r[key]).collect();
-            let m = mean(&v);
-            let se = (n > 1).then(|| {
-                (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n * (n - 1)) as f64).sqrt()
-            });
-            item[key] = json!({"mean":m,"se":se});
+            let v: Samples<_> = group
+                .iter()
+                .filter_map(|r| r.values.get(key).copied())
+                .collect();
+            item[key] = json!({"mean":statistics::mean(&v),"se":statistics::standard_error(&v),"resolved":v.len()});
         }
         output.push(item);
     }

@@ -57,5 +57,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "When does ballistic motion become diffusive?",
+    "variables": {
+      "n": "resolution",
+      "steps": "resolution",
+      "step": "resolution",
+      "gamma": "control",
+      "temperature": "control",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "D_msd": {
+        "unit": "length² per time",
+        "estimator": "Half the displacement variance slope after six relaxation times"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

@@ -24,7 +24,7 @@ Study inputs include [`crossover`](../../cases/advanced/06-brownian-motion/campa
 
 [Core algorithm](../../cases/advanced/06-brownian-motion/algorithm.rs) · [Simulation](../../cases/advanced/06-brownian-motion/simulation.rs) · [Settings](../../cases/advanced/06-brownian-motion/model.rs) · [Analysis](../../cases/advanced/06-brownian-motion/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-Read `Ensemble::advance` for the bath and position update. The separate
+Read `Ensemble::evolve` for the bath and position update. The separate
 `sample` method reads both ensembles without drawing another random number.
 The analysis chooses the time windows used to compare diffusion estimates.
 
@@ -44,7 +44,7 @@ $$
 
 Set $x(0)=0$. Use a Maxwellian velocity component of variance $s^2=k_BT/m$ for equilibrium measurements. A separate relaxation study starts at $v(0)=0$. Keep the two ensembles distinct.
 
-For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.5.0/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
+For step $h$ and $c=e^{-\gamma h}$, the [isolated Langevin bath](https://github.com/dingyisun0101/staged-physics/blob/v0.6.0/docs/STOCHASTIC.md) gives $v_{n+1}=cv_n+s\sqrt{1-c^2}\,Z_n$ with independent standard normal draws. The displacement rule is $x_{n+1}=x_n+h(v_n+v_{n+1})/2$. This quadrature shares the sampled velocities. It approximates displacement even though the velocity update is exact. Quantify its time-step bias.
 
 ## Experiments and further checks
 

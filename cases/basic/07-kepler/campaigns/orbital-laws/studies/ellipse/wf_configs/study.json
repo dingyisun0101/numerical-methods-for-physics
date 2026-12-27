@@ -28,5 +28,22 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How closely does the numerical trajectory follow an ellipse?",
+    "variables": {
+      "axis": "control",
+      "e": "control",
+      "step": "resolution",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "measured_e": {
+        "unit": "1",
+        "estimator": "Eccentricity from a fitted conic with a free center and orientation"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

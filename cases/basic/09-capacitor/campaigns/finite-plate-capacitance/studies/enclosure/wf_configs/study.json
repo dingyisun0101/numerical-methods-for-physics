@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does the grounded enclosure affect inferred capacitance?",
+    "variables": {
+      "n": "resolution",
+      "side": "predictor",
+      "width": "control",
+      "gap": "control",
+      "tolerance": "resolution",
+      "geometry": "method"
+    },
+    "quantities": {
+      "C_charge": {
+        "unit": "reduced capacitance",
+        "estimator": "Integrated upper plate flux at unit potential difference"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

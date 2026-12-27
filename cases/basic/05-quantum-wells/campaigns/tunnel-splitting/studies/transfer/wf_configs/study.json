@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Does the observed transfer period match the spectral splitting?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "height": "control",
+      "width": "control",
+      "step": "resolution",
+      "steps": "resolution"
+    },
+    "quantities": {
+      "predicted_period": {
+        "unit": "reduced time",
+        "estimator": "Two pi divided by the gap in units with reduced Planck constant one"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

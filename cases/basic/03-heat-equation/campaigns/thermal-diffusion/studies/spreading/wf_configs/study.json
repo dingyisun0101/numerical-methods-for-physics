@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How rapidly does an isolated pulse broaden?",
+    "variables": {
+      "n": "resolution",
+      "length": "predictor",
+      "ratio": "resolution",
+      "mode": "control",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "D": {
+        "unit": "length² per time",
+        "estimator": "Half the slope of the second spatial moment divided by total heat"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

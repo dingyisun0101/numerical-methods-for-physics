@@ -1,6 +1,13 @@
 //! Kepler motion in reduced coordinates, with mu = 1.
 use crate::common::*;
-use staged_physics::splitting::{drift_one, kick_one};
+use staged_physics::{Motion, TimeStep};
+
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Method {
+    Verlet,
+    Symplectic,
+}
 
 staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
@@ -10,18 +17,14 @@ staged_math::compute::parameters! {
         e: Real,
         step: Real,
         steps: usize,
-        method: String,
+        method: Method,
     }
 }
 
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         require(
-            self.axis > 0.
-                && (0.0..1.).contains(&self.e)
-                && self.step > 0.
-                && self.steps >= 100
-                && matches!(self.method.as_str(), "verlet" | "symplectic"),
+            self.axis > 0. && (0.0..1.).contains(&self.e) && self.step > 0. && self.steps >= 100,
             "invalid orbit",
         )
     }

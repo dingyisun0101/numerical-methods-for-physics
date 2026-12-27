@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Does diffusion scale with temperature divided by friction rate?",
+    "variables": {
+      "n": "resolution",
+      "steps": "resolution",
+      "step": "resolution",
+      "gamma": "predictor",
+      "temperature": "predictor",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "mean_D_ratio": {
+        "unit": "1",
+        "estimator": "Mean ratio of measured displacement diffusivity to the Einstein prediction"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

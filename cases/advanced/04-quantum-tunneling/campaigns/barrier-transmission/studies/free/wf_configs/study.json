@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How accurately does free evolution preserve the wave function?",
+    "variables": {
+      "n": "resolution",
+      "dx": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "k": "control",
+      "sigma": "control",
+      "width": "control",
+      "height": "control"
+    },
+    "quantities": {
+      "phase_error": {
+        "unit": "1",
+        "estimator": "Grid weighted norm of the difference from exact free spectral evolution"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

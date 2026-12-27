@@ -28,5 +28,22 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does the orbital period scale with semimajor axis?",
+    "variables": {
+      "axis": "predictor",
+      "e": "predictor",
+      "step": "resolution",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "period_axis_exponent": {
+        "unit": "1",
+        "estimator": "Log slope of periapsis periods against fitted axes across distinct imposed axes"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

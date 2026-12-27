@@ -1,20 +1,27 @@
 //! Interpret completed measurements across the study.
 use crate::common::*;
 
-pub fn analyze(rows: &[Data]) -> Analysis {
+/// A resolution sweep holds the physical wave number fixed.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Comparison {
+    ModeScan,
+    Methods,
+    Profile,
+}
+
+pub fn analyze(rows: &[Data], comparison: Comparison) -> Analysis {
     let law = |cap: Input| {
+        if comparison != Comparison::ModeScan {
+            return None;
+        }
         power(
             rows.iter()
-                .filter(|r| r["q"] <= cap)
-                .map(|r| (r["q"], r["rate"])),
+                .filter_map(|r| Some((*r.values.get("q")?, *r.values.get("rate")?)))
+                .filter(|&(q, _)| q <= cap),
         )
     };
     let first = &rows[0];
-    let signal = if rows.len() == 3
-        && rows
-            .iter()
-            .all(|r| r["h"] == first["h"] && r["q"] == first["q"] && r["dx"] == first["dx"])
-    {
+    let signal = if comparison == Comparison::Methods {
         (
             "Cooling",
             "Time",
@@ -28,7 +35,7 @@ pub fn analyze(rows: &[Data]) -> Analysis {
             first,
             "signal",
             "Time",
-            if first["q"] == 0. {
+            if !first.values.contains_key("q") {
                 "Variance"
             } else {
                 "Contrast"

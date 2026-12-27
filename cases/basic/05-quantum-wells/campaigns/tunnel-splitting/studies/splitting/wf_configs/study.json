@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does the lowest doublet split as the barrier changes?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "height": "predictor",
+      "width": "predictor",
+      "step": "resolution",
+      "steps": "resolution"
+    },
+    "quantities": {
+      "gap": {
+        "unit": "reduced energy",
+        "estimator": "Difference between the lowest odd and even eigenvalues"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

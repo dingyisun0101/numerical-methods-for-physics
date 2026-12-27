@@ -53,6 +53,32 @@ For maintainers, `python3 tools/refresh_samples.py runs/full-f64-cpu/results run
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
 
+## Scientific values and study design
+
+The [comparison record](../results/reference/scientific-values.json) uses the last published physics implementation at [af96c2b](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/af96c2b) as the baseline. The records use `c` for CPU and `g` for the CUDA-enabled build. Every configuration covers 11 complete scientific questions across ten models. Three independently seeded Brownian crossover results bring the 44 studies to 46 products. Each product includes a numerical answer, its measurement tables, a plot and the design supplied by Workflow.
+
+| Profile | Trajectories per precision and build | Comparison records |
+| --- | ---: | --- |
+| Quick | 543 | [f32](../results/reference/workflow-023-quick-f32.json) · [f64](../results/reference/workflow-023-quick-f64.json) |
+| Full | 876 | [f32](../results/reference/workflow-023-full-f32.json) · [f64](../results/reference/workflow-023-full-f64.json) |
+
+Each [study](workflow-and-campaigns.md) declares the experimental role of its inputs, units and estimation method. The [plan tests](../runner/tests/plans.rs) check variable coverage against both sets of parameters. The [numerical tests](../cases/tests/reference.rs) include constant predictor support, an eccentricity that rounds to one at single precision, and a saturated magnet with no measurable correlation time. The [report checker](../tools/compare.py) verifies that estimates, integer counts, flags and unresolved measurements agree with the exported study.
+
+Each comparison with the baseline matched 8,296 quick and 13,074 full scalar measurements exactly, at each precision and in each build. It checked the old numeric flags against their new Boolean values separately. It excluded the new replica and orbital-axis labels, the old zero-valued reference error for strips and four single-mode diagnostics that had no meaning for a spreading pulse. The comparison covers observables. File layouts and the set of reported fits changed.
+
+The CPU and CUDA builds each passed 51 Rust tests. Seven Python checks passed. A copy containing only the tracked source also passed offline Cargo checks of all targets with the default and full feature sets. The paired experiments used nine logical CPUs, a 14 GiB limit and an NVIDIA GeForce RTX 4090 with a 60% MPS active-thread limit.
+
+| Profile | Chain steps | Heat Euler steps | Wave packet steps | Largest packet difference at f32 | Largest packet difference at f64 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quick | 13,824 | 488 | 16,028 | 2.51 × 10⁻⁴ | 1.52 × 10⁻¹³ |
+| Full | 52,224 | 3,152 | 67,056 | 6.66 × 10⁻⁴ | 2.91 × 10⁻¹³ |
+
+Step counts are per precision. Across 44 pairs of campaign runs the check covered 5,676 trajectories and 305,544 numerical GPU steps. Two additional runs of the alternating mode with required GPU placement confirmed 80 steps each. All 368 sample CSV files and all 368 plots were identical to their baseline counterparts for the same profile, precision and build. The revised reports include headline estimates for every study, including the 16 products that previously had none.
+
+The chain and heat calculations matched CPU values exactly. Wave packet differences stayed within the FFT comparison limits described above. The other seven models and two Fourier methods of the heat study computed on the CPU in both builds. Their device records establish successful initialization only.
+
+The [sample tables](../results/README.md) retain the investigation and precision details. In particular, a fit can be unavailable even when every trajectory finishes. Only the heat study that changes the Fourier mode and the orbit study that changes the prescribed semimajor axis measure the corresponding scaling laws. Changing the grid or integrator alone cannot identify either exponent.
+
 ## Checking the ownership refactor
 
 The workspace uses the [released suite and Workflow](suite.md#packages-and-responsibilities)

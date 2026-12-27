@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How rapidly does transmission decrease with barrier width?",
+    "variables": {
+      "n": "resolution",
+      "dx": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "k": "control",
+      "sigma": "control",
+      "width": "predictor",
+      "height": "control"
+    },
+    "quantities": {
+      "log_transmission_fit": {
+        "unit": "inverse length",
+        "estimator": "Slope of log transmission against width within the opaque and settled subset"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

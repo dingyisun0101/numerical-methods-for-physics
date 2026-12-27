@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Does the alternating mode reproduce the Euler stability threshold?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "ratio": "resolution",
+      "mode": "control",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "one_step": {
+        "unit": "1",
+        "estimator": "Ratio of projected amplitudes after and before one step"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

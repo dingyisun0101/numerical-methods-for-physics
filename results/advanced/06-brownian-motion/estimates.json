@@ -2,7 +2,7 @@
   "crossover-14915577096469409718": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T200659.790624184Z",
+    "cpu_run": "20261227T044059.784354749Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -23,15 +23,18 @@
           "h": 0.05,
           "D_msd": {
             "mean": 1.0033749797632503,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "D_gk": {
             "mean": 0.9973397914569664,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "tau": {
             "mean": 0.9997721895948889,
-            "se": null
+            "se": null,
+            "resolved": 1
           }
         }
       ],
@@ -40,12 +43,31 @@
       "early": 1.9597679660387417,
       "late": 1.0650575560588995
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "When does ballistic motion become diffusive?",
+      "variables": {
+        "gamma": "control",
+        "n": "resolution",
+        "replica": "replicate",
+        "step": "resolution",
+        "steps": "resolution",
+        "temperature": "control"
+      },
+      "quantities": {
+        "D_msd": {
+          "unit": "length² per time",
+          "estimator": "Half the displacement variance slope after six relaxation times"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "crossover-15877125456079671685": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T200659.790624184Z",
+    "cpu_run": "20261227T044059.784354749Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -66,15 +88,18 @@
           "h": 0.05,
           "D_msd": {
             "mean": 1.0170855057701527,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "D_gk": {
             "mean": 1.0052861980569676,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "tau": {
             "mean": 1.0127064438463547,
-            "se": null
+            "se": null,
+            "resolved": 1
           }
         }
       ],
@@ -83,12 +108,31 @@
       "early": 1.9610255441460502,
       "late": 1.077499949135616
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "When does ballistic motion become diffusive?",
+      "variables": {
+        "gamma": "control",
+        "n": "resolution",
+        "replica": "replicate",
+        "step": "resolution",
+        "steps": "resolution",
+        "temperature": "control"
+      },
+      "quantities": {
+        "D_msd": {
+          "unit": "length² per time",
+          "estimator": "Half the displacement variance slope after six relaxation times"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "crossover-9746287020644123038": {
     "objective": "particle-diffusion",
     "study": "crossover",
-    "cpu_run": "20261226T200659.790624184Z",
+    "cpu_run": "20261227T044059.784354749Z",
     "profile": "full",
     "series": 1,
     "estimates": {
@@ -109,15 +153,18 @@
           "h": 0.05,
           "D_msd": {
             "mean": 1.0005953455928005,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "D_gk": {
             "mean": 1.008718286453532,
-            "se": null
+            "se": null,
+            "resolved": 1
           },
           "tau": {
             "mean": 1.0082853239524763,
-            "se": null
+            "se": null,
+            "resolved": 1
           }
         }
       ],
@@ -126,6 +173,25 @@
       "early": 1.9597019140361944,
       "late": 1.063927638005499
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "When does ballistic motion become diffusive?",
+      "variables": {
+        "gamma": "control",
+        "n": "resolution",
+        "replica": "replicate",
+        "step": "resolution",
+        "steps": "resolution",
+        "temperature": "control"
+      },
+      "quantities": {
+        "D_msd": {
+          "unit": "length² per time",
+          "estimator": "Half the displacement variance slope after six relaxation times"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

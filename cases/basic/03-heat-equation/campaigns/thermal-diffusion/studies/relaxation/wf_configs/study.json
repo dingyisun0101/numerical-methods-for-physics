@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does the decay rate scale with the wave number?",
+    "variables": {
+      "n": "resolution",
+      "length": "control",
+      "ratio": "resolution",
+      "mode": "predictor",
+      "steps": "resolution",
+      "method": "method"
+    },
+    "quantities": {
+      "dynamic_exponent": {
+        "unit": "1",
+        "estimator": "Slope of log decay rate against log wave number up to 10 in reciprocal length"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

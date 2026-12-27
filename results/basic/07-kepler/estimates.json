@@ -2,7 +2,7 @@
   "periods": {
     "objective": "orbital-laws",
     "study": "periods",
-    "cpu_run": "20261226T200534.328538560Z",
+    "cpu_run": "20261227T044119.288382635Z",
     "profile": "full",
     "series": 45,
     "estimates": {
@@ -12,6 +12,24 @@
       "period_axis_exponent": 1.5000068176592642,
       "reference": 1.5
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "How does the orbital period scale with semimajor axis?",
+      "variables": {
+        "axis": "predictor",
+        "e": "predictor",
+        "method": "method",
+        "step": "resolution",
+        "steps": "resolution"
+      },
+      "quantities": {
+        "period_axis_exponent": {
+          "unit": "1",
+          "estimator": "Log slope of periapsis periods against fitted axes across distinct imposed axes"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

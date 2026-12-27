@@ -1,8 +1,6 @@
 //! Force-shifted periodic fluid, velocity Verlet and multiple transport origins.
 use crate::common::*;
-use staged_math::{CoordinateSpace, PairBuffer, PairMode};
-use staged_physics::splitting::{drift, kick};
-
+use staged_physics::{Mass, OutwardForce, PairValue, PeriodicCell, TimeStep};
 staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]

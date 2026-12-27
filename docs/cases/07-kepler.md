@@ -18,10 +18,10 @@ Study inputs include [`ellipse`](../../cases/basic/07-kepler/campaigns/orbital-l
 
 [Core algorithm](../../cases/basic/07-kepler/algorithm.rs) · [Simulation](../../cases/basic/07-kepler/simulation.rs) · [Settings](../../cases/basic/07-kepler/model.rs) · [Analysis](../../cases/basic/07-kepler/analysis.rs) · [Output files](../workflow-and-campaigns.md) · [GPU options](../execution.md)
 
-The case supplies the acceleration to `kick_one` and passes the resulting
-velocity to `drift_one`. In the orbit fit it constructs the five normal equations
+The case supplies the acceleration to `Motion::kick` and passes the resulting
+velocity to `Motion::drift`. In the orbit fit it constructs the five normal equations
 and chooses the pivot threshold. Math solves that system with
-[`solve_augmented`](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/src/linear.rs).
+[`Matrix::solve`](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/calculus.rs).
 The ellipticity check and conversion to orbital elements belong to the case.
 
 The reduced gravitational parameter is one. The ellipse fit has a free center and orientation. Compare `focus_offset`, `turning_axis` and `area_rate_error` with the trajectory. The period fit uses interpolated periapses, measured axes and Verlet trajectories. Circular controls omit the periapsis diagnostics. The integration study uses the same number of steps at each resolution, so its final times differ.
@@ -40,7 +40,7 @@ $$
 
 For semimajor axis $a>0$ and eccentricity $0<e<1$, start at periapsis with $\mathbf r=(a(1-e),0)$ and $\mathbf v=(0,\sqrt{\mu(1+e)/(a(1-e))})$. The initial dimensionless case uses $\mu=a=1$ and $e=0.6$. Exclude collisions, softening and external perturbations. Use a circular orbit separately to check the speed.
 
-The [orbital model](../../cases/basic/07-kepler/algorithm.rs) supplies the inward vector acceleration. The suite supplies [signed kick and drift maps](https://github.com/dingyisun0101/staged-physics/blob/v0.5.0/src/splitting.rs). Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
+The [orbital model](../../cases/basic/07-kepler/algorithm.rs) supplies the inward vector acceleration. The suite supplies [signed kick and drift maps](https://github.com/dingyisun0101/staged-physics/blob/v0.6.0/src/mechanics.rs). Compare velocity-first Euler with fixed-step [velocity Verlet](https://www.unige.ch/~hairer/preprints/icm.pdf#page=6). For Verlet apply a half kick at the old position, drift for the full step, recompute acceleration and kick for the other half step.
 
 ## Experiments and further checks
 

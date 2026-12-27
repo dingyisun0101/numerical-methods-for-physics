@@ -28,5 +28,22 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Does translating an initial pulse translate its entire solution?",
+    "variables": {
+      "n": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "stride": "resolution",
+      "translated_pulses": "control"
+    },
+    "quantities": {
+      "translation_error": {
+        "unit": "reduced displacement",
+        "estimator": "Largest mismatch over source locations and sampled times"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

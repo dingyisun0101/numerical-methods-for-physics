@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does energy drift depend on the Verlet step?",
+    "variables": {
+      "cells": "control",
+      "density": "control",
+      "temperature": "control",
+      "cutoff": "control",
+      "step": "resolution",
+      "warmup": "resolution",
+      "steps": "resolution",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "energy_max_drift_per_particle": {
+        "unit": "reduced energy per particle",
+        "estimator": "Maximum absolute change relative to the first production sample"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

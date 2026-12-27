@@ -45,6 +45,8 @@ The [staged energy reduction](../../cases/advanced/08-ising/simulation.rs) sums 
 
 Run `./physics run ising --study enumeration`. The [enumeration code](../../cases/advanced/08-ising/algorithm.rs) sums right and downward bonds in each configuration of the four-by-four lattice. At the first occurrence of each distinct zero-field energy it constructs an undirected edge list and reduces its energy with integer spins, unit couplings and zero fields. The two energies must agree exactly. Look for `checked_energy_levels` in each series of `enumeration-summary.json`. This check covers one representative per level. The local spin-flip check still visits every configuration. The separate `scaling` study uses its own Monte Carlo trajectories.
 
+The square lattice owns the periodic neighbor convention. The case specifies sequential Metropolis flips and accumulates named magnetization and energy moments. If a trace has no resolved fluctuations, its correlation time is unavailable. The analysis requires all replicas for a group mean and all sizes for a slope at the crossing. A missing jackknife estimate leaves the corresponding uncertainty unavailable.
+
 ## Record enough to estimate uncertainty
 
 Record ordered samples of the bond sum and $M$, or time blocks with all required joint moments. Also retain acceptance counts, starting state, temperature, size, field, sweep coordinates and independent stream identities. At zero field compute

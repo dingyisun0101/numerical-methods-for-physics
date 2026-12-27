@@ -2,10 +2,11 @@
   "resonances": {
     "objective": "barrier-transmission",
     "study": "resonances",
-    "cpu_run": "20261226T200510.704352793Z",
+    "cpu_run": "20261227T043957.503154164Z",
     "profile": "full",
     "series": 36,
     "estimates": {
+      "Number of sampled transmission peaks": 2,
       "Sampled peak energy σ=4.0": 3.0012500000000006,
       "Sampled peak energy σ=7.0": 2.88
     },
@@ -31,6 +32,27 @@
         }
       ]
     },
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "Which transmission peaks survive changes in packet width?",
+      "variables": {
+        "dx": "resolution",
+        "height": "control",
+        "k": "predictor",
+        "n": "resolution",
+        "sigma": "predictor",
+        "step": "resolution",
+        "steps": "resolution",
+        "width": "control"
+      },
+      "quantities": {
+        "sampled_maxima": {
+          "unit": "reduced energy",
+          "estimator": "Strict local maxima bracketed by adjacent sampled energies at each packet width"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

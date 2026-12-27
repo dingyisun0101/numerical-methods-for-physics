@@ -1,7 +1,7 @@
 // The integrators differ only in which velocity drives the drift.
 fn advance(state: Phase, p: &Dynamics) -> Phase {
     let displacement = state.position - p.origin;
-    let acceleration = p.spring.force(displacement) / p.mass;
+    let acceleration = p.spring.acceleration(displacement);
     let velocity = state.velocity + p.step * acceleration;
     let drift = match p.method {
         Method::Forward => state.velocity,

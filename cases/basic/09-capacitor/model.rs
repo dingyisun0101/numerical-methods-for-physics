@@ -1,6 +1,13 @@
 //! Five-point Dirichlet systems. Unit permittivity and unit voltage difference.
 use crate::common::*;
-use staged_math::conjugate_gradient;
+use staged_math::calculus::LinearOperator;
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Geometry {
+    Strips,
+    Parallel,
+    Smooth,
+}
 
 staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
@@ -11,7 +18,7 @@ staged_math::compute::parameters! {
         gap: Real,
         width: Real,
         tolerance: Real,
-        geometry: String,
+        geometry: Geometry,
     }
 }
 
@@ -28,8 +35,7 @@ impl Settings {
                 && self.tolerance > 0.
                 && self.gap > 0.
                 && self.width > 0.
-                && matches!(self.geometry.as_str(), "strips" | "parallel" | "smooth")
-                && (self.geometry != "strips"
+                && (self.geometry != Geometry::Strips
                     || (self.gap < self.side
                         && self.width < self.side
                         && aligned(self.gap)
@@ -58,15 +64,15 @@ mod tests {
             gap: 1.,
             width: 1.,
             tolerance: 1e-11,
-            geometry: "parallel".into(),
+            geometry: Geometry::Parallel,
         };
         let d = solve(&p, 0, &staged_math::compute::ExecutionContext::declare())?;
-        assert_eq!(d["target_met"], 1.);
+        assert!(d.flags["target_met"]);
         use staged_math::compute::{ExecutionContext, Precision};
         let single = ExecutionContext::declare().with_precision(Precision::Single);
         let narrow = solve(&p, 0, &single)?;
         assert!(narrow["residual"] > narrow["threshold"]);
-        assert_eq!(narrow["target_met"], 0.);
+        assert!(!narrow.flags["target_met"]);
         assert!((narrow["C_charge"] - 1.).abs() < 1e-4);
         assert_eq!(analyze(&[narrow])?.0["unmet_cg_targets"], 1);
         assert!((d["C_charge"] - 1.).abs() < 1e-9 && d["reference_error"] < 1e-9);

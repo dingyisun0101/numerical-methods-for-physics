@@ -1,6 +1,27 @@
 //! Periodic heat equation. The discrete Fourier basis diagonalizes the cyclic solve.
 use crate::common::*;
 
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Method {
+    Forward,
+    Midpoint,
+    Exact,
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Excitation {
+    Mode(usize),
+    Profile(Profile),
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Profile {
+    Pulse,
+}
+
 staged_math::compute::parameters! {
     #[derive(Clone, Serialize, Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -8,9 +29,9 @@ staged_math::compute::parameters! {
         n: usize,
         length: Real,
         ratio: Real,
-        mode: usize,
+        mode: Excitation,
         steps: usize,
-        method: String,
+        method: Method,
     }
 }
 
@@ -19,10 +40,12 @@ impl Settings {
         require(
             (16..=1024).contains(&self.n)
                 && self.length > 0.
-                && self.mode <= self.n / 2
+                && match self.mode {
+                    Excitation::Mode(j) => (1..=self.n / 2).contains(&j),
+                    Excitation::Profile(_) => true,
+                }
                 && self.ratio > 0.
-                && self.steps >= 4
-                && matches!(self.method.as_str(), "forward" | "midpoint" | "exact"),
+                && self.steps >= 4,
             "invalid diffusion study",
         )
     }
@@ -34,4 +57,4 @@ pub use simulation::solve;
 
 #[path = "analysis.rs"]
 mod analysis;
-pub use analysis::analyze;
+pub use analysis::{Comparison, analyze};

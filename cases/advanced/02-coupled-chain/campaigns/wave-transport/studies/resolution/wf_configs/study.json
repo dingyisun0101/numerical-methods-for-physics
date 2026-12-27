@@ -28,5 +28,21 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How do the time step and sampling stride affect the measured dispersion?",
+    "variables": {
+      "n": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "stride": "resolution"
+    },
+    "quantities": {
+      "frequency_bin": {
+        "unit": "rad per reduced time",
+        "estimator": "Two pi divided by the full observation duration"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

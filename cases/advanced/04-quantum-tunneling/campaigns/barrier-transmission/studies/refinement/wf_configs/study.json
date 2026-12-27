@@ -28,5 +28,25 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How does transmission change with spatial resolution?",
+    "variables": {
+      "n": "resolution",
+      "dx": "resolution",
+      "step": "resolution",
+      "steps": "resolution",
+      "k": "control",
+      "sigma": "control",
+      "width": "control",
+      "height": "control"
+    },
+    "quantities": {
+      "T": {
+        "unit": "probability",
+        "estimator": "Final integral of density on the transmitted side"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

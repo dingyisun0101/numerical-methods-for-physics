@@ -16,7 +16,7 @@ $$
 \dot q=v,\qquad \dot v=-\omega^2 q,\qquad \omega=\sqrt{k/m},\qquad E=(mv^2+kq^2)/2.
 $$
 
-Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The model checks the separation bound before each transition and evaluates the force with `LinearSpring`.
+Start at $q(0)=A$, $v(0)=0$. The exact trajectory is $q=A\cos(\omega t)$ and $v=-A\omega\sin(\omega t)$. A first dimensionless example uses $m=k=1$, $A=0.1$, spring rest length 1 and a rigid anchor at the origin. The actual mass position is the rest length plus $q$. Keep the mass on one side of the anchor throughout the radial-spring experiment. The model checks the separation bound before each transition and evaluates acceleration with `SpringMass` after checking mass and stiffness.
 
 [Core algorithm](../../cases/basic/01-harmonic-oscillator/src/algorithm.rs) · [Simulation](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) · [Physical inputs](../../cases/basic/01-harmonic-oscillator/src/model.rs) · [Analysis](../../cases/basic/01-harmonic-oscillator/src/analysis.rs)
 
@@ -31,7 +31,7 @@ Read `advance` first. Both methods apply the same velocity kick. Follow the `dri
 
 Run `./physics run harmonic-oscillator --study phase` to compare two integrators. For each method the [Workflow adapter](../../runner/src/oscillator.rs) serializes the [model state](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) at step 200 of 400. It restores a second oscillator from those bytes, checks the starting state and advances both instances. The calculation fails if the iteration or the bits of the time, displacement, velocity or energy differ.
 
-Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](https://github.com/dingyisun0101/staged-compute/blob/v0.5.2/src/portable/format.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
+Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](https://github.com/dingyisun0101/staged-compute/blob/v0.5.3/src/portable/format.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
 
 ## Run the experiments
 

@@ -65,6 +65,33 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                 assert!(!plan.studies.is_empty());
                 totals.1 += 1;
                 totals.2 += plan.studies.len();
+                for study in &plan.studies {
+                    let folder = folder.join("studies").join(study).join("wf_configs");
+                    let read = |name: &str| -> UnitResult<serde_json::Value> {
+                        Ok(serde_json::from_slice(&std::fs::read(folder.join(name))?)?)
+                    };
+                    let design: scientific_workflow::StudyDesign =
+                        serde_json::from_value(read("study.json")?["design"].clone())?;
+                    assert!(design.question.ends_with('?'));
+                    assert!(!design.quantities.is_empty());
+                    assert_eq!(
+                        design.analysis_precision,
+                        Some(scientific_workflow::Precision::Double)
+                    );
+                    for source in ["parameters.json", "quick.json"] {
+                        if folder.join(source).exists() {
+                            let parameters = read(source)?;
+                            let inputs = parameters[model].as_object().unwrap();
+                            assert!(
+                                inputs.len() == design.variables.len()
+                                    && inputs
+                                        .keys()
+                                        .all(|name| design.variables.contains_key(name)),
+                                "{model}/{study} {source}"
+                            );
+                        }
+                    }
+                }
                 for (i, total) in tasks.iter_mut().enumerate() {
                     let mut args = vec![id];
                     if i == 1 {

@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 
 from verify_campaigns import verify_placement
-from compare import check_plans, check_summary, checkpoint_content, difference, packet_tolerance
+from compare import check_design, check_plans, check_summary, checkpoint_content, difference, packet_tolerance
 
 
 def checkpoint(wire, key=b"state"):
@@ -16,6 +16,22 @@ def checkpoint(wire, key=b"state"):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_experiment_and_measurement_domains_survive_export(self):
+        design = dict(analysis_precision="f64", quantities={"T": {"unit": "probability"}})
+        row = dict(counts={"n": 7}, metrics={"n": 7.}, flags={"target_met": False},
+                   unresolved={"T": "no plateau"})
+        summary = dict(design=design, series=[row])
+        answer = dict(design=design, estimates={"T": None},
+                      unresolved=[dict(series=0, reasons=row["unresolved"])])
+        check_design(answer, summary, "plateau")
+        for change in (dict(design=None), dict(estimates={}), dict(unresolved=[])):
+            with self.assertRaises(ValueError):
+                check_design({**answer, **change}, summary, "plateau")
+        for key, value in (("counts", {"n": 7.}), ("flags", {"target_met": 0}),
+                           ("metrics", {"n": 7., "T": 0.})):
+            with self.assertRaises(ValueError):
+                check_design(answer, dict(summary, series=[{**row, key: value}]), "plateau")
+
     def test_heat_dispatch_depends_on_the_trajectory_method(self):
         def check(method, provider, placement, steps):
             verify_placement("heat-equation", "cooling", {

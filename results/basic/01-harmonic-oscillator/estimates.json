@@ -2,7 +2,7 @@
   "phase": {
     "objective": "period-scaling",
     "study": "phase",
-    "cpu_run": "20261226T200716.675053038Z",
+    "cpu_run": "20261227T044010.225550909Z",
     "profile": "full",
     "series": 2,
     "estimates": {
@@ -10,12 +10,32 @@
       "symplectic verified restart steps": 200
     },
     "fits": [],
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "How do the two Euler methods drift in phase over the same elapsed time?",
+      "variables": {
+        "amplitude": "control",
+        "checkpoint_at": "control",
+        "equation": "method",
+        "mass": "control",
+        "method": "method",
+        "step": "resolution",
+        "stiffness": "control"
+      },
+      "quantities": {
+        "phase_drift_rad": {
+          "unit": "rad",
+          "estimator": "Unwrapped phase of the scaled position and velocity relative to the exact oscillator"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   },
   "period-law": {
     "objective": "period-scaling",
     "study": "period-law",
-    "cpu_run": "20261226T200716.675053038Z",
+    "cpu_run": "20261227T044010.225550909Z",
     "profile": "full",
     "series": 144,
     "estimates": {
@@ -44,8 +64,8 @@
           "prefactor": 6.2835313350927295,
           "first_exponent": 0.49994673111281485,
           "second_exponent": -0.49994445434777607,
-          "rms_log_residual": 3.515548600868276e-06,
-          "max_abs_log_residual": 1.1396031229238268e-05
+          "rms_log_residual": 3.515548600868022e-06,
+          "max_abs_log_residual": 1.1396031229210513e-05
         }
       },
       {
@@ -66,8 +86,8 @@
           "prefactor": 6.284569161074889,
           "first_exponent": 0.4997870154916749,
           "second_exponent": -0.49977791845989356,
-          "rms_log_residual": 1.4052068853052439e-05,
-          "max_abs_log_residual": 4.552490219172922e-05
+          "rms_log_residual": 1.4052068853052407e-05,
+          "max_abs_log_residual": 4.5524902191840244e-05
         }
       },
       {
@@ -85,8 +105,8 @@
           "prefactor": 6.283142047524981,
           "first_exponent": 0.5000066597065776,
           "second_exponent": -0.5000069455192163,
-          "rms_log_residual": 4.3932952124863875e-07,
-          "max_abs_log_residual": 1.4237344963252685e-06
+          "rms_log_residual": 4.3932952124738694e-07,
+          "max_abs_log_residual": 1.4237344961864906e-06
         }
       },
       {
@@ -107,11 +127,30 @@
           "prefactor": 6.2830122795085765,
           "first_exponent": 0.5000266413778377,
           "second_exponent": -0.5000277813049736,
-          "rms_log_residual": 1.7595703560111127e-06,
-          "max_abs_log_residual": 5.703882233087931e-06
+          "rms_log_residual": 1.7595703560128026e-06,
+          "max_abs_log_residual": 5.7038822331434424e-06
         }
       }
     ],
-    "precision": "f64"
+    "precision": "f64",
+    "design": {
+      "question": "How does the period depend on mass and spring stiffness?",
+      "variables": {
+        "amplitude": "control",
+        "equation": "method",
+        "mass": "predictor",
+        "method": "method",
+        "step": "resolution",
+        "stiffness": "predictor"
+      },
+      "quantities": {
+        "period": {
+          "unit": "reduced time",
+          "estimator": "Interval between downward crossings averaged over complete cycles"
+        }
+      },
+      "analysis_precision": "f64"
+    },
+    "unresolved": []
   }
 }

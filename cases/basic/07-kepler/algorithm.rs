@@ -1,39 +1,58 @@
-staged_math::compute::state! {
-    struct Orbit { x: Real, y: Real, vx: Real, vy: Real }
+fn acceleration(position: &Vector<Real>) -> Vector<Real> {
+    let scale = -position.norm().powi(-3);
+    position.map(|x| scale * x)
 }
 
-fn acceleration([x, y]: [Real; 2]) -> [Real; 2] {
-    let scale = -x.hypot(y).powi(-3);
-    [scale * x, scale * y]
-}
-
-// Symplectic Euler uses a full kick. Verlet splits it around the drift.
-fn advance(state: Orbit, step: Real, verlet: bool) -> Result<Orbit> {
-    let position = [state.x, state.y];
-    let velocity = [state.vx, state.vy];
-    let first_kick = if verlet { step / 2. } else { step };
-    let mut velocity = kick_one(velocity, acceleration(position), first_kick)?;
-    let [x, y] = drift_one(position, velocity, step)?;
-    if verlet {
-        velocity = kick_one(velocity, acceleration([x, y]), step / 2.)?;
+fn advance(state: &mut Motion<Real>, step: Real, method: Method) -> Result<()> {
+    let first = match method {
+        Method::Verlet => step / 2.,
+        Method::Symplectic => step,
+    };
+    state.kick(acceleration(&state.position), TimeStep(first))?;
+    state.drift(TimeStep(step))?;
+    if method == Method::Verlet {
+        state.kick(acceleration(&state.position), TimeStep(step / 2.))?;
     }
-    let [vx, vy] = velocity;
-    Ok(Orbit { x, y, vx, vy })
+    Ok(())
+}
+
+struct Ellipse {
+    axis: Real,
+    ecc: Real,
+    angle: Real,
+    offset: Real,
+    rms: Real,
 }
 
 /// Fit Ax² + 2Bxy + Cy² + 2Dx + 2Ey = 1 without a prescribed focus.
 /// The origin is inside the orbit, so the constant term can be fixed.
-fn conic(points: &Points) -> Result<[Real; 5]> {
-    let mut m = [[0.; 6]; 5];
+fn conic(points: &Points) -> Result<Ellipse> {
+    let terms = Axis::named("quadratic coefficient", 5)?;
+    let mut gram = terms.matrix(&terms, |_, _| 0.)?;
+    let mut rhs = terms.vector(|_| 0.);
     for &(x, y) in points {
-        let basis = [x * x, 2. * x * y, y * y, 2. * x, 2. * y, 1.];
-        for i in 0..5 {
-            for j in 0..6 {
-                m[i][j] += basis[i] * basis[j];
+        let basis = terms.vector(|i| match i {
+            0 => x * x,
+            1 => 2. * x * y,
+            2 => y * y,
+            3 => 2. * x,
+            _ => 2. * y,
+        });
+        for i in terms.indices() {
+            rhs[i] += basis[i];
+            for j in terms.indices() {
+                gram[(i, j)] += basis[i] * basis[j];
             }
         }
     }
-    let [a, b, c, d, e] = staged_math::linear::solve_augmented(m, 1e-12)?;
+    let coefficients = gram.solve(&rhs, 1e-12)?;
+    let (a, b, c, d, e) = (
+        coefficients[0],
+        coefficients[1],
+        coefficients[2],
+        coefficients[3],
+        coefficients[4],
+    );
     let det = a * c - b * b;
     require(a > 0. && det > 0., "orbit is not elliptic")?;
     let (cx, cy) = ((b * e - c * d) / det, (b * d - a * e) / det);
@@ -51,55 +70,68 @@ fn conic(points: &Points) -> Result<[Real; 5]> {
         .sum::<Real>()
         / points.len() as Real)
         .sqrt();
-    Ok([axis, ecc, angle, offset, rms])
+    Ok(Ellipse {
+        axis,
+        ecc,
+        angle,
+        offset,
+        rms,
+    })
 }
 pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
-    let r = s.axis * (1. - s.e);
+    let r = Positive::new(s.axis * (1. - s.e))
+        .map_err(|_| "unresolved periapsis distance at this precision")?
+        .value();
     let speed = ((1. + s.e) / r).sqrt();
-    let mut state = Orbit {
-        x: r,
-        y: 0.,
-        vx: 0.,
-        vy: speed,
+    let plane = Axis::named("orbital plane", 2)?;
+    let mut state = Motion {
+        position: plane.vector(|i| if i == 0 { r } else { 0. }),
+        velocity: plane.vector(|i| if i == 1 { speed } else { 0. }),
     };
-    let verlet = s.method == "verlet";
     let mut d = Data::default();
-    let mut passages = vec![];
-    let mut angles = vec![];
+    let mut passages = Samples::new();
+    let mut angles = Samples::new();
     let (mut small, mut large) = (r, r);
     let (mut de, mut dl) = (Real::default(), Real::default());
     for n in 0..s.steps {
-        let previous = state;
-        let old = previous.x * previous.vx + previous.y * previous.vy;
+        let previous = state.position.clone();
+        let old = previous.dot(&state.velocity)?;
         if n % (s.steps / 900).max(1) == 0 {
-            d.point("orbit", previous.x, previous.y);
+            d.point("orbit", previous[0], previous[1]);
         }
-        state = advance(previous, s.step, verlet)?;
-        let Orbit { x, y, vx, vy } = state;
-        let len = x.hypot(y);
+        advance(&mut state, s.step, s.method)?;
+        let (x, y) = (state.position[0], state.position[1]);
+        let len = state.position.norm();
         small = small.min(len);
         large = large.max(len);
-        let now = x * vx + y * vy;
+        let now = state.position.dot(&state.velocity)?;
         let time = (n + 1) as Real * s.step;
         if old < 0. && now >= 0. && s.e > 0.001 {
             let f = -old / (now - old);
             passages.push((n as Real + f) * s.step);
-            angles
-                .push((previous.y + f * (y - previous.y)).atan2(previous.x + f * (x - previous.x)));
+            angles.push(
+                (previous[1] + f * (y - previous[1])).atan2(previous[0] + f * (x - previous[0])),
+            );
         }
-        let energy = (vx * vx + vy * vy) / 2. - 1. / len;
+        let energy = state.velocity.norm_squared() / 2. - 1. / len;
         de = de.max((energy + 0.5 / s.axis).abs());
-        dl = dl.max((x * vy - y * vx - r * speed).abs());
+        dl = dl.max((state.position.wedge(&state.velocity)? - r * speed).abs());
         if n % (s.steps / 500).max(1) == 0 {
             d.point(
                 "area rate",
                 time,
-                (previous.x * y - previous.y * x) / (2. * s.step),
+                previous.wedge(&state.position)? / (2. * s.step),
             );
             d.point("specific energy", time, energy);
         }
     }
-    let [axis, e, angle, offset, rms] = conic(&d.curves["orbit"])?;
+    let Ellipse {
+        axis,
+        ecc: e,
+        angle,
+        offset,
+        rms,
+    } = conic(&d.curves["orbit"])?;
     d.add("measured_axis", axis);
     d.add("measured_e", e);
     if s.e > 0.001 {
@@ -118,7 +150,8 @@ pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
     d.add("energy_error", de);
     d.add("momentum_error", dl);
     d.add("h", s.step);
-    d.add("verlet", Real::from(s.method == "verlet"));
+    d.flag("verlet", s.method == Method::Verlet);
+    d.add("axis", s.axis);
     d.add("e", s.e);
     if s.e > 0.001 {
         require(passages.len() >= 2, "trajectory needs two periapses")?;
@@ -137,17 +170,16 @@ pub(crate) fn solve(s: &Settings<Real>) -> Result<Data> {
                 / (angles.len() - 1) as Real,
         );
     }
-    state.vx = -state.vx;
-    state.vy = -state.vy;
+    state.velocity = state.velocity.map(|&v| -v);
     for _ in 0..s.steps {
-        state = advance(state, s.step, verlet)?;
+        advance(&mut state, s.step, s.method)?;
     }
     d.add(
         "reversal_error",
-        (state.x - r)
-            .hypot(state.y)
-            .hypot(state.vx)
-            .hypot(state.vy + speed),
+        (state.position[0] - r)
+            .hypot(state.position[1])
+            .hypot(state.velocity[0])
+            .hypot(state.velocity[1] + speed),
     );
     let angular_limit =
         (64. * Real::EPSILON * (s.steps as Real).sqrt() * (r * speed).abs().max(1.)).max(1e-9);

@@ -31,6 +31,7 @@ pub(crate) struct Restart {
 
 /// The model is the only owner of evolving scientific state.
 struct Running {
+    design: Option<scientific_workflow::StudyDesign>,
     /// Immutable settings to label each series in a local sweep.
     parameters: Parameters,
     /// Staged oscillator.
@@ -46,6 +47,8 @@ struct Running {
 /// Recorded only at study boundaries, separate from frequent samples.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Conditions {
+    #[serde(default)]
+    pub design: Option<scientific_workflow::StudyDesign>,
     /// Parameters actually selected for this simulation.
     pub parameters: Parameters,
     /// Execution provenance for the same simulation.
@@ -81,6 +84,7 @@ impl Simulation for Spring {
         let run = plan.start(&model.simulation.inputs)?;
         Ok(Running {
             parameters: self.0.parameters,
+            design: init.design().cloned(),
             checkpoint_at: self.0.checkpoint_at,
             replay: None,
             model,
@@ -135,6 +139,7 @@ impl RunningSimulation for Running {
             "trajectory" => Ok(Measurement::new(self.model.sample(self.run.run())?)),
             "conditions" => Ok(Measurement::new(Conditions {
                 parameters: self.parameters,
+                design: self.design.clone(),
                 restart: self.replay.as_ref().map(|(_, restart)| restart.clone()),
                 usage: self.context.report()?,
             })),

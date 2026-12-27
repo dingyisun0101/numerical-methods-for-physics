@@ -137,6 +137,29 @@ class ReportLinks(HTMLParser):
                 self.files.add(path)
 
 
+def check_design(answers, summary, name):
+    """Preserve scientific meaning independently of numerical agreement."""
+    if "design" not in summary:
+        return  # Historical reports predate the design declaration.
+    design = summary["design"]
+    require(design and design == answers.get("design"), f"Different study design in {name}")
+    require(design.get("analysis_precision") == "f64", f"Wrong analysis precision in {name}")
+    require(design["quantities"] and answers.get("estimates"), f"Empty report in {name}")
+    unresolved = []
+    for index, series in enumerate(summary["series"]):
+        counts, flags = series.get("counts", {}), series.get("flags", {})
+        missing = series.get("unresolved", {})
+        metrics = series["metrics"]
+        require(all(type(n) is int and n >= 0 and n == metrics.get(k)
+                    for k, n in counts.items()), f"Count mismatch in {name}")
+        require(all(type(v) is bool and k not in metrics for k, v in flags.items()),
+                f"Invalid flag in {name}")
+        if missing:
+            require(not missing.keys() & metrics.keys(), f"Unresolved value in {name}")
+            unresolved.append(dict(series=index, reasons=missing))
+    require(answers.get("unresolved") == unresolved, f"Lost unresolved measurements in {name}")
+
+
 def report(folder, names):
     """Check that the portable report still works without the Workflow store."""
     links = ReportLinks()
@@ -148,6 +171,7 @@ def report(folder, names):
     require(names == set(answers["studies"]), f"Wrong studies in {folder}")
     for name in names:
         summary = json.loads((folder / f"{name}-summary.json").read_text())
+        check_design(answers["studies"][name], summary, name)
         facts = answers["studies"][name].pop("execution")
         require(answers["studies"][name].get("precision") == summary.get("precision"),
                 f"Wrong report precision in {name}")

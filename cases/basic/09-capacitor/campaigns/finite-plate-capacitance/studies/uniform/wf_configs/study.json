@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "Do the energy and flux methods reproduce unit capacitance?",
+    "variables": {
+      "n": "resolution",
+      "side": "control",
+      "width": "control",
+      "gap": "control",
+      "tolerance": "resolution",
+      "geometry": "method"
+    },
+    "quantities": {
+      "C_energy": {
+        "unit": "reduced capacitance",
+        "estimator": "Twice the discrete field energy at unit potential difference"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

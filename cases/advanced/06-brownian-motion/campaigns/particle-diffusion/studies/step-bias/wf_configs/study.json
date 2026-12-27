@@ -28,5 +28,23 @@
         }
       ]
     }
+  },
+  "design": {
+    "question": "How do the two estimates of diffusivity change with the time step?",
+    "variables": {
+      "n": "resolution",
+      "steps": "resolution",
+      "step": "resolution",
+      "gamma": "control",
+      "temperature": "control",
+      "replica": "replicate"
+    },
+    "quantities": {
+      "D_gk": {
+        "unit": "length² per time",
+        "estimator": "Trapezoidal velocity autocorrelation integral through five relaxation times"
+      }
+    },
+    "analysis_precision": "f64"
   }
 }

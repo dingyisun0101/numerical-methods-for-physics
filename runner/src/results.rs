@@ -20,6 +20,78 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
     if let Some(count) = f.get("unmet_cg_targets") {
         add("CG runs above requested residual", count);
     }
+    // Give the full range across settings, never an arbitrary sweep member.
+    let range = |key: &str| {
+        let mut values = s["series"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|r| r["metrics"][key].as_f64());
+        let first = values.next()?;
+        Some(values.fold((first, first), |(lo, hi), v| (lo.min(v), hi.max(v))))
+    };
+    let diagnostics: &[(&str, &str)] = match study {
+        "stability" => &[("max_energy_ratio", "Peak energy ratio")],
+        "resolution" => &[
+            ("frequency_bin", "Frequency bin width"),
+            ("sound_speed", "Sound speed"),
+        ],
+        "cooling" | "grid" => &[
+            ("D", "Diffusivity"),
+            ("mean_drift", "Mean temperature drift"),
+        ],
+        "distance" | "refinement" => &[
+            ("T", "Transmitted probability"),
+            ("plateau_change", "Plateau change"),
+        ],
+        "free" | "free-spectrum" => &[
+            ("phase_error", "Wave function error"),
+            ("norm_error", "Probability error"),
+        ],
+        "refine" | "splitting" => &[
+            ("gap", "Energy splitting"),
+            ("measured_period", "Transfer period"),
+        ],
+        "step-bias" => &[
+            ("D_msd", "MSD diffusion estimate"),
+            ("D_gk", "Green–Kubo diffusion estimate"),
+        ],
+        "integrators" => &[
+            ("energy_error", "Peak specific energy error"),
+            ("reversal_error", "Reversal error"),
+        ],
+        "magnet" | "small-chains" => &[
+            ("abs_m", "Mean absolute magnetization"),
+            ("binder", "Binder cumulant"),
+        ],
+        "liquid" => &[
+            ("pressure", "Pressure"),
+            ("coordination", "First shell coordination"),
+        ],
+        "conservation" => &[
+            (
+                "energy_max_drift_per_particle",
+                "Peak energy drift per particle",
+            ),
+            ("momentum", "Total momentum norm"),
+        ],
+        "mesh" | "enclosure" | "uniform" => &[
+            ("C_charge", "Capacitance from charge"),
+            ("C_energy", "Capacitance from energy"),
+        ],
+        "harmonic" => &[("reference_error", "Maximum potential error")],
+        _ => &[],
+    };
+    for &(key, label) in diagnostics {
+        match range(key) {
+            Some((lo, hi)) if lo != hi => {
+                add(&format!("{label} (minimum)"), &json!(lo));
+                add(&format!("{label} (maximum)"), &json!(hi));
+            }
+            Some((v, _)) => add(label, &json!(v)),
+            None => add(label, &Value::Null),
+        }
+    }
     match study {
         "period-law" | "convergence" => {
             for fit in f.as_array().into_iter().flatten() {
@@ -72,8 +144,15 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
                 add(k, &m[k]);
             }
         }
-        "attenuation" => add("Slope of log transmission", &f["log_transmission_fit"][0]),
+        "attenuation" => add(
+            "Slope of log transmission",
+            &f["log_transmission_fit"]["slope"],
+        ),
         "resonances" => {
+            add(
+                "Number of sampled transmission peaks",
+                &json!(f["sampled_maxima"].as_array().map(Vec::len)),
+            );
             for v in f["sampled_maxima"].as_array().into_iter().flatten() {
                 add(
                     &format!("Sampled peak energy σ={}", v["sigma"]),
@@ -112,6 +191,10 @@ fn estimates(s: &Value) -> Vec<(String, Value)> {
             }
         }
         "field" => {
+            add(
+                "Number of bracketed field fits",
+                &json!(f["bracketed_field_fits"].as_array().map(Vec::len)),
+            );
             for r in f["bracketed_field_fits"].as_array().into_iter().flatten() {
                 add(
                     &format!("Effective δ at T={} L={}", r["T"], r["size"]),
@@ -211,7 +294,38 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
             Some(width @ ("f32" | "f64")) => width,
             _ => return Err(format!("Missing or unknown execution precision in {id}").into()),
         };
-        numbers[id] = json!({"precision":precision,"estimates":values.iter().cloned().collect::<serde_json::Map<_,_>>(),"execution":s["execution"]});
+        let design = &s["design"];
+        let mut conventions = String::new();
+        if let Some(question) = design["question"].as_str() {
+            write!(conventions, "<p>{}</p>", escape(question))?;
+        }
+        if let Some(measurements) = design["quantities"].as_object() {
+            for (key, v) in measurements {
+                write!(
+                    conventions,
+                    "<p><b>{}</b> ({}) · {}</p>",
+                    escape(key),
+                    escape(v["unit"].as_str().unwrap_or("")),
+                    escape(v["estimator"].as_str().unwrap_or(""))
+                )?;
+            }
+        }
+        let unresolved: Vec<_> = s["series"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter(|(_, r)| r["unresolved"].as_object().is_some_and(|v| !v.is_empty()))
+            .map(|(i, r)| json!({"series":i,"reasons":r["unresolved"]}))
+            .collect();
+        if !unresolved.is_empty() {
+            write!(
+                conventions,
+                "<p>{} trajectories have unresolved measurements. See the summary for reasons.</p>",
+                unresolved.len()
+            )?;
+        }
+        numbers[id] = json!({"design":design,"unresolved":unresolved,"precision":precision,"estimates":values.iter().cloned().collect::<serde_json::Map<_,_>>(),"execution":s["execution"]});
         for (label, v) in values {
             displayed = true;
             let display = v.as_f64().map_or_else(
@@ -233,7 +347,7 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
         }
         write!(
             details,
-            r#"<section><h2 id="{id}">{id}</h2><nav>{links}</nav>
+            r#"<section><h2 id="{id}">{id}</h2>{conventions}<nav>{links}</nav>
 <p>{precision} · {} trajectories · {} confirmed GPU steps</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
             s["execution"]["trajectories"].as_u64().unwrap_or(0),
             s["execution"]["gpu_steps"].as_u64().unwrap_or(0)
