@@ -49,7 +49,21 @@ For maintainers, `python3 tools/refresh_samples.py runs/full-f64-cpu/results run
 
 Run the regression tests for the comparison tools with `python3 -m unittest discover -s tools`. The [Rust checks](suite.md#updating-the-suite) also validate all plans in both profiles without starting a scientific run.
 
-## Current API checks at 38f2a94
+## Release checks
+
+The release candidate used Workflow 0.24.0 and Wishbone revision
+`21236bb`. One compact study from each of the ten models ran with
+`--require-mixed` on an RTX 4090. The comparison tools verified the
+expected named GPU operations and positive CPU work for all 49 trajectories.
+All 44 studies passed linked preflight in both profiles. The checks cover
+device placement and counts. They do not update the earlier timings.
+
+After publication, the locked runner repeated the coupled-chain pulse
+study with `--require-mixed`. Its trajectory recorded 20 host operations
+and 768 calls each to the GPU stencil, addition and linear combination.
+The online release check verified all five registry checksums.
+
+## Earlier API checks at 38f2a94
 
 The [plan comparison](../runner/tests/plans.rs) matched preview and linked
 preflight across 11 campaigns and 44 studies in both profiles. Including

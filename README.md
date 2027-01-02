@@ -10,7 +10,7 @@ The **11 campaigns** each investigate one scientific question. Their **44 studie
 
 ## Try the harmonic oscillator
 
-Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. This migration checkout uses local source trees at `../Wishbone` and `../worktrees/release/Scientific-Workflow`. See the [dependency policy](docs/suite.md#updating-the-suite) before a release.
+Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. The lockfile selects Workflow 0.24.0, Wishbone 0.0.7 and Wishbone Physics 0.0.6 from crates.io. See the [dependency policy](docs/suite.md#updating-the-suite) before a release.
 
 ```sh
 ./physics plan harmonic-oscillator --study period-law --limit 3

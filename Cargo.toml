@@ -9,9 +9,9 @@ publish = false
 
 [workspace.dependencies]
 physics-numerics = { path = "numerics" }
-wishbone = { version = "=0.0.6", path = "../Wishbone" }
-wishbone-physics = { version = "=0.0.5", path = "../Wishbone/physics" }
-scientific-workflow = { version = "=0.23.0", path = "../worktrees/release/Scientific-Workflow/rust", features = ["wishbone"] }
+wishbone = { version = "=0.0.7" }
+wishbone-physics = { version = "=0.0.6" }
+scientific-workflow = { version = "=0.24.0", features = ["wishbone"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 

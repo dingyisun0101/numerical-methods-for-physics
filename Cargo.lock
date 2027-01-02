@@ -2059,7 +2059,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow"
-version = "0.23.0"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eada7749ecd2158e8a4e9f08166ed3d692436139b02f8d3ec5ad2f2a5a1c9095"
 dependencies = [
  "erased-serde",
  "fs4",
@@ -2080,7 +2082,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow-macros"
-version = "0.3.0"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bafc77e1d79ef405caddaea839b300eade59993a2db332bdb1e207a27c969aeb"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2964,7 +2968,9 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "wishbone"
-version = "0.0.6"
+version = "0.0.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28b3eb09aa842262ac6f59775896dc202e3852c1af6a6ccd03029098cc273275"
 dependencies = [
  "bytemuck",
  "faer",
@@ -2996,7 +3002,9 @@ dependencies = [
 
 [[package]]
 name = "wishbone-cuda"
-version = "0.0.6"
+version = "0.0.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f46a027d21413a347fb54b6ff01533491e97ae0447d1b8e1eba87954877d0bd0"
 dependencies = [
  "cudarc",
  "zerocopy",
@@ -3004,7 +3012,9 @@ dependencies = [
 
 [[package]]
 name = "wishbone-physics"
-version = "0.0.5"
+version = "0.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cc41444a0b8e25289d8a984883d1b6c8726a00762f3952bdc2752f90cd087b5"
 dependencies = [
  "serde",
  "serde_json",

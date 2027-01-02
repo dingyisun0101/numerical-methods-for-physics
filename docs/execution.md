@@ -33,7 +33,8 @@ The four GPU options and `--cpu` are mutually exclusive. Analysis programs run s
 
 Workflow supplies the typed `WishboneReport` for the current task. Its
 device and mode describe admission. Placement, completed host operations
-and GPU dispatch counts describe observed work. The [model checks](../runner/src/backend.rs)
+and GPU dispatch counts describe observed mathematical work. Device setup,
+transfers and readback cannot satisfy either processor requirement. The [model checks](../runner/src/backend.rs)
 compare the names and counts of GPU operations with the expected scientific
 steps, including replayed steps for oscillator restarts. An unrelated GPU
 operation cannot substitute for a missing update. The serialized `usage`

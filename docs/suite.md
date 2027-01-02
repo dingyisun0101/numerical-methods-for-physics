@@ -10,11 +10,11 @@ The [numerical library](../cases/src/lib.rs) and [oscillator](../cases/basic/01-
 
 ### Using the current Wishbone API
 
-The migration targets the [Wishbone catalog](https://github.com/dingyisun0101/Wishbone/blob/38f2a94/docs/catalog/README.md) and [Physics catalog](https://github.com/dingyisun0101/Wishbone/blob/38f2a94/physics/docs/catalog.md) at `38f2a94`. Package versions are unchanged from the first migration. The [verification notes](verification.md#current-api-checks-at-38f2a94) distinguish current API checks from historical campaign measurements.
+The runner uses the [Wishbone catalog](https://github.com/dingyisun0101/Wishbone/blob/21236bb/docs/catalog/README.md) and [Physics catalog](https://github.com/dingyisun0101/Wishbone/blob/21236bb/physics/docs/catalog.md) at `21236bb`. Workflow 0.24.0 counts successful numerical operations with Wishbone 0.0.7. Setup, transfers and reads are excluded. The [verification notes](verification.md#release-checks) distinguish current API checks from historical campaign measurements.
 
 - Workflow holds the runtime owner and supplies each task’s execution scope. The [runner](../runner/src/backend.rs) starts a task observation with `init.wishbone_activity()?` and checks the resulting `WishboneReport` against each model’s operation counts. The [standalone test](../numerics/tests/standalone.rs) checks that choosing model precision preserves an existing worker limit and memory budget.
 - The [Brownian calculation](../cases/advanced/06-brownian-motion/algorithm.rs) imports the velocity bath, friction rate and thermal energy from `wishbone_physics::thermal`. Mass and time step retain their common physical types.
-- The [coupled chain](../cases/advanced/02-coupled-chain/algorithm.rs) uses an [ordered linear combination](https://github.com/dingyisun0101/Wishbone/blob/38f2a94/docs/catalog/calculate-tensor.md#linear_combination) for the position drift. Its [family Fourier transform](https://github.com/dingyisun0101/Wishbone/blob/38f2a94/docs/catalog/calculate-family.md#fourier_transform) groups independent signals by mode. The original complex forward convention and frequency bins stay the same.
+- The [coupled chain](../cases/advanced/02-coupled-chain/algorithm.rs) uses an [ordered linear combination](https://github.com/dingyisun0101/Wishbone/blob/21236bb/docs/catalog/calculate-tensor.md#linear_combination) for the position drift. Its [family Fourier transform](https://github.com/dingyisun0101/Wishbone/blob/21236bb/docs/catalog/calculate-family.md#fourier_transform) groups independent signals by mode. The original complex forward convention and frequency bins stay the same.
 - The wave packet and spectral heat methods borrow a Fourier plan immutably. The [heat solver](../cases/basic/03-heat-equation/algorithm.rs) keeps the initial spectrum as a Wishbone vector and chains the spectral multiplication into the inverse transform. CPU and mixed execution follow the same expression.
 - The [fluid solver](../cases/advanced/10-lennard-jones/algorithm.rs) requests all unordered pairs inside the cutoff with `PairSelection::All`. Wishbone chooses the traversal strategy and preserves endpoint order.
 - The prelude brings calculation traits into scope anonymously. Selective imports name `wishbone::types::ResultIn` for calculation destinations and `wishbone::storage::IntoStorage` for consuming a tensor at an observation boundary.
@@ -71,13 +71,13 @@ The numerical crates declare settings once with Serde and stay independent of Wo
 
 ## Updating the suite
 
-This migration uses local checkouts at the paths in [Cargo.toml](../Cargo.toml). Select Workflow revision `2b1f47a` on `codex/registry-release` and Wishbone revision `38f2a94` before building. The lockfile records the package versions only for these path dependencies. Check local dependency identity and run the complete test suite from the repository root.
+[Cargo.toml](../Cargo.toml) pins Workflow 0.24.0, Wishbone 0.0.7 and Wishbone Physics 0.0.6. For an upgrade, change direct dependencies together and regenerate [Cargo.lock](../Cargo.lock). Check identity and run the tests from the repository root.
 
 ```sh
-python3 tools/check_releases.py --migration
+python3 tools/check_releases.py
 cargo test --workspace --locked
 cargo test --workspace --locked --all-features
 python3 -m unittest discover -s tools
 ```
 
-For a release, remove the local upstream paths, select exact published versions and regenerate [Cargo.lock](../Cargo.lock). Run `python3 tools/check_releases.py` online. It requires a single unyanked registry release with a matching checksum for Workflow, its macros, Wishbone, Wishbone Physics and Wishbone CUDA. Repeat the locked tests and [device checks](verification.md). Keep existing releases available.
+The online check requires a single unyanked registry version with a matching checksum for each of Workflow, its macros, Wishbone, Wishbone Physics and Wishbone CUDA. Repeat the locked tests and [device checks](verification.md) after changing any pin.
