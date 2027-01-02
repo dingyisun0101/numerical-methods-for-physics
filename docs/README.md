@@ -2,7 +2,7 @@
 
 [Repository home](../README.md) · [Sample data, plots and analysis](../results/README.md) · [Campaigns](workflow-and-campaigns.md) · [Execution](execution.md) · [Suite capabilities](suite.md)
 
-These examples teach the **staged-science suite and Scientific Workflow** through experiments with checkable outcomes. The model owns the equations and evolving state. A Workflow study defines which runs and measurements one analysis needs. A campaign brings together the evidence for one scientific objective.
+These examples teach **Wishbone and Scientific Workflow** through experiments with checkable outcomes. The model owns the equations and evolving state. A Workflow study defines which runs and measurements one analysis needs. A campaign brings together the evidence for one scientific objective.
 
 ## Start with a feature
 
@@ -25,7 +25,7 @@ The [feature coverage guide](suite.md) maps every case to the APIs it calls and 
 
 ## Ten models and eleven scientific objectives
 
-Run `./physics run MODEL` from the repository root. The [command table](../README.md) lists the model names and default sizes. Each campaign investigates one physical question and saves a report with all supporting studies. The fluid has separate pressure and diffusion campaigns.
+Run `./physics run MODEL` from the repository root for required CPU and GPU execution. Append `--cpu` for a CPU reference. The [command table](../README.md) lists the model names and default sizes. Each campaign investigates one physical question and saves a report with all supporting studies. The fluid has separate pressure and diffusion campaigns.
 
 Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers. Browse the [basic](../cases/basic/README.md) or [advanced](../cases/advanced/README.md) source directories to find the corresponding inputs and model code.
 
@@ -60,7 +60,7 @@ Combine several capabilities in one investigation, from batched updates and devi
 3. **Validation.** Provide an independent reference and an error table. Vary the time step, spatial resolution, volume or sampling budget as appropriate. Explain which error each comparison isolates.
 4. **Investigation.** Fit at least one physical law or parameter. Leave the target free in the fit. Report the fitting interval, residuals, uncertainties or numerical error estimates, and sensitivity to analysis choices. Label any estimate conditioned on a known result.
 5. **Reproduction material.** Publish the study and campaign inputs, software revisions, precision, seeds where applicable, recorded observables, analysis procedure, machine-readable estimates and figures with units. Keep raw data distinguishable from processed products.
-6. **Execution evidence.** For accelerated cases, compare matched CPU and mixed results and record actual placement. Keep timing and scaling studies separate from scientific validation.
+6. **Execution evidence.** For every model, compare matched CPU and mixed results and verify its [stage-specific counts](execution.md#check-for-numerical-gpu-work). Keep timing and scaling studies separate from scientific validation.
 
 A result can be inconclusive. If a fit depends strongly on a cutoff or an uncertainty estimate never stabilizes, include that evidence and describe what remains unresolved.
 

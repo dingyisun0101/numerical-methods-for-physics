@@ -12,15 +12,22 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         stiffness,
         equation: Equation::Displacement,
     };
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        wishbone::prelude::Runtime::DEFAULT.start().unwrap();
+    });
     let usage = Usage {
         precision: scientific_workflow::Precision::Double,
-        plans: Vec::new(),
         threads: 1,
         mode: "Cpu".into(),
         device: None,
         fallback: None,
-        confirmed_steps: 0,
+        gpu_dispatches: 0,
+        gpu_operations: Default::default(),
+        required_gpu_steps: false,
         gpu_steps: 0,
+        gpu_stage: String::new(),
+        host_operations: 0,
         preference: Default::default(),
         placement: scientific_workflow::Device::Cpu,
         provider: "test".into(),
@@ -46,6 +53,7 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
     let metrics = analysis::measure(p, &samples, None)?;
     Ok(Row {
         task: "analytical".into(),
+        recorded_iterations: samples.len() as u64 - 1,
         conditions,
         metrics,
         samples,
@@ -63,6 +71,7 @@ fn phase_products_share_the_same_series_index() -> UnitResult {
     let read = |suffix: &str| fs::read_to_string(dir.path().join(format!("phase-{suffix}")));
     let summary: Value = serde_json::from_str(&read("summary.json")?)?;
     assert_eq!(summary["series"][0]["metrics"]["transitions"], 600);
+    assert_eq!(summary["series"][0]["recorded_iterations"], 600);
     assert_eq!(read("metrics.csv")?.lines().count(), 3);
     assert_eq!(read("samples.csv")?.lines().count(), 1203);
     let figure = read("figure.svg")?;

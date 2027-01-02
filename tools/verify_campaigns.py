@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from compare import compare, packet_tolerance, require
+from compare import check_mixed, compare, packet_tolerance, require
 
 ROOT = Path(__file__).resolve().parents[1]
 ACCELERATED = {"coupled-chain": "cuda-site-stencil", "heat-equation": "cuda-site-stencil",
@@ -13,13 +13,30 @@ ACCELERATED = {"coupled-chain": "cuda-site-stencil", "heat-equation": "cuda-site
 
 
 def verify_placement(model, study, row):
-    """Require device work only for trajectories with a resident evolution."""
+    """Verify mixed workloads and retain checks for older archived campaigns."""
     run = row.get("conditions", row)
     usage = run["usage"]
+    if "gpu_stage" in usage:
+        require(usage["required_gpu_steps"], f"GPU work was optional for {model}/{study}")
+        check_mixed(model, row, study)
+        return
+    # Archives from before the mixed policy recorded separate multiply/add
+    # calls in the chain. Current receipts must pass check_mixed above.
     provider = ACCELERATED.get(model)
     if model == "heat-equation" and run["parameters"]["method"] != "forward":
         provider = None
-    if provider is None:
+    if provider and usage["provider"] == "wishbone":
+        operations = usage["gpu_operations"]
+        steps = run["parameters"]["steps"]
+        expected = {"stencil": steps}
+        if model == "quantum-tunneling":
+            expected = {"fourier_transform": 2 * steps, "componentwise_multiplication": 3 * steps}
+        elif model == "coupled-chain":
+            expected.update(scalar_multiplication=steps, componentwise_addition=2 * steps)
+        require(usage["placement"] == "gpu" and usage["gpu_steps"] == steps
+                and all(operations.get(name) == count for name, count in expected.items()),
+                f"Incomplete Wishbone evolution for {model}/{study}")
+    elif provider is None:
         require(usage["gpu_steps"] == 0, f"Unexpected accelerator work for {model}/{study}")
     else:
         require(usage["provider"] == provider and usage["placement"] == "gpu"
@@ -67,14 +84,24 @@ def verify(cpu_root, gpu_root, profile):
             tasks += count
             summary = json.loads((gpu[key] / f"{name}-summary.json").read_text())
             devices.update(summary["execution"]["devices"])
-            providers = {r.get("conditions", r)["usage"]["provider"] for r in summary["series"]}
+            usages = [r.get("conditions", r)["usage"] for r in summary["series"]]
+            providers = {u["provider"] for u in usages}
             for row in summary["series"]:
                 verify_placement(model, name, row)
-            products.append(dict(product=name, precision=summary["precision"], series=count,
-                                 mixed_providers=sorted(providers),
-                                 gpu_steps=steps,
-                                 packet_tolerance=packet_tolerance(summary),
-                                 max_absolute_difference=error))
+            product = dict(product=name, precision=summary["precision"], series=count,
+                           mixed_providers=sorted(providers), gpu_steps=steps,
+                           packet_tolerance=packet_tolerance(summary),
+                           max_absolute_difference=error)
+            if all("gpu_stage" in u for u in usages):
+                reference = json.loads((cpu[key] / f"{name}-summary.json").read_text())
+                cpu_usages = [r.get("conditions", r)["usage"] for r in reference["series"]]
+                require(all("gpu_stage" in u for u in cpu_usages),
+                        f"CPU reference lacks operation counters for {model}/{name}")
+                product.update(cpu_host_operations=sum(u["host_operations"] for u in cpu_usages),
+                               cpu_gpu_dispatches=sum(u["gpu_dispatches"] for u in cpu_usages),
+                               host_operations=sum(u["host_operations"] for u in usages),
+                               gpu_dispatches=sum(u["gpu_dispatches"] for u in usages))
+            products.append(product)
         records.append(dict(model=model, objective=objective, cpu_run=cpu[key].name,
                             mixed_run=gpu[key].name, devices=sorted(devices), products=products))
     require(tasks == {"quick": 543, "full": 876}[profile], "Unexpected workload count")

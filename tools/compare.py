@@ -51,8 +51,67 @@ def checkpoint_content(restart):
     return key
 
 
+def check_mixed(model, row, path):
+    """Reconstruct the expected GPU work from the actual scientific controls."""
+    conditions = row.get("conditions", row)
+    usage = conditions["usage"]
+    data = conditions["parameters"]
+    steps = data.get("steps")
+    if model == "harmonic-oscillator":
+        # Convergence compares a common end time inside longer recorded trajectories.
+        recorded = row["recorded_iterations"]
+        require(0 < row["metrics"]["transitions"] <= recorded, f"Invalid trajectory in {path}")
+        steps = recorded + conditions.get("restart", {}).get("verified_steps", 0)
+        expected = {"scalar_multiplication": steps}
+    elif model == "coupled-chain":
+        expected = {"stencil": steps, "componentwise_addition": steps,
+                    "linear_combination": steps}
+    elif model == "heat-equation":
+        op = "stencil" if data["method"] == "forward" else "componentwise_multiplication"
+        expected = {op: steps}
+    elif model == "quantum-tunneling":
+        expected = {"fourier_transform": 2 * steps, "componentwise_multiplication": 3 * steps}
+    elif model == "quantum-wells":
+        steps = steps // 4 + 1
+        expected = {"componentwise_multiplication": steps}
+    elif model == "brownian-motion":
+        expected = {"scalar_multiplication": steps}
+    elif model == "kepler":
+        steps = (steps + 255) // 256
+        expected = {"componentwise_multiplication": steps}
+    elif model == "ising":
+        observations = 65536 if data["exact"] else data["sweeps"]
+        steps = (observations + 255) // 256
+        expected = {"componentwise_multiplication": steps}
+    elif model == "capacitor":
+        steps = row["counts"]["iterations"] + 1
+        expected = {"scalar_multiplication": steps, "componentwise_subtraction": steps}
+    elif model == "lennard-jones":
+        steps += data["warmup"]
+        expected = {"scalar_multiplication": 2 * steps}
+    else:
+        raise ValueError(f"Unknown GPU model {model}")
+    require(usage["placement"] == "mixed" and usage["gpu_steps"] == steps > 0
+            and usage["gpu_operations"] == expected and usage["gpu_stage"]
+            and usage["host_operations"] > 0 and usage["device"] and not usage["fallback"],
+            f"Incomplete mixed execution of {model} in {path}")
+
+
 def check_plans(usage, path):
-    """Reconcile execution totals with confirmed work on every managed binding."""
+    """Check Wishbone dispatch evidence or an archived plan-based report."""
+    if usage["provider"] == "wishbone":
+        operations = usage["gpu_operations"]
+        require(all(type(n) is int and n > 0 for n in operations.values()),
+                f"Invalid GPU operation counts in {path}")
+        transforms = operations.get("fourier_transform", 0)
+        steps = (usage["gpu_steps"] if "gpu_stage" in usage else
+                 operations.get("stencil", 0) + transforms // 2)
+        require(transforms % 2 == 0 and usage["gpu_dispatches"] == sum(operations.values())
+                and steps == usage["gpu_steps"]
+                and (not usage["required_gpu_steps"] or steps > 0)
+                and (not operations or usage.get("device")),
+                f"Wishbone dispatch evidence differs from totals in {path}")
+        return
     confirmed = device = 0
     providers = set()
     placements = set()
@@ -82,12 +141,16 @@ def check_summary(path, gpu):
     width = doc.get("precision")
     require(width in ("f32", "f64"), f"Missing precision in {path}")
     mode = "Mixed" if gpu else "Cpu"
-    require(info["mode"] == mode and info["cuda_build"] == gpu, f"Wrong build or mode in {path}")
+    # A CUDA-capable runner can also execute an explicit --cpu reference.
+    require(info["mode"] == mode and type(info["cuda_build"]) is bool
+            and (not gpu or info["cuda_build"]), f"Wrong build or mode in {path}")
     require(bool(info["devices"]) == gpu and not info["fallback"], f"Device mismatch in {path}")
     require(len(doc["series"]) == info["trajectories"] > 0, f"Missing trajectory in {path}")
     steps = accelerated = 0
     for row in doc["series"]:
         conditions = row.get("conditions", row)
+        if gpu and "gpu_stage" in conditions["usage"]:
+            check_mixed(doc["model"], row, path)
         usage = conditions.pop("usage")
         require(usage.get("precision") == width, f"Wrong trajectory precision in {path}")
         require(usage["mode"] == mode and not usage["fallback"], f"Wrong policy in {path}")
@@ -100,8 +163,18 @@ def check_summary(path, gpu):
         count = usage["gpu_steps"]
         require(usage["placement"] in {"cpu","gpu","mixed"} and usage["provider"],
                 f"Missing plan in {path}")
-        require((count == 0 if usage["placement"] == "cpu" else
-                 0 < count <= usage["confirmed_steps"]), f"Invalid placement evidence in {path}")
+        if "gpu_stage" in usage:
+            require(type(usage["host_operations"]) is int and usage["host_operations"] > 0,
+                    f"Missing host operation evidence in {path}")
+            require((gpu and count > 0) or
+                    (not gpu and count == 0 and usage["placement"] == "cpu"
+                     and usage["gpu_dispatches"] == 0), f"Invalid placement evidence in {path}")
+        elif usage["placement"] == "cpu":
+            require(count == 0, f"Invalid placement evidence in {path}")
+        else:
+            limit = (conditions["parameters"]["steps"] if usage["provider"] == "wishbone"
+                     else usage["confirmed_steps"])
+            require(0 < count <= limit, f"Invalid placement evidence in {path}")
         check_plans(usage, path)
         steps += count
         accelerated += count > 0

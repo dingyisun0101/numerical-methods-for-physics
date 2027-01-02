@@ -1,6 +1,6 @@
 //! Five-point Dirichlet systems. Unit permittivity and unit voltage difference.
 use crate::common::*;
-use staged_math::calculus::LinearOperator;
+
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Geometry {
@@ -9,20 +9,29 @@ pub enum Geometry {
     Smooth,
 }
 
-staged_math::compute::parameters! {
-    #[derive(Clone, Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Settings {
-        n: usize,
-        side: Real,
-        gap: Real,
-        width: Real,
-        tolerance: Real,
-        geometry: Geometry,
-    }
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings<R = Input> {
+    n: usize,
+    side: R,
+    gap: R,
+    width: R,
+    tolerance: R,
+    geometry: Geometry,
 }
 
 impl Settings {
+    fn resolve<R: Binary>(&self) -> Result<Settings<R>> {
+        Ok(Settings {
+            n: self.n,
+            side: convert("side", self.side)?,
+            gap: convert("gap", self.gap)?,
+            width: convert("width", self.width)?,
+            tolerance: convert("tolerance", self.tolerance)?,
+            geometry: self.geometry,
+        })
+    }
+
     pub fn validate(&self) -> Result<()> {
         let aligned = |v: Input| {
             let i = v * self.n as Input / (2. * self.side);
@@ -66,10 +75,10 @@ mod tests {
             tolerance: 1e-11,
             geometry: Geometry::Parallel,
         };
-        let d = solve(&p, 0, &staged_math::compute::ExecutionContext::declare())?;
+        let d = solve(&p, 0, &Execution::standalone(Precision::Double)?)?;
         assert!(d.flags["target_met"]);
-        use staged_math::compute::{ExecutionContext, Precision};
-        let single = ExecutionContext::declare().with_precision(Precision::Single);
+
+        let single = Execution::standalone(Precision::Single)?;
         let narrow = solve(&p, 0, &single)?;
         assert!(narrow["residual"] > narrow["threshold"]);
         assert!(!narrow.flags["target_met"]);

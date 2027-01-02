@@ -1,0 +1,817 @@
+{
+  "profile": "quick",
+  "tasks": 543,
+  "campaigns": [
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "cpu_run": "20270102T130721.564090930Z",
+      "mixed_run": "20270102T131010.903748905Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "crossover-14915577096469409718",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 400,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 424,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 824,
+          "gpu_dispatches": 400
+        },
+        {
+          "product": "crossover-15877125456079671685",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 400,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 424,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 824,
+          "gpu_dispatches": 400
+        },
+        {
+          "product": "crossover-9746287020644123038",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 400,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 424,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 824,
+          "gpu_dispatches": 400
+        },
+        {
+          "product": "diffusion",
+          "precision": "f64",
+          "series": 27,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 10800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 11448,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 22248,
+          "gpu_dispatches": 10800
+        },
+        {
+          "product": "step-bias",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 7200,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 7416,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 14616,
+          "gpu_dispatches": 7200
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "cpu_run": "20270102T130832.862000658Z",
+      "mixed_run": "20270102T131032.941081391Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "enclosure",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1211,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 6067,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 3645,
+          "gpu_dispatches": 2422
+        },
+        {
+          "product": "fringing",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 107,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 539,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 325,
+          "gpu_dispatches": 214
+        },
+        {
+          "product": "harmonic",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 155,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 787,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 477,
+          "gpu_dispatches": 310
+        },
+        {
+          "product": "mesh",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1400,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 7024,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 4224,
+          "gpu_dispatches": 2800
+        },
+        {
+          "product": "spacing",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 2466,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 12354,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 7422,
+          "gpu_dispatches": 4932
+        },
+        {
+          "product": "uniform",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 112,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 564,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 340,
+          "gpu_dispatches": 224
+        }
+      ]
+    },
+    {
+      "model": "coupled-chain",
+      "objective": "wave-transport",
+      "cpu_run": "20270102T130706.727510028Z",
+      "mixed_run": "20270102T130922.226640387Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "dispersion",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 6912,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 30753,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 3105,
+          "gpu_dispatches": 27648
+        },
+        {
+          "product": "pulse",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 768,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 3467,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 395,
+          "gpu_dispatches": 3072
+        },
+        {
+          "product": "resolution",
+          "precision": "f64",
+          "series": 4,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 6144,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 29228,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 4652,
+          "gpu_dispatches": 24576
+        }
+      ]
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "cpu_run": "20270102T130708.188285539Z",
+      "mixed_run": "20270102T130929.243385385Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "convergence",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 9600,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 67200,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 57600,
+          "gpu_dispatches": 9600
+        },
+        {
+          "product": "period-law",
+          "precision": "f64",
+          "series": 36,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 93600,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 655200,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 561600,
+          "gpu_dispatches": 93600
+        },
+        {
+          "product": "phase",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1200,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 8400,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 7200,
+          "gpu_dispatches": 1200
+        },
+        {
+          "product": "stability",
+          "precision": "f64",
+          "series": 20,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 5600,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 4800,
+          "gpu_dispatches": 800
+        }
+      ]
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "cpu_run": "20270102T130713.449646118Z",
+      "mixed_run": "20270102T130951.368715236Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "alternating",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 40,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 180,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 140,
+          "gpu_dispatches": 40
+        },
+        {
+          "product": "cooling",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 192,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 1060,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 868,
+          "gpu_dispatches": 192
+        },
+        {
+          "product": "grid",
+          "precision": "f64",
+          "series": 18,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1152,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 6360,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 5208,
+          "gpu_dispatches": 1152
+        },
+        {
+          "product": "relaxation",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 480,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 2958,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 2478,
+          "gpu_dispatches": 480
+        },
+        {
+          "product": "spreading",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 64,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 410,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 346,
+          "gpu_dispatches": 64
+        }
+      ]
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "cpu_run": "20270102T130729.638196712Z",
+      "mixed_run": "20270102T130714.019984036Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "enumeration",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 768,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 135,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 903,
+          "gpu_dispatches": 768
+        },
+        {
+          "product": "field",
+          "precision": "f64",
+          "series": 144,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1872,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 1095600,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 1097472,
+          "gpu_dispatches": 1872
+        },
+        {
+          "product": "magnet",
+          "precision": "f64",
+          "series": 3,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 24,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 30642,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 30666,
+          "gpu_dispatches": 24
+        },
+        {
+          "product": "scaling",
+          "precision": "f64",
+          "series": 140,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 2660,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 3865862,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 3868522,
+          "gpu_dispatches": 2660
+        },
+        {
+          "product": "small-chains",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 360,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 460875,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 461235,
+          "gpu_dispatches": 360
+        }
+      ]
+    },
+    {
+      "model": "kepler",
+      "objective": "orbital-laws",
+      "cpu_run": "20270102T130727.951545336Z",
+      "mixed_run": "20270102T131027.632214412Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "ellipse",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 10,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 4,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 14,
+          "gpu_dispatches": 10
+        },
+        {
+          "product": "integrators",
+          "precision": "f64",
+          "series": 12,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 228,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 48,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 276,
+          "gpu_dispatches": 228
+        },
+        {
+          "product": "periods",
+          "precision": "f64",
+          "series": 8,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 128,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 32,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 160,
+          "gpu_dispatches": 128
+        }
+      ]
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "equation-of-state",
+      "cpu_run": "20270102T130839.190828919Z",
+      "mixed_run": "20270102T131050.030771790Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "equation-of-state",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 16500,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 19020,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 52020,
+          "gpu_dispatches": 33000
+        },
+        {
+          "product": "liquid",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 850,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 990,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 2690,
+          "gpu_dispatches": 1700
+        }
+      ]
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "self-diffusion",
+      "cpu_run": "20270102T130849.634127168Z",
+      "mixed_run": "20270102T131109.570938219Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "conservation",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 2500,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 2940,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 7940,
+          "gpu_dispatches": 5000
+        },
+        {
+          "product": "transport",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 19500,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 22620,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 61620,
+          "gpu_dispatches": 39000
+        }
+      ]
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "cpu_run": "20270102T130715.868538679Z",
+      "mixed_run": "20270102T130729.184520755Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "attenuation",
+          "precision": "f64",
+          "series": 5,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 4000,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 9.947598300641403e-14,
+          "cpu_host_operations": 28265,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 8265,
+          "gpu_dispatches": 20000
+        },
+        {
+          "product": "distance",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1600,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 8.681944052568724e-14,
+          "cpu_host_operations": 11306,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 3306,
+          "gpu_dispatches": 8000
+        },
+        {
+          "product": "free",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 6.183942247162122e-14,
+          "cpu_host_operations": 5656,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 1656,
+          "gpu_dispatches": 4000
+        },
+        {
+          "product": "free-spectrum",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 128,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.762568147806599e-14,
+          "cpu_host_operations": 955,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 315,
+          "gpu_dispatches": 640
+        },
+        {
+          "product": "refinement",
+          "precision": "f64",
+          "series": 2,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 3200,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.5232259897857148e-13,
+          "cpu_host_operations": 22506,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 6506,
+          "gpu_dispatches": 16000
+        },
+        {
+          "product": "resonances",
+          "precision": "f64",
+          "series": 10,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 5500,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 1.1823875212257917e-13,
+          "cpu_host_operations": 39060,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 11560,
+          "gpu_dispatches": 27500
+        },
+        {
+          "product": "scattering",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 800,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 8.681944052568724e-14,
+          "cpu_host_operations": 5653,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 1653,
+          "gpu_dispatches": 4000
+        }
+      ]
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "cpu_run": "20270102T130719.238133230Z",
+      "mixed_run": "20270102T131000.624343178Z",
+      "devices": [
+        "cuda:0"
+      ],
+      "products": [
+        {
+          "product": "box",
+          "precision": "f64",
+          "series": 9,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 13959,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 126312,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 140271,
+          "gpu_dispatches": 13959
+        },
+        {
+          "product": "refine",
+          "precision": "f64",
+          "series": 6,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 18006,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 162508,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 180514,
+          "gpu_dispatches": 18006
+        },
+        {
+          "product": "splitting",
+          "precision": "f64",
+          "series": 8,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 28008,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 252592,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 280600,
+          "gpu_dispatches": 28008
+        },
+        {
+          "product": "transfer",
+          "precision": "f64",
+          "series": 1,
+          "mixed_providers": [
+            "wishbone"
+          ],
+          "gpu_steps": 1551,
+          "packet_tolerance": 0.0,
+          "max_absolute_difference": 0,
+          "cpu_host_operations": 14024,
+          "cpu_gpu_dispatches": 0,
+          "host_operations": 15575,
+          "gpu_dispatches": 1551
+        }
+      ]
+    }
+  ]
+}

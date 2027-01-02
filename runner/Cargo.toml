@@ -9,6 +9,7 @@ publish.workspace = true
 cuda = ["physics-models/cuda"]
 
 [dependencies]
+wishbone.workspace = true
 harmonic-oscillator = { path = "../cases/basic/01-harmonic-oscillator" }
 scientific-workflow.workspace = true
 physics-models = { path = "../cases" }

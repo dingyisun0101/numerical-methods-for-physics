@@ -348,7 +348,7 @@ pub(crate) fn write(folder: &Path, summaries: &[Value]) -> UnitResult {
         write!(
             details,
             r#"<section><h2 id="{id}">{id}</h2>{conventions}<nav>{links}</nav>
-<p>{precision} · {} trajectories · {} confirmed GPU steps</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
+<p>{precision} · {} trajectories · {} confirmed GPU stages</p><img src="{id}-figure.svg" alt="{id} results"></section>"#,
             s["execution"]["trajectories"].as_u64().unwrap_or(0),
             s["execution"]["gpu_steps"].as_u64().unwrap_or(0)
         )?;

@@ -2,29 +2,29 @@
 
 [Project guide](README.md) · [Study layout](workflow-and-campaigns.md) · [Capability map](suite.md)
 
-Run from the repository root. The two builds share scientific settings, precision and observation schedules.
+Each default run requires an NVIDIA GPU and a CPU. The trajectory fails if either processor does no recorded numerical work or the GPU stage misses even one expected operation. Use `--cpu` on a machine without CUDA or to make a reference run. Both paths share scientific settings, precision and observation schedules.
 
 ```sh
 ./physics devices
-./physics check coupled-chain --study pulse --gpu
+./physics check coupled-chain --study pulse
+./physics run harmonic-oscillator --cpu
 ./physics run harmonic-oscillator
-./physics run heat-equation --gpu
-./physics run heat-equation --study alternating --require-gpu
-./physics run coupled-chain --study pulse --gpu
+./physics run heat-equation
+./physics run coupled-chain --study pulse
 ./physics run quantum-tunneling --study free-spectrum --require-gpu
 ```
 
 | Choice | Behavior |
 | --- | --- |
-| Default | The host build needs no CUDA libraries. |
-| `--precision f32` or `--precision f64` | Override the study precision for this invocation on CPU or GPU. |
-| `--gpu` | Prefer CUDA for forward Euler heat diffusion, the chain and the wave packet. A missing provider permits a CPU plan. |
-| `--require-device` | Require successful GPU initialization. CPU operations are allowed for every model. |
-| `--require-gpu` | Require CUDA evolution for every trajectory. This works for the chain, wave packet and heat studies that use forward Euler exclusively. Analysis still runs on CPU. |
-| `devices` | Report visible CPU capacity and probe the first visible CUDA device. |
+| Default or `--require-gpu` | Require mixed execution in every simulation and calculation. No CPU fallback. |
+| `--cpu` | Build and run the CPU reference without CUDA libraries. |
+| `--precision f32` or `--precision f64` | Override the study precision for this invocation. |
+| `--gpu` | Prefer CUDA with a CPU fallback if Workflow cannot grant a device. |
+| `--require-device` | Require successful GPU initialization and prefer CUDA. |
+| `devices` | Report CPU capacity and visible CUDA devices. |
 | `check` | Validate the graph and its linked registrations without initializing a device or starting the experiment. |
 
-The heat campaign mixes methods. Run `./physics run heat-equation --gpu` for all five studies. Forward Euler uses the site stencil. Midpoint and exact propagation use CPU Fourier transforms. Strict GPU placement works for the supplied `alternating` study. The launcher checks the selected methods before starting work and rejects strict placement for any study containing CPU Fourier methods.
+The three GPU options and `--cpu` are mutually exclusive. Analysis programs run separately on CPU.
 
 ## Choose precision
 
@@ -44,11 +44,24 @@ Use double precision for the reference comparisons. Single precision changes rou
 
 ## Check for numerical GPU work
 
-Read the study's `-summary.json`. Its `execution.devices` lists initialized devices. Each series records the requested preference, granted threads, provider, actual placement, fallback reason and confirmed steps in `usage` (under `conditions` for the oscillator). A positive `execution.gpu_steps` establishes completed device work. A step counts one complete numerical update. For the wave packet that includes three rotations and two transforms. Kernel launches, transfer volumes and speedup cannot be inferred from the step count. Native computations outside a managed plan have zero managed steps.
+Read the study’s `-summary.json`. Each trajectory records the selected device, host operation count, dispatches and per-operation GPU counts in `usage` or, for the oscillator, `conditions.usage`. Each `gpu_stage` names the unit counted by `gpu_steps`. A sample, batch, time step and matrix application have different costs. Use the counts to verify coverage and wall time to compare speed.
 
-Inspect `usage.plans[].runs[]` for each managed binding. Forward Euler heat diffusion and the chain use `cuda-site-stencil`. The packet uses `cuda-spectral`. In the heat `cooling` sweep, only the forward trajectory should report GPU steps. A resumed binding records its starting iteration separately. The oscillator phase control executes 400 original steps and replays the final 200 steps. Its execution total of 600 includes both bindings, while its physical trajectory still ends at step 400.
+| Model | One confirmed GPU stage | Work on CPU |
+| --- | --- | --- |
+| Oscillator | Spring force for each transition, including replay | Kick, drift, sample and checkpoint |
+| Chain | One `stencil`, one `componentwise_addition` and one `linear_combination` per step across all pulse origins | Batched mode spectra and translation checks |
+| Heat | Forward stencil or spectral multiplier at each step | Fourier transforms and reference checks |
+| Wave packet | Three diagonal products and two complex transforms per step | Probability and phase diagnostics |
+| Wells | Squared wavefunction components for every sampled profile | Midpoint propagation and ordered probability sums |
+| Brownian motion | Thermal impulses for both ensembles per time step | Indexed draws and position update |
+| Kepler | Squared velocities for up to 256 successive orbit points | Trajectory, conic fit and energy reduction |
+| Ising | Squared magnetization and energy in batches of up to 256 configurations | Sequential flips or enumeration, ordered moment sums |
+| Capacitor | Diagonal scaling and subtraction for each Laplacian application, including the true residual | Neighbor sums and conjugate-gradient iteration |
+| Fluid | Both Verlet half-kicks, including warmup | Neighbor search, force evaluation and position drift |
 
-The [spectral](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/spectral/resident.rs) and [site stencil](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/stencil/resident.rs) providers keep state on one device between observations. Heat diffusion reads the temperature field at every step to retain the entire decay trace. GPU execution requires the NVIDIA driver and CUDA 12 NVRTC. The wave packet also uses cuFFT at the selected precision. For the chain and forward Euler heat solver, staged-math [traces the arithmetic](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/stencil/trace.rs) in the [chain](../cases/advanced/02-coupled-chain/algorithm.rs) or [heat](../cases/basic/03-heat-equation/algorithm.rs) update once and compiles it into the [site kernel](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/src/stencil/site.cu). Each thread reads the old generation in one column and writes the new cell state to a separate buffer. Both providers synchronize before confirming a block. An execution failure stops the calculation.
+The [runner](../runner/src/backend.rs) checks these counts before publishing each result. The [comparison tools](verification.md) independently reconstruct the counts from the exported settings, measurements and replay records. A default run asks Workflow for mixed placement and selects the GPU explicitly for the stages above. CPU analyses and small GPU dispatches can dominate elapsed time. These counts establish where work ran and make no speedup claim.
+
+GPU execution requires the NVIDIA driver and CUDA 12 NVRTC. The wave packet also uses cuFFT at the selected precision.
 
 For a system installation on the default loader path, no extra settings are needed. On Linux with an NVIDIA driver, the launcher also recognizes the following optional wheel installation in this repository. Install it once if CUDA 12 user libraries are missing.
 
@@ -69,13 +82,13 @@ export PHYSICS_NVJITLINK="$lib/nvjitlink/lib/libnvJitLink.so.12"
 ./physics run quantum-tunneling --study free-spectrum --require-gpu
 ```
 
-The launcher preloads only the specified libraries for the relevant models. Compare CPU and GPU reports with the [verification procedure](verification.md). Use `--require-dispatch` on the comparison to require numerical GPU work.
+The launcher sets `WORKFLOW_RUNTIME_LIBRARIES` to the selected absolute library paths. Supplying this variable directly as a colon-separated list disables project-local discovery. Workflow captures the files in `reproduction/libraries` and restores their search path for workers. Compare CPU and GPU reports with the [verification procedure](verification.md). Use `--require-dispatch` on the comparison to require numerical GPU work.
 
 ## Resource ownership
 
-The launcher uses the process-visible CPU count as the study budget. A CPU study can run independent tasks concurrently. For a CUDA build, each backend-managed workload requests exclusive admission to that CPU set during execution. Workflow shares its grant with the staged context, prepared plans and managed runs. Each campaign runs its studies in order.
+The launcher uses the process-visible CPU count as the study budget. A CPU study can run independent tasks concurrently. In a mixed run each model receives a CPU allocation and device grant from Workflow. Workflow binds a Wishbone scope to each task and keeps that grant active during the numerical work. Each campaign runs its studies in order.
 
-Use process affinity and a systemd scope to bound the whole command, including compilation. The launcher itself imposes no system RAM or GPU utilization limit. A device-memory budget inside Workflow constrains plan selection. It cannot reserve physical memory against other applications.
+Use process affinity and a systemd scope to bound the whole command, including compilation. The launcher itself imposes no system RAM or GPU utilization limit. A device-memory budget inside Workflow constrains allocation. It cannot reserve physical memory against other applications.
 
 ## Local files and checks
 

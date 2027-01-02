@@ -1,20 +1,22 @@
-use staged_math::random::{Normal, Purpose};
-
+use ndarray::Array2 as Matrix;
+use wishbone::spatial::{Cartesian, PairMode, PairSelection, Point};
 struct Fluid {
-    space: PeriodicCell<3, Real>,
+    space: Cartesian<DType, 3>,
     forces: Matrix<Real>,
     potential: Real,
     virial: Real,
     cutoff: Real,
 }
-
+fn points(x: &Matrix<Real>) -> Vec<Point<DType, 3>> {
+    x.rows()
+        .into_iter()
+        .map(|row| [row[0], row[1], row[2]].map(Real::scalar))
+        .collect()
+}
 /// Potential and outward radial force in reduced units.
-fn pair(r: Real) -> PairValue<Real> {
+fn pair(r: Real) -> (Real, Real) {
     let inv6 = r.recip().powi(6);
-    PairValue {
-        potential: 4. * inv6 * (inv6 - 1.),
-        force: OutwardForce(24. * inv6 * (2. * inv6 - 1.) / r),
-    }
+    (4. * inv6 * (inv6 - 1.), 24. * inv6 * (2. * inv6 - 1.) / r)
 }
 impl Fluid {
     fn velocity_verlet(
@@ -22,24 +24,67 @@ impl Fluid {
         position: &mut Matrix<Real>,
         velocity: &mut Matrix<Real>,
         dt: Real,
+        gpu: bool,
     ) -> Result<()> {
-        let half = TimeStep(dt / 2.);
-        self.space.kick(velocity, &self.forces, Mass(1.), half)?;
-        self.space.drift(position, velocity, TimeStep(dt))?;
+        let kick = |f: &Matrix<Real>| -> Result<Vec<Real>> {
+            Ok(scaled(
+                f.as_slice().ok_or("non-contiguous forces")?,
+                dt / 2.,
+                gpu,
+            )?)
+        };
+        for ((x, v), f) in position
+            .iter_mut()
+            .zip(velocity.iter_mut())
+            .zip(kick(&self.forces)?)
+        {
+            *v += f;
+            *x += dt * *v;
+        }
         self.evaluate(position)?;
-        self.space.kick(velocity, &self.forces, Mass(1.), half)?;
+        for (v, f) in velocity.iter_mut().zip(kick(&self.forces)?) {
+            *v += f;
+        }
         Ok(())
     }
-
     fn evaluate(&mut self, x: &Matrix<Real>) -> Result<()> {
         let cutoff = self.cutoff;
-        let edge = pair(cutoff);
-        let totals = self.space.evaluate(x, cutoff, &mut self.forces, |r| {
-            pair(r).force_shifted(r, cutoff, edge)
-        })?;
-        self.potential = totals.potential;
-        self.virial = totals.virial;
-        Ok(())
+        let (edge, force_edge) = pair(cutoff);
+        self.forces.fill(0.);
+        self.potential = 0.;
+        self.virial = 0.;
+        let mut overlap = false;
+        self.space.visit_neighbors(
+            &points(x),
+            cutoff.scalar(),
+            PairMode::Unordered,
+            PairSelection::All,
+            |contact| {
+                let r = contact.distance.native();
+                if r == 0. {
+                    overlap = true;
+                    return Ok(());
+                }
+                if r >= cutoff {
+                    return Ok(());
+                }
+                let [i, j] = contact.endpoints.map(|i| i - 1);
+                let (potential, radial) = pair(r);
+                let force = radial - force_edge;
+                self.potential += potential - edge + (r - cutoff) * force_edge;
+                self.virial += r * force;
+                for (k, dx) in contact.displacement.iter().enumerate() {
+                    let component = force * dx.native() / r;
+                    self.forces[(i, k)] -= component;
+                    self.forces[(j, k)] += component;
+                }
+                Ok(())
+            },
+        )?;
+        require(
+            !overlap && self.potential.is_finite() && self.virial.is_finite(),
+            "overlapping or singular pair",
+        )
     }
 }
 
@@ -47,7 +92,7 @@ fn kinetic(v: &Matrix<Real>) -> Real {
     v.iter().map(|x| x * x).sum::<Real>() / 2.
 }
 fn rescale(v: &mut Matrix<Real>, t: Real) {
-    let factor = (1.5 * (v.rows().length() - 1) as Real * t / kinetic(v)).sqrt();
+    let factor = (1.5 * (v.nrows() - 1) as Real * t / kinetic(v)).sqrt();
     for a in v.iter_mut() {
         *a *= factor;
     }
@@ -60,6 +105,7 @@ struct Snapshot {
 pub(crate) async fn solve(
     s: &Settings<Real>,
     seed: u64,
+    gpu: bool,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let n = s.cells.pow(3);
@@ -68,18 +114,16 @@ pub(crate) async fn solve(
         s.cutoff < side / 2.,
         "cutoff reaches the periodic image at this precision",
     )?;
-    let particles = Axis::named("particle", n)?;
-    let axes = Axis::named("Cartesian component", 3)?;
-    let space = PeriodicCell::new(&particles, &axes.vector(|_| side))?;
-    let mut position = particles.matrix(&axes, |i, k| {
+    let space = Cartesian::new(Some([side.scalar(); 3]))?;
+    let mut position = Matrix::from_shape_fn((n, 3), |(i, k)| {
         let stride = s.cells.pow(k as u32);
         ((i / stride % s.cells) as Real + 0.5) * side / s.cells as Real
-    })?;
-    let draws = rng(seed).draws(Purpose::fixed("initial velocities", 6), 0);
-    let mut velocity = Normal::<Real>::standard().components(&particles, &axes, draws)?;
-    for k in axes.indices() {
-        let cm = velocity.column(k).copied().sum::<Real>() / n as Real;
-        for i in particles.indices() {
+    });
+    let initial = normal(&rng(seed)?, 6, 0, 3 * n, 3, 1. as Real)?;
+    let mut velocity = Matrix::from_shape_vec((n, 3), initial)?;
+    for k in 0..3 {
+        let cm = velocity.column(k).iter().copied().sum::<Real>() / n as Real;
+        for i in 0..n {
             velocity[(i, k)] -= cm;
         }
     }
@@ -99,8 +143,8 @@ pub(crate) async fn solve(
     let mut snapshots = Samples::new();
     let bins = 48;
     let dr = side / 2. / bins as Real;
-    let mut hist = Axis::named("radial shell", bins)?.vector(|_| 0.);
-    let mut structure = Axis::named("wave number", 12)?.vector(|_| 0.);
+    let mut hist = vec![0.; bins];
+    let mut structure = [0.; 12];
     let dt = s.step;
     // Rescaling is confined to equilibration. The last warmup step
     // produces the initial state of the microcanonical trajectory.
@@ -111,14 +155,14 @@ pub(crate) async fn solve(
         if (i + 1).is_multiple_of(64) {
             progress().await;
         }
-        fluid.velocity_verlet(&mut position, &mut velocity, dt)?;
+        fluid.velocity_verlet(&mut position, &mut velocity, dt, gpu)?;
     }
     for j in 0..=s.steps {
         if j > 0 {
             if (s.warmup + j).is_multiple_of(64) {
                 progress().await;
             }
-            fluid.velocity_verlet(&mut position, &mut velocity, dt)?;
+            fluid.velocity_verlet(&mut position, &mut velocity, dt, gpu)?;
         }
         if !j.is_multiple_of(5) {
             continue;
@@ -138,19 +182,22 @@ pub(crate) async fn solve(
             position: position.clone(),
             velocity: velocity.clone(),
         });
-        fluid.space.distances(
-            &position,
-            side * 0.5 * (1. - Real::EPSILON.max(1e-12)),
-            |r| {
-                if let Some(bin) = hist.get_mut((r / dr) as usize) {
+        fluid.space.visit_neighbors(
+            &points(&position),
+            (side * 0.5 * (1. - Real::EPSILON.max(1e-12))).scalar(),
+            PairMode::Unordered,
+            PairSelection::All,
+            |contact| {
+                if let Some(bin) = hist.get_mut((contact.distance.native() / dr) as usize) {
                     *bin += 1.;
                 }
+                Ok(())
             },
         )?;
         for (m, shell) in structure.iter_mut().enumerate() {
             let q = TAU * (m + 1) as Real / side;
-            for k in axes.indices() {
-                let z: Complex = position.column(k).map(|&x| phase(q * x)).sum();
+            for k in 0..3 {
+                let z: Complex = position.column(k).iter().map(|&x| phase(q * x)).sum();
                 *shell += z.norm_sqr() / (3 * n) as Real;
             }
         }
@@ -195,10 +242,10 @@ pub(crate) async fn solve(
             let first = &snapshots[start];
             let last = &snapshots[start + lag];
             origins += 1;
-            for (x, y) in last.position.paired(&first.position)? {
+            for (x, y) in last.position.iter().zip(&first.position) {
                 msd += (x - y).powi(2);
             }
-            for (u, v) in first.velocity.paired(&last.velocity)? {
+            for (u, v) in first.velocity.iter().zip(&last.velocity) {
                 vac += u * v;
             }
         }
@@ -223,9 +270,8 @@ pub(crate) async fn solve(
         .iter()
         .map(|e| (e - energies[0]).abs())
         .fold(0., Real::max);
-    let momentum = axes
-        .indices()
-        .map(|k| velocity.column(k).copied().sum::<Real>().powi(2))
+    let momentum = (0..3)
+        .map(|k| velocity.column(k).iter().copied().sum::<Real>().powi(2))
         .sum::<Real>()
         .sqrt();
     let momentum_limit =
@@ -269,20 +315,19 @@ mod tests {
 
     #[test]
     fn periodic_force_energy_and_virial_share_the_shifted_law() -> Result<()> {
-        let particles = Axis::named("particle", 2)?;
-        let axes = Axis::named("Cartesian component", 3)?;
+        Execution::standalone(Precision::Double)?;
         let mut fluid = Fluid {
-            space: PeriodicCell::new(&particles, &axes.vector(|_| 8.))?,
-            forces: particles.matrix(&axes, |_, _| 0.)?,
+            space: Cartesian::new(Some([(8. as Real).scalar(); 3]))?,
+            forces: Matrix::zeros((2, 3)),
             potential: 0.,
             virial: 0.,
             cutoff: 2.5,
         };
         let mut evaluate = |x: Real| -> Result<_> {
-            fluid.evaluate(
-                &particles.matrix(&axes, |i, k| if i == 1 && k == 0 { x } else { 0. })?,
-            )?;
-            for k in axes.indices() {
+            fluid.evaluate(&Matrix::from_shape_fn((2, 3), |(i, k)| {
+                if i == 1 && k == 0 { x } else { 0. }
+            }))?;
+            for k in 0..3 {
                 assert_eq!(fluid.forces[(0, k)], -fluid.forces[(1, k)]);
                 if k > 0 {
                     assert_eq!(fluid.forces[(0, k)], 0.);

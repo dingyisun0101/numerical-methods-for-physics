@@ -1,0 +1,674 @@
+{
+  "baseline": "ccf7aab",
+  "profile": "quick",
+  "precision": "f64",
+  "tasks": 543,
+  "products": [
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "product": "crossover-14915577096469409718",
+      "trajectories": 1,
+      "metrics": 16,
+      "exact_metrics": 12,
+      "max_absolute_difference": 8.881784197001252e-16
+    },
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "product": "crossover-15877125456079671685",
+      "trajectories": 1,
+      "metrics": 16,
+      "exact_metrics": 12,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "product": "crossover-9746287020644123038",
+      "trajectories": 1,
+      "metrics": 16,
+      "exact_metrics": 11,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "product": "diffusion",
+      "trajectories": 27,
+      "metrics": 378,
+      "exact_metrics": 271,
+      "max_absolute_difference": 5.773159728050814e-15
+    },
+    {
+      "model": "brownian-motion",
+      "objective": "particle-diffusion",
+      "product": "step-bias",
+      "trajectories": 9,
+      "metrics": 126,
+      "exact_metrics": 88,
+      "max_absolute_difference": 3.552713678800501e-15
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "enclosure",
+      "trajectories": 3,
+      "metrics": 36,
+      "exact_metrics": 21,
+      "max_absolute_difference": 2.4868995751603507e-14,
+      "cg": [
+        {
+          "before": {
+            "iterations": 389,
+            "residual": 9.219767950064591e-10,
+            "threshold": 9.899494936611666e-10
+          },
+          "after": {
+            "iterations": 389,
+            "residual": 9.219767794349452e-10,
+            "threshold": 9.899494936611666e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 409,
+            "residual": 7.898982209995871e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 409,
+            "residual": 7.898984859955098e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 410,
+            "residual": 6.306763113013839e-10,
+            "threshold": 7.071067811865476e-10
+          },
+          "after": {
+            "iterations": 410,
+            "residual": 6.306765988629945e-10,
+            "threshold": 7.071067811865476e-10
+          }
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "fringing",
+      "trajectories": 1,
+      "metrics": 12,
+      "exact_metrics": 7,
+      "max_absolute_difference": 1.7763568394002505e-15,
+      "cg": [
+        {
+          "before": {
+            "iterations": 106,
+            "residual": 3.051183363255836e-10,
+            "threshold": 4.242640687119285e-10
+          },
+          "after": {
+            "iterations": 106,
+            "residual": 3.05118808437295e-10,
+            "threshold": 4.242640687119285e-10
+          }
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "harmonic",
+      "trajectories": 3,
+      "metrics": 24,
+      "exact_metrics": 13,
+      "max_absolute_difference": 2.0261547994948614e-10,
+      "cg": [
+        {
+          "before": {
+            "iterations": 17,
+            "residual": 4.6371462527442923e-11,
+            "threshold": 2.8284271247461906e-10
+          },
+          "after": {
+            "iterations": 17,
+            "residual": 8.451309526643464e-11,
+            "threshold": 2.8284271247461906e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 43,
+            "residual": 4.1116467510416966e-11,
+            "threshold": 4e-10
+          },
+          "after": {
+            "iterations": 42,
+            "residual": 3.9804077021529084e-10,
+            "threshold": 4e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 93,
+            "residual": 1.6399565172643266e-10,
+            "threshold": 5.65685424949238e-10
+          },
+          "after": {
+            "iterations": 93,
+            "residual": 1.9867645453193006e-10,
+            "threshold": 5.656854249492381e-10
+          }
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "mesh",
+      "trajectories": 6,
+      "metrics": 72,
+      "exact_metrics": 42,
+      "max_absolute_difference": 2.220446049250313e-14,
+      "cg": [
+        {
+          "before": {
+            "iterations": 92,
+            "residual": 3.635130754715274e-08,
+            "threshold": 4.242640687119285e-08
+          },
+          "after": {
+            "iterations": 92,
+            "residual": 3.635130755081733e-08,
+            "threshold": 4.242640687119285e-08
+          }
+        },
+        {
+          "before": {
+            "iterations": 111,
+            "residual": 3.161027231149862e-11,
+            "threshold": 4.2426406871192846e-11
+          },
+          "after": {
+            "iterations": 111,
+            "residual": 3.1609793251388923e-11,
+            "threshold": 4.2426406871192846e-11
+          }
+        },
+        {
+          "before": {
+            "iterations": 179,
+            "residual": 5.8111080987090714e-08,
+            "threshold": 5.830951894845301e-08
+          },
+          "after": {
+            "iterations": 179,
+            "residual": 5.8111081744188304e-08,
+            "threshold": 5.830951894845301e-08
+          }
+        },
+        {
+          "before": {
+            "iterations": 221,
+            "residual": 5.384506927270786e-11,
+            "threshold": 5.8309518948453e-11
+          },
+          "after": {
+            "iterations": 221,
+            "residual": 5.384544759111627e-11,
+            "threshold": 5.8309518948453e-11
+          }
+        },
+        {
+          "before": {
+            "iterations": 353,
+            "residual": 7.632841836039579e-08,
+            "threshold": 8.12403840463596e-08
+          },
+          "after": {
+            "iterations": 353,
+            "residual": 7.632841934094757e-08,
+            "threshold": 8.12403840463596e-08
+          }
+        },
+        {
+          "before": {
+            "iterations": 438,
+            "residual": 7.923118935826193e-11,
+            "threshold": 8.12403840463596e-11
+          },
+          "after": {
+            "iterations": 438,
+            "residual": 7.923025950899487e-11,
+            "threshold": 8.12403840463596e-11
+          }
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "spacing",
+      "trajectories": 6,
+      "metrics": 72,
+      "exact_metrics": 41,
+      "max_absolute_difference": 3.552713678800501e-14,
+      "cg": [
+        {
+          "before": {
+            "iterations": 419,
+            "residual": 7.932279119579373e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 419,
+            "residual": 7.932275455450197e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 414,
+            "residual": 7.898544559373143e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 414,
+            "residual": 7.898537298834818e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 408,
+            "residual": 8.049111492767462e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 408,
+            "residual": 8.049107789662298e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 409,
+            "residual": 7.917893762300801e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 409,
+            "residual": 7.917907898846702e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 409,
+            "residual": 7.898982209995871e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 409,
+            "residual": 7.898984859955098e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        },
+        {
+          "before": {
+            "iterations": 401,
+            "residual": 7.479473496774034e-10,
+            "threshold": 8.124038404635961e-10
+          },
+          "after": {
+            "iterations": 401,
+            "residual": 7.479469627100736e-10,
+            "threshold": 8.124038404635961e-10
+          }
+        }
+      ]
+    },
+    {
+      "model": "capacitor",
+      "objective": "finite-plate-capacitance",
+      "product": "uniform",
+      "trajectories": 1,
+      "metrics": 13,
+      "exact_metrics": 6,
+      "max_absolute_difference": 8.659739592076221e-15,
+      "cg": [
+        {
+          "before": {
+            "iterations": 111,
+            "residual": 4.545374372640449e-10,
+            "threshold": 5.737909995034002e-10
+          },
+          "after": {
+            "iterations": 111,
+            "residual": 4.5453754732735805e-10,
+            "threshold": 5.737909995034004e-10
+          }
+        }
+      ]
+    },
+    {
+      "model": "coupled-chain",
+      "objective": "wave-transport",
+      "product": "dispersion",
+      "trajectories": 3,
+      "metrics": 24,
+      "exact_metrics": 19,
+      "max_absolute_difference": 3.3306690738754696e-16
+    },
+    {
+      "model": "coupled-chain",
+      "objective": "wave-transport",
+      "product": "pulse",
+      "trajectories": 1,
+      "metrics": 10,
+      "exact_metrics": 9,
+      "max_absolute_difference": 1.1102230246251565e-16
+    },
+    {
+      "model": "coupled-chain",
+      "objective": "wave-transport",
+      "product": "resolution",
+      "trajectories": 4,
+      "metrics": 32,
+      "exact_metrics": 26,
+      "max_absolute_difference": 3.3306690738754696e-16
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "product": "convergence",
+      "trajectories": 6,
+      "metrics": 54,
+      "exact_metrics": 54,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "product": "period-law",
+      "trajectories": 36,
+      "metrics": 324,
+      "exact_metrics": 324,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "product": "phase",
+      "trajectories": 2,
+      "metrics": 18,
+      "exact_metrics": 18,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "harmonic-oscillator",
+      "objective": "period-scaling",
+      "product": "stability",
+      "trajectories": 20,
+      "metrics": 180,
+      "exact_metrics": 180,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "product": "alternating",
+      "trajectories": 2,
+      "metrics": 26,
+      "exact_metrics": 22,
+      "max_absolute_difference": 1.7763568394002505e-15
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "product": "cooling",
+      "trajectories": 3,
+      "metrics": 33,
+      "exact_metrics": 26,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "product": "grid",
+      "trajectories": 18,
+      "metrics": 198,
+      "exact_metrics": 154,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "product": "relaxation",
+      "trajectories": 6,
+      "metrics": 66,
+      "exact_metrics": 52,
+      "max_absolute_difference": 1.3322676295501878e-15
+    },
+    {
+      "model": "heat-equation",
+      "objective": "thermal-diffusion",
+      "product": "spreading",
+      "trajectories": 2,
+      "metrics": 12,
+      "exact_metrics": 8,
+      "max_absolute_difference": 3.3306690738754696e-16
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "product": "enumeration",
+      "trajectories": 3,
+      "metrics": 39,
+      "exact_metrics": 39,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "product": "field",
+      "trajectories": 144,
+      "metrics": 2448,
+      "exact_metrics": 1896,
+      "max_absolute_difference": 1.0459189070388675e-11
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "product": "magnet",
+      "trajectories": 3,
+      "metrics": 57,
+      "exact_metrics": 43,
+      "max_absolute_difference": 1.2221335055073723e-12
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "product": "scaling",
+      "trajectories": 140,
+      "metrics": 2604,
+      "exact_metrics": 2101,
+      "max_absolute_difference": 4.1040948417503387e-11
+    },
+    {
+      "model": "ising",
+      "objective": "critical-behavior",
+      "product": "small-chains",
+      "trajectories": 9,
+      "metrics": 153,
+      "exact_metrics": 142,
+      "max_absolute_difference": 1.3642420526593924e-12
+    },
+    {
+      "model": "kepler",
+      "objective": "orbital-laws",
+      "product": "ellipse",
+      "trajectories": 1,
+      "metrics": 17,
+      "exact_metrics": 11,
+      "max_absolute_difference": 6.661338147750939e-15
+    },
+    {
+      "model": "kepler",
+      "objective": "orbital-laws",
+      "product": "integrators",
+      "trajectories": 12,
+      "metrics": 180,
+      "exact_metrics": 129,
+      "max_absolute_difference": 2.480114146685827e-12
+    },
+    {
+      "model": "kepler",
+      "objective": "orbital-laws",
+      "product": "periods",
+      "trajectories": 8,
+      "metrics": 136,
+      "exact_metrics": 94,
+      "max_absolute_difference": 4.489084885067607e-15
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "equation-of-state",
+      "product": "equation-of-state",
+      "trajectories": 6,
+      "metrics": 120,
+      "exact_metrics": 91,
+      "max_absolute_difference": 3.552713678800501e-15
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "equation-of-state",
+      "product": "liquid",
+      "trajectories": 1,
+      "metrics": 20,
+      "exact_metrics": 16,
+      "max_absolute_difference": 2.220446049250313e-16
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "self-diffusion",
+      "product": "conservation",
+      "trajectories": 2,
+      "metrics": 40,
+      "exact_metrics": 30,
+      "max_absolute_difference": 8.881784197001252e-16
+    },
+    {
+      "model": "lennard-jones",
+      "objective": "self-diffusion",
+      "product": "transport",
+      "trajectories": 6,
+      "metrics": 120,
+      "exact_metrics": 87,
+      "max_absolute_difference": 1.1102230246251565e-15
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "attenuation",
+      "trajectories": 5,
+      "metrics": 70,
+      "exact_metrics": 70,
+      "max_absolute_difference": 4.440892098500626e-16
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "distance",
+      "trajectories": 2,
+      "metrics": 28,
+      "exact_metrics": 28,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "free",
+      "trajectories": 1,
+      "metrics": 15,
+      "exact_metrics": 15,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "free-spectrum",
+      "trajectories": 1,
+      "metrics": 15,
+      "exact_metrics": 15,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "refinement",
+      "trajectories": 2,
+      "metrics": 28,
+      "exact_metrics": 28,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "resonances",
+      "trajectories": 10,
+      "metrics": 140,
+      "exact_metrics": 140,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-tunneling",
+      "objective": "barrier-transmission",
+      "product": "scattering",
+      "trajectories": 1,
+      "metrics": 14,
+      "exact_metrics": 14,
+      "max_absolute_difference": 0
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "product": "box",
+      "trajectories": 9,
+      "metrics": 144,
+      "exact_metrics": 134,
+      "max_absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "product": "refine",
+      "trajectories": 6,
+      "metrics": 90,
+      "exact_metrics": 78,
+      "max_absolute_difference": 1.0942358130705543e-12
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "product": "splitting",
+      "trajectories": 8,
+      "metrics": 120,
+      "exact_metrics": 104,
+      "max_absolute_difference": 8.526512829121202e-14
+    },
+    {
+      "model": "quantum-wells",
+      "objective": "tunnel-splitting",
+      "product": "transfer",
+      "trajectories": 1,
+      "metrics": 15,
+      "exact_metrics": 13,
+      "max_absolute_difference": 4.973799150320701e-14
+    }
+  ]
+}

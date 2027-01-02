@@ -44,6 +44,21 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                 .unwrap()
                 .1;
             let default = check(model, &[])?;
+            let cpu = check(model, &["--cpu"])?;
+            assert_eq!(cpu.len(), default.len());
+            for (mixed, host) in default.iter().zip(&cpu) {
+                assert_eq!(mixed.studies, host.studies);
+                for (a, b) in mixed.members.iter().zip(&host.members) {
+                    assert_eq!(a.numerical_tasks()?, b.numerical_tasks()?);
+                    assert_eq!(
+                        a.placements,
+                        [scientific_workflow::Placement::Require(
+                            scientific_workflow::Device::Mixed
+                        )]
+                    );
+                    assert_eq!(b.placements, [scientific_workflow::Placement::Auto]);
+                }
+            }
             let mut campaigns = path
                 .join("campaigns")
                 .read_dir()?
@@ -97,13 +112,6 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                     if i == 1 {
                         args.push("--quick");
                     }
-                    if cfg!(feature = "cuda") {
-                        args.push(if matches!(model, "coupled-chain" | "quantum-tunneling") {
-                            "--require-gpu"
-                        } else {
-                            "--require-device"
-                        });
-                    }
                     let campaign = &check(model, &args)?[0];
                     assert_eq!(campaign.studies, plan.studies);
                     assert_eq!(campaign.members.len(), plan.studies.len());
@@ -148,33 +156,15 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
         &["validation"][..],
         &["equation-of-state", "--study", "transport"],
         &["--quick", "--quick"],
-        &["--require-gpu"],
+        &["--require-gpu", "--cpu"],
     ] {
         assert!(!invoke("lennard-jones", args)?.status.success());
     }
-    if cfg!(feature = "cuda") {
-        for profile in [vec![], vec!["--quick"]] {
-            let mut args = profile;
-            args.push("--require-gpu");
-            let whole = invoke("heat-equation", &args)?;
-            assert!(!whole.status.success());
-            assert!(String::from_utf8_lossy(&whole.stderr).contains("CPU Fourier methods"));
-            args.push("--study");
-            args.push("alternating");
-            let strict = &check("heat-equation", &args)?[0];
-            assert_eq!(strict.members.len(), 1);
-            assert_eq!(
-                strict.members[0].placements,
-                [scientific_workflow::Placement::Require(
-                    scientific_workflow::Device::Gpu
-                )]
-            );
-            for study in ["cooling", "grid", "spreading", "relaxation"] {
-                *args.last_mut().unwrap() = study;
-                assert!(!invoke("heat-equation", &args)?.status.success());
-            }
-        }
-    }
+    assert!(
+        invoke("heat-equation", &["--require-gpu"])?
+            .status
+            .success()
+    );
     assert!(output.path().read_dir()?.next().is_none());
     Ok(())
 }

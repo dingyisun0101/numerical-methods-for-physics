@@ -1,27 +1,27 @@
-//! Resolve all real inputs once for the admitted study.
+//! Resolve inputs once, then run all numerical work at the admitted width.
 use super::*;
 
-real_module! {
-    mod resolved {
-        use super::super::*;
-        type Complex = crate::common::Complex<Real>;
-        type Data = crate::common::Measurements<Real>;
-        const PI: Real = crate::common::PI as Real;
-        const TAU: Real = crate::common::TAU as Real;
-        include!("algorithm.rs");
-    }
+precision_modules! {
+    type DType = <Real as Binary>::D;
+    type Complex = crate::common::Complex<Real>;
+    const PI: Real = crate::common::PI as Real;
+    const TAU: Real = crate::common::TAU as Real;
 }
 
-/// Run one study point and export its completed diagnostics.
+/// Run one study point and export completed diagnostics.
 pub async fn solve(
     s: &Settings,
     seed: u64,
-    ctx: &dyn Executor,
+    ctx: &Execution,
     progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     s.validate()?;
-    specialize!(ctx.manifest(), resolved, |fields, model| {
-        let parameters = s.resolve(fields)?;
-        model::solve(&parameters, seed, progress).await?.export()
-    })
+    match ctx.precision {
+        Precision::Single => single::solve(&s.resolve()?, seed, ctx.require_gpu, progress)
+            .await?
+            .export(),
+        Precision::Double => double::solve(&s.resolve()?, seed, ctx.require_gpu, progress)
+            .await?
+            .export(),
+    }
 }

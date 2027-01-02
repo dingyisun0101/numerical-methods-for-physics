@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the project's staged-science release policy. Requires Python 3.11+."""
+"""Verify the project's Wishbone and Workflow dependency policy. Requires Python 3.11+."""
 
 import argparse
 import json
@@ -9,9 +9,9 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
-DIRECT = {"scientific-workflow", "staged-math", "staged-physics"}
-REQUIRED = DIRECT | {"staged-compute", "scientific-workflow-macros"}
-LEGACY = {"staged-cubecl-cpu"}
+DIRECT = {"scientific-workflow", "wishbone", "wishbone-physics"}
+REQUIRED = DIRECT | {"wishbone-cuda", "scientific-workflow-macros"}
+LEGACY = {"staged-cubecl-cpu", "staged-compute", "staged-math", "staged-physics"}
 UPSTREAM = REQUIRED | LEGACY
 
 
@@ -20,9 +20,13 @@ def read(path):
         return tomllib.load(manifest)
 
 
-def check(offline, latest):
+def check(offline, latest, migration=False):
     manifest = read(ROOT / "Cargo.toml")
     workspace = manifest["workspace"]
+    if manifest.get("patch") or manifest.get("replace"):
+        raise ValueError("Remove Cargo source overrides")
+    if "wishbone" not in workspace["dependencies"]["scientific-workflow"].get("features", []):
+        raise ValueError("Enable Workflow's Wishbone feature")
     for member in [".", *workspace["members"]]:
         config = read(ROOT / member / "Cargo.toml")
         for section in ("dependencies", "dev-dependencies", "build-dependencies"):
@@ -39,19 +43,31 @@ def check(offline, latest):
         raise ValueError(f"Unexpected retired backend: {present & LEGACY}")
     for name in sorted(REQUIRED):
         versions = [p for p in lock if p["name"] == name]
-        if len(versions) != 1 or versions[0].get("source") != REGISTRY:
-            raise ValueError(f"Expected exactly one crates.io release of {name}")
+        if len(versions) != 1:
+            raise ValueError(f"Expected one locked version of {name}")
+        local = "source" not in versions[0]
+        if not (migration and local) and versions[0].get("source") != REGISTRY:
+            raise ValueError(f"Expected a crates.io release of {name}")
         package = versions[0]
         version = package["version"]
         if name in DIRECT:
             dep = workspace["dependencies"][name]
             if isinstance(dep, dict):
-                if {"git", "path", "registry"} & dep.keys():
+                if {"git", "registry"} & dep.keys() or ("path" in dep) != local:
                     raise ValueError(f"Unexpected source override for {name}")
+                if local:
+                    source = read(ROOT / dep["path"] / "Cargo.toml")["package"]
+                    if (source["name"], source["version"]) != (name, version):
+                        raise ValueError(f"Local dependency mismatch for {name}")
                 dep = dep["version"]
             if dep != f"={version}":
                 raise ValueError(f"Pin {name} to the locked release")
-        if not offline:
+        if migration and local:
+            print(name, version, "local migration only")
+            continue
+        if len(package.get("checksum", "")) != 64:
+            raise ValueError(f"Missing checksum for {name}")
+        if not (offline or migration):
             url = f"https://index.crates.io/{name[:2]}/{name[2:4]}/{name}"
             request = Request(url, headers={"User-Agent": "numerical-methods-for-physics"})
             with urlopen(request, timeout=30) as response:
@@ -72,7 +88,7 @@ def check(offline, latest):
                 if version != newest:
                     problems.append(f"{name} {version} is behind stable release {newest}")
                     continue
-        status = "lock checked" if offline else "locked version unyanked and checksum verified"
+        status = "lock checked" if offline or migration else "locked version unyanked and checksum verified"
         if latest:
             status += " (latest stable)"
         print(name, version, status)
@@ -83,10 +99,11 @@ def check(offline, latest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--migration", action="store_true", help="Allow local checkouts for development only")
     mode.add_argument("--offline", action="store_true", help="Only check manifests and lockfile")
     mode.add_argument("--latest", action="store_true", help="Also require the latest stable, unyanked releases")
     args = parser.parse_args()
     try:
-        check(args.offline, args.latest)
+        check(args.offline, args.latest, args.migration)
     except ValueError as error:
         raise SystemExit(str(error)) from None

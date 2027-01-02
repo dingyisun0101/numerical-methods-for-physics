@@ -1,9 +1,10 @@
 //! Estimates from observed states. Only the error diagnostics use the analytic solution.
 use crate::{Method, Parameters, Reporting, Result, Sample};
+use physics_numerics::{Precision, statistics};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use staged_math::statistics::{self, Samples, Series};
-use staged_physics::compute::{Precision, specialize};
+type Samples<T> = Vec<T>;
+type Series<T> = Vec<(T, T)>;
 use std::f64::consts::TAU;
 
 /// Diagnostics through the selected common physical time, inclusive.
@@ -34,15 +35,14 @@ pub fn measure_recorded(
     precision: Precision,
 ) -> Result<Metrics> {
     p.validate()?;
-    let expected = precision.prepare(|manifest| {
-        specialize!(manifest, |_fields, Real| {
-            let origin = match p.equation {
-                crate::Equation::Anchored { rest_length } => rest_length as Real,
-                crate::Equation::Displacement => 0.,
-            };
-            crate::model::report((origin + p.amplitude as Real) - origin)
-        })
-    });
+    let origin = match p.equation {
+        crate::Equation::Anchored { rest_length } => rest_length,
+        crate::Equation::Displacement => 0.,
+    };
+    let expected = match precision {
+        Precision::Single => ((origin as f32 + p.amplitude as f32) - origin as f32) as f64,
+        Precision::Double => (origin + p.amplitude) - origin,
+    };
     let Some(first) = series.first() else {
         return Err("empty trajectory".into());
     };
@@ -131,16 +131,23 @@ pub fn period_law(rows: &Samples<PeriodMeasurement>) -> Result<Fit> {
     {
         return Err("insufficient positive finite measurements for a fit".into());
     }
-    let trials = staged_math::Axis::named("oscillator trial", count)?;
-    let centered = |value: fn(&PeriodMeasurement) -> Reporting| {
-        let logs = trials.vector(|i| value(&rows[i]).ln());
-        let mean = logs.mean();
-        (mean, logs.map(|v| v - mean))
+    let centered = |value: fn(&PeriodMeasurement) -> Reporting| -> Result<_> {
+        let logs: Vec<_> = rows.iter().map(|r| value(r).ln()).collect();
+        let mean = statistics::mean(&logs).ok_or("undefined log mean")?;
+        Ok((mean, logs.into_iter().map(|v| v - mean).collect::<Vec<_>>()))
     };
-    let (mass, x) = centered(|r| r.mass);
-    let (stiffness, y) = centered(|r| r.stiffness);
-    let (period, z) = centered(|r| r.period);
-    let (xx, xy, yy, xz, yz) = (x.dot(&x)?, x.dot(&y)?, y.dot(&y)?, x.dot(&z)?, y.dot(&z)?);
+    let (mass, x) = centered(|r| r.mass)?;
+    let (stiffness, y) = centered(|r| r.stiffness)?;
+    let (period, z) = centered(|r| r.period)?;
+    let dot =
+        |a: &[Reporting], b: &[Reporting]| a.iter().zip(b).map(|(x, y)| x * y).sum::<Reporting>();
+    let (xx, xy, yy, xz, yz) = (
+        dot(&x, &x),
+        dot(&x, &y),
+        dot(&y, &y),
+        dot(&x, &z),
+        dot(&y, &z),
+    );
     let det = xx * yy - xy * xy;
     if det <= 64. * Reporting::EPSILON * xx * yy {
         return Err("mass and stiffness must vary independently".into());
@@ -148,8 +155,10 @@ pub fn period_law(rows: &Samples<PeriodMeasurement>) -> Result<Fit> {
     let p = (xz * yy - yz * xy) / det;
     let s = (yz * xx - xz * xy) / det;
     let prefactor = (period - p * mass - s * stiffness).exp();
-    let residuals = trials.vector(|i| (z[i] - p * x[i] - s * y[i]).abs());
-    let rms = (residuals.norm_squared() / count as Reporting).sqrt();
+    let residuals: Vec<_> = (0..count)
+        .map(|i| (z[i] - p * x[i] - s * y[i]).abs())
+        .collect();
+    let rms = (dot(&residuals, &residuals) / count as Reporting).sqrt();
     if ![p, s, prefactor, rms].iter().all(|v| v.is_finite()) {
         return Err("non-finite fit".into());
     }
@@ -318,6 +327,7 @@ mod tests {
 
     #[test]
     fn estimates_unconstrained_powers_and_rejects_degenerate_designs() -> Result<()> {
+        wishbone::prelude::Runtime::DEFAULT.start()?;
         let mut rows = Samples::new();
         for m in [0.25_f64, 1., 4.] {
             for k in [0.5_f64, 2.] {

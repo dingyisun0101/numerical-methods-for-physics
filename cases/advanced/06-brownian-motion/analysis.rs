@@ -28,7 +28,7 @@ pub fn short_diffusion(data: &Data) -> Result<Input> {
         "incomplete correlation window",
     )?;
     let end = points.partition_point(|p| p.0 * gamma <= 3.);
-    Ok(statistics::trapezoid(&points[..end])?)
+    statistics::trapezoid(&points[..end])
 }
 
 pub fn analyze(rows: &[Data]) -> Analysis {

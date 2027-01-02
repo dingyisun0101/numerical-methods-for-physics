@@ -1,21 +1,29 @@
 //! Separate equilibrium and cold-start Langevin ensembles. Unit mass and Boltzmann constant.
 use crate::common::*;
-use staged_physics::{FrictionRate, LangevinBath, Mass, ThermalEnergy, TimeStep};
 
-staged_math::compute::parameters! {
-    #[derive(Clone, Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Settings {
-        n: usize,
-        steps: usize,
-        step: Real,
-        gamma: Real,
-        temperature: Real,
-        replica: usize,
-    }
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings<R = Input> {
+    n: usize,
+    steps: usize,
+    step: R,
+    gamma: R,
+    temperature: R,
+    replica: usize,
 }
 
 impl Settings {
+    fn resolve<R: Binary>(&self) -> Result<Settings<R>> {
+        Ok(Settings {
+            n: self.n,
+            steps: self.steps,
+            step: convert("step", self.step)?,
+            gamma: convert("gamma", self.gamma)?,
+            temperature: convert("temperature", self.temperature)?,
+            replica: self.replica,
+        })
+    }
+
     pub fn validate(&self) -> Result<()> {
         require(
             self.n >= 128

@@ -14,13 +14,12 @@ pub const HELP: &str = "Usage
   ./physics devices
   ./physics export RUN_ID
   ./physics check|run MODEL [OBJECTIVE]
-      [--quick] [--precision f32|f64] [--study NAME [--reuse-from RUN_ID]] [--gpu|--require-device|--require-gpu]
+      [--quick] [--precision f32|f64] [--study NAME [--reuse-from RUN_ID]] [--cpu|--gpu|--require-device|--require-gpu]
 
-Run all objectives for one model on CPU. Use --quick for smaller inputs.
-The study selects real precision. --precision overrides it for this run.
-Use --gpu to prefer CUDA, --require-device to require initialization, or
---require-gpu for the chain, wave packet or a forward-only heat study.
-For heat, use --gpu for all methods or --study alternating --require-gpu.
+Run all objectives for one model with compulsory CPU and GPU work.
+Use --quick for smaller inputs and --precision to override the study width.
+Use --cpu for a host reference, --gpu to prefer CUDA or --require-device
+for device admission. --require-gpu explicitly selects the mixed default.
 Use --reuse-from with a prior standalone study in the same store.
 
 Basic usage
@@ -70,7 +69,7 @@ impl<'a> Options<'a> {
         let mut precision = None;
         let mut quick = false;
         let mut reuse = None;
-        let (mut campaign, mut study, mut policy) = (None, None, Policy::Cpu);
+        let (mut campaign, mut study, mut policy) = (None, None, None);
         while let Some(arg) = args.next() {
             match arg {
                 "--quick" if !quick => quick = true,
@@ -78,9 +77,10 @@ impl<'a> Options<'a> {
                     precision = Some(args.next().ok_or(HELP)?.parse()?)
                 }
                 id if campaign.is_none() && slug(id) => campaign = Some(id),
-                "--gpu" if policy == Policy::Cpu => policy = Policy::Mixed,
-                "--require-device" if policy == Policy::Cpu => policy = Policy::Device,
-                "--require-gpu" if policy == Policy::Cpu => policy = Policy::Require,
+                "--cpu" if policy.is_none() => policy = Some(Policy::Cpu),
+                "--gpu" if policy.is_none() => policy = Some(Policy::Mixed),
+                "--require-device" if policy.is_none() => policy = Some(Policy::Device),
+                "--require-gpu" if policy.is_none() => policy = Some(Policy::Require),
                 "--reuse-from" if reuse.is_none() => {
                     let id = args.next().filter(|id| valid_id(id)).ok_or(HELP)?;
                     reuse = Some(id);
@@ -95,14 +95,9 @@ impl<'a> Options<'a> {
                 _ => return Err(HELP.into()),
             }
         }
-        if policy == Policy::Require && !ACCELERATED.contains(&model) {
-            return Err(format!(
-                "{model} has no CUDA evolution. Use --require-device for initialization only."
-            )
-            .into());
-        }
-        if policy != Policy::Cpu && !cfg!(feature = "cuda") {
-            return Err("Use ./physics with a GPU option to build CUDA support".into());
+        let policy = policy.unwrap_or(Policy::Require);
+        if !check && policy != Policy::Cpu && !cfg!(feature = "cuda") {
+            return Err("Use ./physics for a CUDA build or select --cpu".into());
         }
         if reuse.is_some() && study.is_none() {
             return Err("--reuse-from requires --study NAME".into());
@@ -120,8 +115,6 @@ impl<'a> Options<'a> {
     }
 }
 
-const ACCELERATED: &[&str] = &["coupled-chain", "heat-equation", "quantum-tunneling"];
-
 fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered> {
     let mut project = Project::new(source, root)?.parallel_sweeps();
     if let Some(precision) = settings.precision {
@@ -137,10 +130,10 @@ fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered
         Policy::Cpu => project,
         Policy::Mixed | Policy::Device => project
             .mixed(settings.policy == Policy::Device)
-            .placement(ACCELERATED, Placement::Prefer(Device::Gpu)),
+            .placement(&[], Placement::Prefer(Device::Gpu)),
         Policy::Require => project
             .mixed(true)
-            .placement(&[], Placement::Require(Device::Gpu)),
+            .placement(&[], Placement::Require(Device::Mixed)),
     };
     let objective = json!({
         "name":source.file_name().and_then(|s|s.to_str()).ok_or("invalid objective")?,
@@ -148,22 +141,7 @@ fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered
         "profile":if settings.quick {"quick"} else {"full"},
         "study_only":settings.study,
     });
-    project.render_with(settings.study, |id, parameters| {
-        // A strict placement applies to every trajectory in this study, including sweeps.
-        if settings.policy == Policy::Require
-            && let Some(heat) = parameters.get("heat-equation")
-        {
-            let method = &heat["method"];
-            let forward_only = method == "forward"
-                || method["$sweep"].as_array().is_some_and(|methods| {
-                    !methods.is_empty() && methods.iter().all(|m| m == "forward")
-                });
-            if !forward_only {
-                return Err(format!(
-                    "Heat study {id} includes CPU Fourier methods. Use --gpu for the full campaign or --study alternating --require-gpu for forward Euler."
-                ).into());
-            }
-        }
+    project.render_with(settings.study, |_, parameters| {
         parameters["analysis"]["objective"] = objective.clone();
         Ok(())
     })
@@ -315,7 +293,7 @@ mod tests {
             "--precision f32 --precision f64",
             "--gpu --require-gpu",
             "--gpu --require-device",
-            "--require-gpu",
+            "--cpu --require-gpu",
             "--study ../../other",
             "--reuse-from 123",
             "--study phase --reuse-from ../123",
@@ -416,12 +394,11 @@ mod tests {
                     runtime["compute"]["execution"]["require_gpu"],
                     policy != Policy::Mixed
                 );
-                let key = if policy == Policy::Require {
-                    "require"
+                if policy == Policy::Require {
+                    assert_eq!(task["placement"]["require"], "mixed");
                 } else {
-                    "prefer"
-                };
-                assert_eq!(task["placement"][key], "gpu");
+                    assert_eq!(task["placement"]["prefer"], "gpu");
+                }
             }
         }
         Ok(())

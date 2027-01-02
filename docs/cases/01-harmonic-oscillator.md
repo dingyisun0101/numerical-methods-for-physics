@@ -31,11 +31,11 @@ Read `advance` first. Both methods apply the same velocity kick. Follow the `dri
 
 Run `./physics run harmonic-oscillator --study phase` to compare two integrators. For each method the [Workflow adapter](../../runner/src/oscillator.rs) serializes the [model state](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) at step 200 of 400. It restores a second oscillator from those bytes, checks the starting state and advances both instances. The calculation fails if the iteration or the bits of the time, displacement, velocity or energy differ.
 
-Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](https://github.com/dingyisun0101/staged-compute/blob/v0.5.3/src/portable/format.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
+Look for 200 verified restart steps per method in `answers.json`. Each series in `phase-summary.json` retains the state under `conditions.restart.checkpoint`. The report includes a SHA-256 digest of the original bytes and a [comparison key](../../runner/src/oscillator.rs) for exact state comparisons across CPU providers. Restore from the original checkpoint. A changed parameter or revision invalidates the checkpoint. This example tests continuation inside a running study. It does not automatically recover a terminated worker. See [task reuse](../execution.md#reuse-completed-tasks) for a separate example using the Workflow archive.
 
 ## Run the experiments
 
-Use the [setup instructions](../../README.md) first. The [staged implementation](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) uses the [study precision](../execution.md#choose-precision) and deterministic initial conditions. The recorded clock uses the completed step count and the authored step size. The report evaluates the reference energy on the observed displacement and velocity. Each study varies both integrators. Both set $v_{n+1}=v_n-h\omega^2q_n$. Forward Euler uses $q_{n+1}=q_n+hv_n$. Symplectic Euler uses $v_{n+1}$ in the position update.
+Use the [setup instructions](../../README.md) first. The [Wishbone implementation](../../cases/basic/01-harmonic-oscillator/src/simulation.rs) uses the [study precision](../execution.md#choose-precision) and deterministic initial conditions. The recorded clock uses the completed step count and the authored step size. The report evaluates the reference energy on the observed displacement and velocity. Each study varies both integrators. Both set $v_{n+1}=v_n-h\omega^2q_n$. Forward Euler uses $q_{n+1}=q_n+hv_n$. Symplectic Euler uses $v_{n+1}$ in the position update.
 
 ```sh
 ./physics run harmonic-oscillator
@@ -54,7 +54,7 @@ Study inputs include [`phase`](../../cases/basic/01-harmonic-oscillator/campaign
 | `stability` | 20 | Ten values of $h\omega$ from $0.25$ to $2.5$, each for 40 steps |
 | `period-law` | 144 | Independent mass and stiffness sweeps, two step sizes and 2,600 steps per trajectory |
 
-Use `./physics run harmonic-oscillator --study stability` to isolate one study. See [execution](../execution.md) for GPU options. The particle Euler callback executes on CPU.
+Use `./physics run harmonic-oscillator --study stability` to isolate one study. See [execution](../execution.md) for GPU options. Each spring force runs on CUDA by default. The velocity and position updates run on CPU.
 
 ## Read the experiments
 

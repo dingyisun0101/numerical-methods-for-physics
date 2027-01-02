@@ -1,8 +1,8 @@
 # Numerical Methods for Physics
 
-This repository demonstrates **how to use the staged-science suite with Scientific Workflow** to run reproducible physics experiments. Ten models turn familiar questions into executable examples. Measure a spring’s period, infer Kepler’s third law from numerical orbits or estimate critical exponents from finite Ising lattices.
+This repository demonstrates **how to use Wishbone with Scientific Workflow** to run reproducible physics experiments. Ten models turn familiar questions into executable examples. Measure a spring’s period, infer Kepler’s third law from numerical orbits or estimate critical exponents from finite Ising lattices.
 
-The [staged-science suite](docs/suite.md) supplies the numerical tools. [staged-physics](https://github.com/dingyisun0101/staged-physics) provides reusable physical laws and updates, [staged-math](https://github.com/dingyisun0101/staged-math) provides mathematical objects and algorithms, and [staged-compute](https://github.com/dingyisun0101/staged-compute) resolves declarations, packs state and manages device placement. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow/tree/v0.23.0) runs the parameter sweeps, records observations and gives the analysis access to verified results.
+[Wishbone](docs/suite.md) supplies typed calculations, linear solvers, Fourier transforms, stencils and indexed random draws. Wishbone Physics supplies thermal bath coefficients. [Scientific Workflow](https://github.com/dingyisun0101/Scientific-Workflow) resolves the parameter sweeps, supplies resource grants, records observations and gives the analysis access to verified results.
 
 The **11 campaigns** each investigate one scientific question. Their **44 studies** include four oscillator simulations and forty studies using typed calculation results. To build your own example, [follow the oscillator from inputs to fit](docs/workflow-and-campaigns.md). To find a particular API or see what the examples leave out, read the [feature coverage guide](docs/suite.md).
 
@@ -10,15 +10,15 @@ The **11 campaigns** each investigate one scientific question. Their **44 studie
 
 ## Try the harmonic oscillator
 
-Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. No sibling checkouts or Python environment are needed.
+Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. This migration checkout uses local source trees at `../Wishbone` and `../worktrees/release/Scientific-Workflow`. See the [dependency policy](docs/suite.md#updating-the-suite) before a release.
 
 ```sh
 ./physics run harmonic-oscillator
 ```
 
-This one command builds the runner, simulates the oscillator, checks convergence and stability, fits the period law and saves the plots and numbers. Open the printed **`runs/results/<run-id>/index.html`** in a browser. Keep that directory together. It includes `answers.json`, an SVG figure for each study or replicate, CSV tables of measurements and samples, and JSON summaries with parameters, fits and execution details. Each new run gets its own directory.
+The default run requires an NVIDIA GPU and [CUDA libraries](docs/execution.md). For a CPU reference, append `--cpu`. The command builds the runner, simulates the oscillator, checks convergence and stability, fits the period law and saves the plots and numbers. Open the printed **`runs/results/<run-id>/index.html`** in a browser. Keep that directory together. It includes `answers.json`, an SVG figure for each study or replicate, CSV tables of measurements and samples, and JSON summaries with parameters, fits and execution details. Each new run gets its own directory.
 
-All ten models take their numerical precision from the Workflow study. For a quick experiment run `./physics run coupled-chain --quick --precision f32`. Add `--gpu` to request CUDA. Omitting `--precision` keeps the study's choice, currently `f64` throughout. See [how the study chooses the representation](docs/suite.md#deferred-type-manifestation) and [what changes at single precision](docs/execution.md#choose-precision).
+All ten models take their numerical precision from the Workflow study. For a quick experiment run `./physics run coupled-chain --quick --precision f32`. The default uses Wishbone for CPU and CUDA operations. Missing GPU work fails the run. Omitting `--precision` keeps the study's choice, currently `f64` throughout. See [how the study chooses the representation](docs/suite.md#deferred-type-manifestation) and [what changes at single precision](docs/execution.md#choose-precision).
 
 Workflow pauses when the workspace filesystem reaches 95% usage. To run on a different drive, use `PHYSICS_OUTPUT=/path/with/space ./physics run harmonic-oscillator`.
 
@@ -26,18 +26,21 @@ Workflow pauses when the workspace filesystem reaches 95% usage. To run on a dif
 
 Start with the oscillator’s [Euler step](cases/basic/01-harmonic-oscillator/src/algorithm.rs). The only difference between the methods is the velocity used to advance position.
 
+Given a velocity and a kick, native Rust computes the new velocity in one expression.
+
 ```rust
-fn advance(state: Phase, p: &Dynamics) -> Phase {
-    let displacement = state.position - p.origin;
-    let acceleration = p.spring.acceleration(displacement);
-    let velocity = state.velocity + p.step * acceleration;
-    let drift = match p.method {
-        Method::Forward => state.velocity,
-        Method::Symplectic => velocity,
-    };
-    let position = state.position + p.step * drift;
-    Phase { position, velocity }
-}
+let velocity = 0.25_f64;
+let kick = 0.125_f64;
+let next = velocity - kick;
+```
+
+The corresponding Wishbone step selects the scalar width and stores the result in a new object.
+
+```rust
+use wishbone::prelude::*;
+let velocity = scalar!(Real, F64, 0.25);
+let kick = scalar!(Real, F64, 0.125);
+let next = (&velocity).result_in(NEW_OBJ).scalar_subtraction(&kick)?.finish();
 ```
 
 Each case keeps the numerical method in `algorithm.rs`, its inputs in [`model.rs`](cases/basic/01-harmonic-oscillator/src/model.rs) and the choice of real representation and execution setup in [`simulation.rs`](cases/basic/01-harmonic-oscillator/src/simulation.rs). Each `analysis.rs` owns the estimates for that investigation. The [basic](cases/basic/README.md) and [advanced](cases/advanced/README.md) indexes link to all three stages.
@@ -50,11 +53,11 @@ For a many-particle example, follow the [Brownian ensembles](cases/advanced/06-b
 ./physics run capacitor --study uniform --quick
 ```
 
-The [capacitor solver](cases/basic/09-capacitor/algorithm.rs) returns a solution with residual and capacitance diagnostics. Its [analysis](runner/src/studies.rs) reads a verified result for each sweep member. Compare the charge and energy estimates with the unit-capacitance reference in the study summary. The [suite guide](docs/suite.md) maps each model to the published APIs it exercises.
+The [capacitor solver](cases/basic/09-capacitor/algorithm.rs) returns a solution with residual and capacitance diagnostics. Its [analysis](runner/src/studies.rs) reads a verified result for each sweep member. Compare the charge and energy estimates with the unit-capacitance reference in the study summary. The [suite guide](docs/suite.md) maps each model to the numerical APIs it exercises.
 
 ## Run any model
 
-Each command runs the full investigation on CPU. For smaller systems, append `--quick`. Use `--gpu` to prefer CUDA. Use `--require-gpu` to require numerical CUDA execution for the chain, wave packet or a forward Euler heat study. For example, run `./physics run heat-equation --study alternating --require-gpu`. The full heat campaign uses `--gpu` to accelerate forward Euler while the two Fourier methods stay on CPU. On any model, `--require-device` requires device initialization and allows CPU execution. The report separates initialized devices from confirmed GPU steps. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
+Each command runs the full investigation with required CPU and CUDA work. For smaller systems append `--quick`. Use `--cpu` for a reference run. Every model checks its own recurring GPU operations, from spring forces to wave propagation. Each trajectory reports the operation counts and their scientific meaning. The largest campaigns produce hundreds of megabytes of tables and several gigabytes of archived data and workspace files. See the [execution guide](docs/execution.md) for NVRTC, cuFFT and resource settings.
 
 Choose a group by the programming technique you want to learn. Both groups support full and `--quick` runs. The case numbers are stable identifiers.
 

@@ -6,7 +6,7 @@ use crate::{
 };
 use physics_models::Data;
 use scientific_workflow::{
-    Calculation, CalculationStep, ComputeRequirement, InitializationContext, UnitResult,
+    Calculation, CalculationStep, InitializationContext, UnitResult, Wishbone,
     task::{Bounded, TaskContext, progress},
 };
 use serde::{Deserialize, Serialize};
@@ -33,26 +33,26 @@ macro_rules! bind {
     ($tag:ident,$module:ident,$id:literal) => {
         use physics_models::$module;
         struct $tag($module::Settings);
-        #[scientific_workflow::calculation($id, staged)]
+        #[scientific_workflow::calculation($id, adapter = Wishbone)]
         impl Calculation for $tag {
             type Parameters = $module::Settings;
             type Output = Observation;
-            const COMPUTE: ComputeRequirement = backend::REQUIREMENT;
             fn define(parameters: Self::Parameters) -> UnitResult<Self> {
                 parameters.validate()?;
                 Ok(Self(parameters))
             }
             fn calculate(&mut self, init: &InitializationContext) -> UnitResult<Observation> {
-                let ctx = backend::admit(init)?;
+                let ctx = backend::admit(init, $id)?;
                 let seed = init.shared_seed($id)?;
-                let data = $module::solve(&self.0, seed, &ctx)?;
+                let data = $module::solve(&self.0, seed, &ctx.execution)?;
                 data.validate()?;
+                let parameters = serde_json::to_value(&self.0)?;
                 Ok(Observation {
                     design: init.design().cloned(),
-                    parameters: serde_json::to_value(&self.0)?,
+                    usage: ctx.completed($id, &parameters, &data)?,
+                    parameters,
                     seed,
                     data,
-                    usage: ctx.report()?,
                 })
             }
         }
@@ -74,11 +74,10 @@ macro_rules! bounded {
     ($tag:ident,$module:ident,$id:literal) => {
         use physics_models::$module;
         struct $tag(Solve<$module::Settings>);
-        #[scientific_workflow::calculation($id, staged)]
+        #[scientific_workflow::calculation($id, adapter = Wishbone)]
         impl Calculation for $tag {
             type Parameters = $module::Settings;
             type Output = Observation;
-            const COMPUTE: ComputeRequirement = backend::REQUIREMENT;
             fn define(p: Self::Parameters) -> UnitResult<Self> {
                 p.validate()?;
                 Ok(Self(Solve::Initial(p)))
@@ -89,19 +88,20 @@ macro_rules! bounded {
                 _member: &str,
             ) -> UnitResult<CalculationStep<Observation>> {
                 if let Solve::Initial(p) = &self.0 {
-                    let ctx = backend::admit(init)?;
+                    let ctx = backend::admit(init, $id)?;
                     let seed = init.shared_seed($id)?;
                     let design = init.design().cloned();
                     let p = p.clone();
                     self.0 = Solve::Active(Bounded::new(async move {
-                        let data = $module::solve(&p, seed, &ctx, progress).await?;
+                        let data = $module::solve(&p, seed, &ctx.execution, progress).await?;
                         data.validate()?;
+                        let parameters = serde_json::to_value(&p)?;
                         Ok(Observation {
                             design,
-                            parameters: serde_json::to_value(&p)?,
+                            usage: ctx.completed($id, &parameters, &data)?,
+                            parameters,
                             seed,
                             data,
-                            usage: ctx.report()?,
                         })
                     }));
                 }

@@ -30,6 +30,8 @@ struct Settings {
 #[derive(Serialize)]
 pub struct Row {
     pub task: String,
+    /// All recorded transitions. A common comparison time can select a shorter prefix.
+    pub recorded_iterations: u64,
     pub conditions: Conditions,
     pub metrics: Metrics,
     #[serde(skip)]
@@ -85,16 +87,13 @@ pub fn analyze() -> UnitResult {
             &samples,
             settings.at_time,
             match conditions.usage.precision {
-                scientific_workflow::Precision::Single => {
-                    scientific_workflow::staged::compute::Precision::Single
-                }
-                scientific_workflow::Precision::Double => {
-                    scientific_workflow::staged::compute::Precision::Double
-                }
+                scientific_workflow::Precision::Single => physics_models::Precision::Single,
+                scientific_workflow::Precision::Double => physics_models::Precision::Double,
             },
         )?;
         rows.push(Row {
             task: recording.task().into(),
+            recorded_iterations: recording.final_iteration(),
             conditions,
             metrics,
             samples,

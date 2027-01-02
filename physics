@@ -16,9 +16,10 @@ if [[ ${1:-} == run ]]; then
     fi
 fi
 features=()
+if [[ ${1:-} == run || ${1:-} == devices ]]; then features=(--features cuda); fi
 for arg in "$@"; do
     case "$arg" in
-        devices|--gpu|--require-device|--require-gpu) features=(--features cuda) ;;
+        --cpu) features=() ;;
     esac
 done
 # Workflow captures linked libraries and isolates the worker loader path.
@@ -27,7 +28,8 @@ if (( ${#features[@]} )) && [[ ${1:-} == run ]]; then
     # An optional, project-local installation of the pinned CUDA 12 wheels.
     # Explicit settings take priority over the local set.
     lib=$PWD/target/cuda-runtime/nvidia
-    if [[ -z ${PHYSICS_NVRTC+x}${PHYSICS_NVRTC_BUILTINS+x}${PHYSICS_CUFFT+x}${PHYSICS_NVJITLINK+x} &&
+    if [[ -z ${WORKFLOW_RUNTIME_LIBRARIES:-} &&
+          -z ${PHYSICS_NVRTC+x}${PHYSICS_NVRTC_BUILTINS+x}${PHYSICS_CUFFT+x}${PHYSICS_NVJITLINK+x} &&
           -f $lib/cuda_nvrtc/lib/libnvrtc.so.12 &&
           -f $lib/cuda_nvrtc/lib/libnvrtc-builtins.so.12.9 ]]; then
         PHYSICS_NVRTC=$lib/cuda_nvrtc/lib/libnvrtc.so.12
@@ -37,21 +39,17 @@ if (( ${#features[@]} )) && [[ ${1:-} == run ]]; then
             PHYSICS_NVJITLINK=$lib/nvjitlink/lib/libnvJitLink.so.12
         fi
     fi
-    libraries=()
-    case "${2:-}" in
-        coupled-chain|heat-equation|quantum-tunneling)
-            libraries+=("${PHYSICS_NVRTC:-}" "${PHYSICS_NVRTC_BUILTINS:-}")
-            if [[ $2 == quantum-tunneling ]]; then
-                libraries+=("${PHYSICS_CUFFT:-}" "${PHYSICS_NVJITLINK:-}")
-            fi ;;
-    esac
+    libraries=("${PHYSICS_NVRTC:-}" "${PHYSICS_NVRTC_BUILTINS:-}")
+    if [[ ${2:-} == quantum-tunneling ]]; then
+        libraries+=("${PHYSICS_CUFFT:-}" "${PHYSICS_NVJITLINK:-}")
+    fi
     for library in "${libraries[@]}"; do
         [[ -z $library ]] && continue
         if [[ $library != /* || ! -f $library || $library == *[[:space:]:]* ]]; then
             echo "Set each CUDA library to one absolute file path without spaces or colons" >&2
             exit 2
         fi
-        export LD_PRELOAD="${library}${LD_PRELOAD:+:$LD_PRELOAD}"
+        export WORKFLOW_RUNTIME_LIBRARIES="${library}${WORKFLOW_RUNTIME_LIBRARIES:+:$WORKFLOW_RUNTIME_LIBRARIES}"
     done
 fi
 exec cargo run --quiet --locked -p physics-runner "${features[@]}" -- "$@"

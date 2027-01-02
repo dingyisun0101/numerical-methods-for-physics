@@ -9,7 +9,9 @@
       ]
     },
     "ratio": 0.3,
-    "mode": "pulse",
+    "mode": {
+      "profile": "pulse"
+    },
     "steps": 1024,
     "method": "exact"
   },

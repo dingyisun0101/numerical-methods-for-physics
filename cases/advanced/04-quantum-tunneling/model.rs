@@ -1,26 +1,33 @@
 //! Split propagation with a periodic discrete Laplacian and a rectangular barrier.
 use crate::common::*;
-use staged_math::spectral::{
-    self,
-    Step::{Forward, Inverse, Multiply},
-};
 
-staged_math::compute::parameters! {
-    #[derive(Clone, Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Settings {
-        n: usize,
-        dx: Real,
-        step: Real,
-        steps: usize,
-        k: Real,
-        sigma: Real,
-        width: Real,
-        height: Real,
-    }
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings<R = Input> {
+    n: usize,
+    dx: R,
+    step: R,
+    steps: usize,
+    k: R,
+    sigma: R,
+    width: R,
+    height: R,
 }
 
 impl Settings {
+    fn resolve<R: Binary>(&self) -> Result<Settings<R>> {
+        Ok(Settings {
+            n: self.n,
+            dx: convert("dx", self.dx)?,
+            step: convert("step", self.step)?,
+            steps: self.steps,
+            k: convert("k", self.k)?,
+            sigma: convert("sigma", self.sigma)?,
+            width: convert("width", self.width)?,
+            height: convert("height", self.height)?,
+        })
+    }
+
     pub fn validate(&self) -> Result<()> {
         require(
             self.n >= 128

@@ -1,3 +1,23 @@
+use crate::wave::{amplitudes, wave};
+use wishbone::{
+    analysis::{Direction, Fourier, Normalization},
+    prelude::{Axis, NEW_OBJ, Pairing, SAME_OBJ},
+    types::ResultIn,
+};
+
+fn transform(
+    plan: &Fourier<DType>,
+    values: &[Complex],
+    direction: Direction,
+) -> Result<Vec<Complex>> {
+    Ok(amplitudes::<Real>(
+        (&wave(values)?)
+            .result_in(NEW_OBJ)
+            .fourier_transform(plan, direction)?
+            .finish(),
+    ))
+}
+
 fn stationary(e: Real, v: Real, b: Real) -> Real {
     if v == 0. || b == 0. {
         return 1.;
@@ -16,9 +36,7 @@ fn stationary(e: Real, v: Real, b: Real) -> Real {
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
     s: &Settings<Real>,
-    fields: Fields,
-    ctx: &dyn Executor,
-    mut fourier: Transform<Real>,
+    require_gpu: bool,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let (n, a, h) = (s.n, s.dx, s.step);
@@ -27,14 +45,25 @@ pub(crate) async fn solve(
         "carrier reaches Nyquist at this precision",
     )?;
     let mut d = Data::default();
-    let position = fourier.samples().clone();
-    let x = position.vector(|i| a * (i as Real - n as Real / 2. + 0.5));
-    let momentum = staged_math::fourier::wave_numbers(fourier.modes(), a)?;
-    let energy = momentum.map(|&k| (1. - (k * a).cos()) / a.powi(2));
-    let mut initial =
-        x.map(|&x| phase(s.k * x) * (-(x + 38.).powi(2) / (4. * s.sigma.powi(2))).exp());
-    initial.normalize(a)?;
-    let spec = fourier.forward(initial.clone())?;
+    let fourier = Fourier::<DType>::new(&Axis::new(n, None), Normalization::Inverse)?;
+    let x: Vec<_> = (0..n)
+        .map(|i| a * (i as Real - n as Real / 2. + 0.5))
+        .collect();
+    let momentum = samples::<Real>(fourier.wave_numbers(a.scalar())?);
+    let energy: Vec<_> = momentum
+        .iter()
+        .map(|&k| (1. - (k * a).cos()) / a.powi(2))
+        .collect();
+    let mut initial: Vec<_> = x
+        .iter()
+        .map(|&x| phase(s.k * x) * (-(x + 38.).powi(2) / (4. * s.sigma.powi(2))).exp())
+        .collect();
+    let norm = (a * initial.iter().map(|z| z.norm_sqr()).sum::<Real>()).sqrt();
+    require(norm > 0. && norm.is_finite(), "unresolved initial wave")?;
+    for z in &mut initial {
+        *z /= norm;
+    }
+    let spec = transform(&fourier, &initial, Direction::Forward)?;
     let (mut neg, mut high, mut avg) = (0., 0., 0.);
     for (i, v) in spec.iter().enumerate() {
         let w = v.norm_sqr() * a / n as Real;
@@ -50,7 +79,7 @@ pub(crate) async fn solve(
     // For small validation grids, diagonalize an independently assembled cyclic
     // Hamiltonian. This checks the phase and the potential half steps together.
     let reference = if n <= 160 && s.height > 0. {
-        let hamiltonian = position.matrix(&position, |i, j| {
+        let hamiltonian = square(n, |i, j| {
             if i == j {
                 a.powi(-2)
                     + if (0.0..s.width).contains(&x[i]) {
@@ -64,12 +93,21 @@ pub(crate) async fn solve(
                 0.
             }
         })?;
-        let mut exact = position.vector(|_| Complex::default());
-        for mode in hamiltonian.eigenpairs()? {
-            let basis = mode.vector.map(|&v| Complex::new(v, 0.));
-            let weight = basis.inner(&initial)? * phase(-h * s.steps as Real * mode.value);
-            for i in position.indices() {
-                exact[i] += weight * mode.vector[i];
+        let mut exact = vec![Complex::default(); n];
+        for mode in (&hamiltonian)
+            .result_in(NEW_OBJ)
+            .symmetric_eigenpairs()?
+            .finish()
+        {
+            let basis = samples::<Real>(mode.vector);
+            let weight = basis
+                .iter()
+                .zip(&initial)
+                .map(|(&x, &z)| z * x)
+                .sum::<Complex>()
+                * phase(-h * s.steps as Real * mode.value.native());
+            for i in 0..n {
+                exact[i] += weight * basis[i];
             }
         }
         Some(exact)
@@ -77,23 +115,21 @@ pub(crate) async fn solve(
         None
     };
     // Strang splitting, V/2 then T in Fourier space then V/2 again.
-    let potential_half = x.map(|&q| {
-        phase(if (0.0..s.width).contains(&q) {
-            -s.height * h / 2.
-        } else {
-            0.
+    let potential_half: Vec<_> = x
+        .iter()
+        .map(|&q| {
+            phase(if (0.0..s.width).contains(&q) {
+                -s.height * h / 2.
+            } else {
+                0.
+            })
         })
-    });
-    let kinetic_step = energy.map(|&e| phase(-h * e));
-    let strang = [
-        Multiply(&potential_half),
-        Forward,
-        Multiply(&kinetic_step),
-        Inverse,
-        Multiply(&potential_half),
-    ];
-    let mut propagate =
-        spectral::Propagation::start(fields, ctx, initial, fourier.modes(), &strang)?;
+        .collect();
+    let kinetic_step: Vec<_> = energy.iter().map(|&e| phase(-h * e)).collect();
+    let potential = wave(&potential_half)?;
+    let kinetic = wave(&kinetic_step)?;
+    let mut state = wave(&initial)?;
+    let execution = placement(require_gpu);
     // The split step applies two transforms per step. Bound accumulated roundoff.
     let norm_limit = (4. * s.steps as Real * Real::EPSILON).clamp(1e-7, 0.01);
     d.add("norm_limit", norm_limit);
@@ -103,10 +139,25 @@ pub(crate) async fn solve(
         if t > 0 {
             progress().await;
         }
-        let wave = propagate.sample_after(t - previous)?;
+        for _ in previous..t {
+            (&mut state)
+                .result_in(SAME_OBJ)
+                .execute_on(execution)
+                .componentwise_multiplication(&potential, Pairing::ALIGNED)?
+                .execute_on(execution)
+                .fourier_transform(&fourier, Direction::Forward)?
+                .execute_on(execution)
+                .componentwise_multiplication(&kinetic, Pairing::ALIGNED)?
+                .execute_on(execution)
+                .fourier_transform(&fourier, Direction::Inverse)?
+                .execute_on(execution)
+                .componentwise_multiplication(&potential, Pairing::ALIGNED)?
+                .finish();
+        }
+        let wave = amplitudes::<Real>((&state).result_in(NEW_OBJ).copy()?.finish());
         previous = t;
         let (mut reflected, mut barrier, mut transmitted, mut edge) = (0., 0., 0., 0.);
-        for (&q, v) in x.paired(&wave)? {
+        for (&q, v) in x.iter().zip(&wave) {
             let w = v.norm_sqr();
             if q < 0. {
                 reflected += a * w;
@@ -131,20 +182,23 @@ pub(crate) async fn solve(
         if t == s.steps {
             if let Some(exact) = &reference {
                 let error = (a * wave
-                    .paired(exact)?
+                    .iter()
+                    .zip(exact)
                     .map(|(&z, &y)| (z - y).norm_sqr())
                     .sum::<Real>())
                 .sqrt();
                 d.add("eigenmode_error", error);
             }
-            let outgoing = position.vector(|i| {
-                if x[i] >= s.width {
-                    wave[i]
-                } else {
-                    Complex::default()
-                }
-            });
-            let transmitted = fourier.forward(outgoing)?;
+            let outgoing: Vec<_> = (0..n)
+                .map(|i| {
+                    if x[i] >= s.width {
+                        wave[i]
+                    } else {
+                        Complex::default()
+                    }
+                })
+                .collect();
+            let transmitted = transform(&fourier, &outgoing, Direction::Forward)?;
             d.add(
                 "outgoing_above_barrier",
                 transmitted
@@ -155,12 +209,13 @@ pub(crate) async fn solve(
                     .sum(),
             );
             if s.height == 0. {
-                let free = fourier
-                    .modes()
-                    .vector(|i| spec[i] * phase(-h * t as Real * energy[i]));
-                let exact = fourier.inverse(free)?;
+                let free: Vec<_> = (0..n)
+                    .map(|i| spec[i] * phase(-h * t as Real * energy[i]))
+                    .collect();
+                let exact = transform(&fourier, &free, Direction::Inverse)?;
                 let err = (a * wave
-                    .paired(&exact)?
+                    .iter()
+                    .zip(&exact)
                     .map(|(z, y)| (*z - y).norm_sqr())
                     .sum::<Real>())
                 .sqrt();

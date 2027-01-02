@@ -2,11 +2,13 @@
 
 import json
 import tempfile
+import struct
 import unittest
 import hashlib
 from pathlib import Path
 
 from verify_campaigns import verify_placement
+from compare_migration import normalize
 from compare import check_design, check_plans, check_summary, checkpoint_content, difference, packet_tolerance
 
 
@@ -16,6 +18,103 @@ def checkpoint(wire, key=b"state"):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_migration_retains_oscillator_coordinates(self):
+        def before():
+            state = struct.pack("<Qdd", 200, 0.5, -0.25)
+            return dict(conditions=dict(parameters={}, restart=dict(checkpoint=state)))
+
+        def after(velocity):
+            state = dict(revision=3, iteration=200, precision="Double",
+                         parameters={}, coordinates=[0.5, velocity])
+            return dict(conditions=dict(parameters={}, restart=dict(checkpoint=json.dumps(state))),
+                        metrics=dict(transitions=400), recorded_iterations=400)
+
+        with self.assertRaisesRegex(ValueError, "restart state"):
+            normalize("harmonic-oscillator", before(), after(0.25))
+        normalize("harmonic-oscillator", before(), after(-0.25))
+
+    def test_migration_preserves_heat_profile_and_seed(self):
+        before = dict(parameters=dict(mode="pulse"), seed=7)
+        after = dict(parameters=dict(mode=dict(profile="pulse")), seed=7)
+        normalize("heat-equation", before, after)
+        self.assertEqual(before, after)
+        with self.assertRaisesRegex(ValueError, "Different inputs"):
+            normalize("heat-equation", before, dict(parameters=dict(mode=dict(profile="pulse")), seed=8))
+
+    def test_wishbone_counts_full_split_steps(self):
+        usage = dict(provider="wishbone", placement="gpu", device="cuda:0", gpu_steps=3,
+                     gpu_dispatches=15, required_gpu_steps=True,
+                     gpu_operations={"fourier_transform": 6, "componentwise_multiplication": 9})
+        row = dict(usage=usage, parameters={"steps": 3})
+        check_plans(usage, "free")
+        verify_placement("quantum-tunneling", "free", row)
+        usage["gpu_operations"]["componentwise_multiplication"] = 8
+        with self.assertRaises(ValueError):
+            verify_placement("quantum-tunneling", "free", row)
+        with self.assertRaises(ValueError):
+            check_plans(usage, "free")
+
+    def test_cpu_reference_may_use_same_binary_as_mixed(self):
+        execution = dict(mode="Cpu", cuda_build=True, devices=[], fallback=[],
+                         gpu_steps=0, trajectories=1, trajectories_with_gpu_steps=0)
+        usage = dict(precision="f64", mode="Cpu", device=None, fallback=None, provider="wishbone",
+                     placement="cpu", gpu_steps=0, gpu_stage="spring force", host_operations=7,
+                     gpu_dispatches=0, gpu_operations={}, required_gpu_steps=False)
+        summary = dict(precision="f64", execution=execution, series=[dict(usage=usage)])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test-summary.json"
+            path.write_text(json.dumps(summary))
+            self.assertEqual(check_summary(path, False)[1], 0)
+            usage.update(host_operations=0)
+            path.write_text(json.dumps(summary))
+            with self.assertRaisesRegex(ValueError, "host operation"):
+                check_summary(path, False)
+            usage.update(host_operations=7, gpu_dispatches=1, gpu_operations={"scalar_multiplication": 1})
+            path.write_text(json.dumps(summary))
+            with self.assertRaises(ValueError):
+                check_summary(path, False)
+
+    def test_convergence_checks_the_complete_recorded_trajectory(self):
+        usage = dict(provider="wishbone", placement="mixed", device="cuda:0", gpu_steps=1600,
+                     host_operations=9600, required_gpu_steps=True, fallback=None,
+                     gpu_dispatches=1600, gpu_stage="spring force",
+                     gpu_operations={"scalar_multiplication": 1600})
+        row = dict(conditions=dict(usage=usage, parameters={}), recorded_iterations=1600,
+                   metrics={"transitions": 400})
+        verify_placement("harmonic-oscillator", "convergence", row)
+        usage.update(gpu_steps=400, gpu_dispatches=400, gpu_operations={"scalar_multiplication": 400})
+        with self.assertRaises(ValueError):
+            verify_placement("harmonic-oscillator", "convergence", row)
+
+    def test_mixed_work_requires_host_and_all_batches(self):
+        usage = dict(provider="wishbone", placement="mixed", device="cuda:0", gpu_steps=2,
+                     host_operations=3, required_gpu_steps=True, fallback=None,
+                     gpu_dispatches=2, gpu_stage="moment batch",
+                     gpu_operations={"componentwise_multiplication": 2})
+        row = dict(usage=usage, parameters={"exact": False, "sweeps": 257})
+        verify_placement("ising", "scaling", row)
+        for change in [dict(host_operations=0), dict(gpu_steps=1), dict(required_gpu_steps=False),
+                       dict(gpu_operations={"componentwise_multiplication": 1}), dict(device=None)]:
+            with self.assertRaises(ValueError):
+                verify_placement("ising", "scaling", {**row, "usage": {**usage, **change}})
+
+    def test_chain_requires_an_ordered_drift_on_every_step(self):
+        def verify(operations):
+            usage = dict(provider="wishbone", placement="mixed", device="cuda:0",
+                         gpu_steps=3, host_operations=2, required_gpu_steps=True,
+                         gpu_dispatches=sum(operations.values()), gpu_stage="chain update",
+                         gpu_operations=operations, fallback=None)
+            check_plans(usage, "pulse")
+            verify_placement("coupled-chain", "pulse", dict(usage=usage, parameters={"steps": 3}))
+
+        expected = dict(stencil=3, componentwise_addition=3, linear_combination=3)
+        verify(expected)
+        for operation in expected:
+            with self.assertRaisesRegex(ValueError, "Incomplete mixed execution"):
+                verify({**expected, operation: 2})
+        with self.assertRaisesRegex(ValueError, "Incomplete mixed execution"):
+            verify(dict(stencil=3, scalar_multiplication=3, componentwise_addition=6))
+
     def test_experiment_and_measurement_domains_survive_export(self):
         design = dict(analysis_precision="f64", quantities={"T": {"unit": "probability"}})
         row = dict(counts={"n": 7}, metrics={"n": 7.}, flags={"target_met": False},

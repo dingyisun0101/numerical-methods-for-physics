@@ -4,9 +4,6 @@ use serde::{Deserialize, Serialize};
 
 /// Authored inputs and serialized observations use a common interchange type.
 pub type Reporting = f64;
-pub(crate) fn report(value: impl Into<Reporting>) -> Reporting {
-    value.into()
-}
 
 /// Forward Euler uses the old velocity. Symplectic Euler kicks before drifting.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -31,24 +28,22 @@ pub enum Equation {
     Displacement,
 }
 
-staged_physics::compute::parameters! {
-    /// Initial velocity is zero in both geometries.
-    #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Parameters {
-        /// Moving mass.
-        pub mass: Real,
-        /// Spring constant in mass per time squared.
-        pub stiffness: Real,
-        /// Initial positive offset from equilibrium.
-        pub amplitude: Real,
-        /// Physical time per transition.
-        pub step: Real,
-        /// Which discrete update to compare.
-        pub method: Method,
-        /// Coordinates and force policy.
-        pub equation: Equation,
-    }
+/// Initial velocity is zero in both geometries.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Parameters {
+    /// Moving mass.
+    pub mass: Reporting,
+    /// Spring constant in mass per time squared.
+    pub stiffness: Reporting,
+    /// Initial positive offset from equilibrium.
+    pub amplitude: Reporting,
+    /// Physical time per transition.
+    pub step: Reporting,
+    /// Which discrete update to compare.
+    pub method: Method,
+    /// Coordinates and force policy.
+    pub equation: Equation,
 }
 
 impl Parameters {

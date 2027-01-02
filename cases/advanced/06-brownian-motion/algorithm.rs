@@ -1,66 +1,30 @@
-use staged_math::random::{Draws, Normal, Purpose};
-use staged_physics::BathStep;
-
-#[derive(Clone)]
-struct Ensemble {
-    position: Vector<Real>,
-    thermal: Vector<Real>,
-    cold: Vector<Real>,
-}
-
-struct Sample {
-    corr: Real,
-    msd: Real,
-    cold: Real,
-}
-
-impl Ensemble {
-    fn sample(&self, initial: &Vector<Real>) -> Result<Sample> {
-        let n = Natural::count(initial.len()).exact::<Real>()?;
-        Ok(Sample {
-            corr: initial.dot(&self.thermal)? / n,
-            msd: self.position.norm_squared() / n,
-            cold: self.cold.norm_squared() / n,
-        })
-    }
-
-    fn evolve(
-        &self,
-        next: &mut Self,
-        bath: BathStep<Real>,
-        step: Real,
-        draws: Draws,
-    ) -> Result<()> {
-        let (equilibrium, from_rest) = draws.split(self.position.axis())?;
-        bath.propose(&self.thermal, &mut next.thermal, equilibrium)?;
-        bath.propose(&self.cold, &mut next.cold, from_rest)?;
-        for i in self.position.axis().indices() {
-            next.position[i] = self.position[i] + step * (self.thermal[i] + next.thermal[i]) / 2.;
-        }
-        Ok(())
-    }
-}
-
+use wishbone_physics::{
+    Mass, TimeStep,
+    thermal::{Bath, FrictionRate, ThermalEnergy},
+};
 /// Compute one result, yielding between complete numerical blocks.
 pub(crate) async fn solve(
     s: &Settings<Real>,
-    fields: Fields,
     seed: u64,
+    gpu: bool,
     mut progress: impl AsyncFnMut(),
 ) -> Result<Data> {
     let n = s.n;
     let h = s.step;
-    let random = rng(seed);
-    let bath = LangevinBath::new(FrictionRate(s.gamma), ThermalEnergy(s.temperature))?
-        .velocity_step(Mass(1.), TimeStep(h))?;
-    let particles = Axis::named("particle", n)?;
-    let draw = random.draws(Purpose::fixed("thermal equilibrium", 1), 0);
-    let initial = Normal::new(0., s.temperature.sqrt())?.sample(&particles, draw);
-    let mut state = fields.state(Ensemble {
-        position: particles.vector(|_| 0.),
-        thermal: initial.clone(),
-        cold: particles.vector(|_| 0.),
-    });
+    let random = rng(seed)?;
+    let bath = Bath::<DType> {
+        rate: FrictionRate::new(s.gamma.scalar())?,
+        energy: ThermalEnergy::new(s.temperature.scalar())?,
+    }
+    .velocity_step(
+        Mass::new((1. as Real).scalar())?,
+        TimeStep::new(h.scalar())?,
+    )?;
+    let (decay, sigma) = (bath.decay.native(), bath.deviation.native());
+    let initial = normal(&random, 1, 0, n, 1, s.temperature.sqrt())?;
+    let mut position = vec![0.; n];
+    let mut thermal = initial.clone();
+    let mut from_rest = vec![0.; n];
     let mut d = Data::default();
     let mut integral = 0.;
     let mut last = 0.;
@@ -70,11 +34,33 @@ pub(crate) async fn solve(
             progress().await;
         }
         if t > 0 {
-            let draws = random.draws(Purpose::fixed("Langevin bath", 2), t - 1);
-            state.advance(|old, next| old.evolve(next, bath, h, draws))?;
+            let noise = normal(
+                &random,
+                2,
+                t - 1,
+                n.checked_mul(2).ok_or("particle count overflow")?,
+                1,
+                1. as Real,
+            )?;
+            let impulses = scaled(&noise, sigma, gpu)?;
+            let (warm, cold) = impulses.split_at(n);
+            for i in 0..n {
+                let velocity = thermal[i] * decay + warm[i];
+                position[i] += h * (thermal[i] + velocity) / 2.;
+                thermal[i] = velocity;
+                from_rest[i] = from_rest[i] * decay + cold[i];
+            }
         }
         let time = t as Real * h;
-        let Sample { corr, msd, cold } = state.current().sample(&initial)?;
+        let norm = |v: &[Real]| v.iter().map(|x| x * x).sum::<Real>() / n as Real;
+        let corr = initial
+            .iter()
+            .zip(&thermal)
+            .map(|(x, v)| x * v)
+            .sum::<Real>()
+            / n as Real;
+        let msd = norm(&position);
+        let cold = norm(&from_rest);
         if t > 0 && time * s.gamma <= 5. {
             integral += (last + corr) * h / 2.;
         }
@@ -121,7 +107,7 @@ pub(crate) async fn solve(
         .collect::<Points>())
     .ok_or("no relaxation window")?
     .slope;
-    let mut hist = Axis::named("standardized speed bin", 32)?.vector(|_| 0.);
+    let mut hist = [0.; 32];
     for &v in &initial {
         let k = (v / s.temperature.sqrt() + 4.) * 4.;
         if (0.0..32.).contains(&k) {

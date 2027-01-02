@@ -28,7 +28,7 @@ The equilibration loop can rescale velocities. Its final state is the first
 sample of the production loop, where velocity Verlet advances the isolated
 fluid without rescaling. The energy drift diagnostic uses production samples.
 
-The solver keeps unwrapped coordinates for transport. `PeriodicCell` checks particle and Cartesian axes and visits each neighboring pair once. `PairValue` stores the potential and outward radial force. The force shift subtracts the tangent at the cutoff. Each interaction contributes to both particle forces, the potential and the virial. The staged-physics kick and drift maps advance the state.
+The solver keeps unwrapped coordinates for transport. Wishbone’s `Cartesian::visit_neighbors` visits each unordered neighboring pair once. Both force and radial distribution calculations use `PairSelection::All` with their own cutoffs. Wishbone chooses the search strategy and returns contacts in stable endpoint order. The model evaluates its potential and outward radial force. The force shift subtracts the tangent at the cutoff. Each interaction contributes to both particle forces, the potential and the virial. The velocity Verlet step applies the half kicks before and after a full drift.
 
 Particles start on a simple cubic grid. During warmup the code rescales velocities every 20 steps, then removes thermal control. Production samples are five steps apart. `structure` averages the three axial wave vectors at each sampled magnitude. `transport` varies particle count and seed. Its displacement fit uses the latter half of the lag interval and its correlation integral stops at half the production duration. Both have shorter-window checks. The seed-based standard errors do not include finite-box bias.
 

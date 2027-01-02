@@ -33,6 +33,8 @@ Explore measured results for all ten models and eleven scientific objectives. Ea
 
 ## Measurement history
 
+The archived Wishbone `4695c8d` [quick comparisons](../docs/verification.md#quick-campaign-verification-with-required-mixed-execution) cover all 11 campaigns with required mixed execution. The [single-precision](reference/wishbone-4695c8d-quick-f32.json) and [double-precision](reference/wishbone-4695c8d-quick-f64.json) records give host operations and GPU dispatches for both policies. The full CPU examples above retain their original sources.
+
 The [Workflow 0.23 full comparison](reference/workflow-023-full-f64.json) identifies the CPU runs behind these samples and their paired CUDA-enabled runs. The [quick comparison](reference/workflow-023-quick-f64.json) covers the smaller systems in the model guides. The single-precision [full](reference/workflow-023-full-f32.json) and [quick](reference/workflow-023-quick-f32.json) records cover the same studies. See the [measurement checks](../docs/verification.md#scientific-values-and-study-design) and [precision limits](../docs/verification.md#interpretation).
 
 The [ownership refactor checks](../docs/verification.md#checking-the-ownership-refactor) document the earlier shared input records, stencils and direct solvers. The single-precision empty-box comparison includes an independent discrete-spectrum check.

@@ -1,7 +1,6 @@
 //! Independent references, limiting regimes and deterministic reproducibility.
 use physics_models::*;
 use serde_json::json;
-use staged_math::compute::{ExecutionContext, Precision};
 
 fn check_single(data: &Data) -> Result<()> {
     data.validate()?;
@@ -32,12 +31,12 @@ macro_rules! trial {
     (async $module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
-        let single = ExecutionContext::declare().with_precision(Precision::Single);
+        let single = Execution::standalone(Precision::Single)?;
         check_single(&finish($module::solve(&p, 342_109, &single, async || {}))?)?;
         let row = finish($module::solve(
             &p,
             342_109,
-            &ExecutionContext::declare(),
+            &Execution::standalone(Precision::Double)?,
             async || {},
         ))?;
         row.validate()?;
@@ -46,9 +45,9 @@ macro_rules! trial {
     ($module:ident,$settings:expr) => {{
         let p: $module::Settings = serde_json::from_value($settings)?;
         p.validate()?;
-        let single = ExecutionContext::declare().with_precision(Precision::Single);
+        let single = Execution::standalone(Precision::Single)?;
         check_single(&$module::solve(&p, 342_109, &single)?)?;
-        let row = $module::solve(&p, 342_109, &ExecutionContext::declare())?;
+        let row = $module::solve(&p, 342_109, &Execution::standalone(Precision::Double)?)?;
         row.validate()?;
         row
     }};
@@ -77,14 +76,14 @@ fn alternating_and_pulse_limits() -> Result<()> {
     for (ratio, expected) in [(0.45, -0.8), (0.55, -1.2)] {
         let d = trial!(
             heat_equation,
-            json!({"n":32,"length":16.,"ratio":ratio,"mode":16,"steps":16,"method":"forward"})
+            json!({"n":32,"length":16.,"ratio":ratio,"mode":{"mode":16},"steps":16,"method":"forward"})
         );
         assert!(d["field_error"] < 1e-10);
         assert!((d["one_step"] - expected).abs() < 1e-12);
     }
     let d = trial!(
         heat_equation,
-        json!({"n":64,"length":16.,"ratio":0.2,"mode":"pulse","steps":15,"method":"exact"})
+        json!({"n":64,"length":16.,"ratio":0.2,"mode":{"profile":"pulse"},"steps":15,"method":"exact"})
     );
     assert!(!d.values.contains_key("expected") && !d.values.contains_key("rate"));
     assert!((d["D"] - 1.).abs() < 1e-8);
@@ -108,7 +107,7 @@ fn free_packet_phase_and_box_transfer() -> Result<()> {
 
 #[test]
 fn single_precision_box_modes_match_the_discrete_dirichlet_spectrum() -> Result<()> {
-    let ctx = ExecutionContext::declare().with_precision(Precision::Single);
+    let ctx = Execution::standalone(Precision::Single)?;
     // Exercise non-binary grid spacings as well as exactly representable ones.
     for n in [31, 63] {
         for length in [6., 7.1, 8., 10., 12.] {
@@ -139,7 +138,7 @@ fn fine_well_resolves_parity_and_transfer_in_single_precision() -> Result<()> {
     let p: quantum_wells::Settings = serde_json::from_value(json!({
         "n":511, "length":8., "height":1., "width":1., "steps":16000, "step":0.04
     }))?;
-    let ctx = ExecutionContext::declare().with_precision(Precision::Single);
+    let ctx = Execution::standalone(Precision::Single)?;
     let row = quantum_wells::solve(&p, 0, &ctx)?;
     assert!(row["gap"] > 100. * row["residual"]);
     assert!(row["parity_0"] > 0.99 && row["parity_1"] < -0.99);
@@ -245,6 +244,7 @@ fn periodic_barrier_has_second_order_phase_accuracy() -> Result<()> {
 /// critical value should enter a fit, even when jackknife resampling is enabled.
 #[test]
 fn scaling_recovers_unconstrained_exponents() -> Result<()> {
+    Execution::standalone(Precision::Double)?;
     let mut rows = vec![];
     let (tc, nu, beta, gamma) = (2.37, 1.25, 0.21, 1.43);
     for l in [6_f64, 8., 12., 16., 24.] {
@@ -296,6 +296,7 @@ fn scaling_recovers_unconstrained_exponents() -> Result<()> {
 
 #[test]
 fn field_estimator_pairs_opposite_signs() -> Result<()> {
+    Execution::standalone(Precision::Double)?;
     let mut rows = vec![];
     for h in [-0.2_f64, -0.1, -0.05, 0.05, 0.1, 0.2] {
         let mut row = Data::default();
@@ -338,7 +339,7 @@ fn dropping_a_suspended_ensemble_preserves_the_seeded_result() -> Result<()> {
         "n": 256, "steps": 150, "step": 0.1, "gamma": 1., "temperature": 1., "replica": 0
     }))?;
     p.validate()?;
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     let solve = || brownian_motion::solve(&p, 123, &ctx, async || {});
     let reference = finish(solve())?;
     {
@@ -361,6 +362,7 @@ fn dropping_a_suspended_ensemble_preserves_the_seeded_result() -> Result<()> {
 
 #[test]
 fn resolution_changes_do_not_create_scaling_experiments() -> Result<()> {
+    Execution::standalone(Precision::Double)?;
     let rows: Vec<_> = (0..24)
         .map(|i| {
             let mut row = Data::default();
@@ -398,10 +400,10 @@ fn resolution_changes_do_not_create_scaling_experiments() -> Result<()> {
 #[test]
 fn singular_or_undefined_inputs_are_reported() -> Result<()> {
     let uniform: heat_equation::Settings = serde_json::from_value(json!({
-        "n":64,"length":16.,"ratio":0.2,"mode":0,"steps":15,"method":"exact"
+        "n":64,"length":16.,"ratio":0.2,"mode":{"mode":0},"steps":15,"method":"exact"
     }))?;
     assert!(uniform.validate().is_err());
-    let single = ExecutionContext::declare().with_precision(Precision::Single);
+    let single = Execution::standalone(Precision::Single)?;
     let orbit: kepler::Settings = serde_json::from_value(json!({
         "axis":1.,"e":0.99999999999,"step":0.01,"steps":300,"method":"verlet"
     }))?;

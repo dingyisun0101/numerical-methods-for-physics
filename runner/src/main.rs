@@ -13,6 +13,18 @@ use std::path::Path;
 
 fn main() -> UnitResult {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    // Standalone analysis processes do not receive a simulation task grant.
+    if matches!(
+        args.first().map(String::as_str),
+        Some(
+            "--analyze-oscillator"
+                | "--analyze-study"
+                | "--brownian-displacement"
+                | "--brownian-velocity"
+        )
+    ) {
+        wishbone::prelude::Runtime::DEFAULT.start()?;
+    }
     match args.first().map(String::as_str) {
         Some("--analyze-oscillator") => report::analyze(),
         Some("--brownian-displacement") => {

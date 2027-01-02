@@ -8,7 +8,9 @@
         0.55
       ]
     },
-    "mode": 256,
+    "mode": {
+      "mode": 256
+    },
     "steps": 40,
     "method": "forward"
   },

@@ -1,0 +1,144 @@
+[
+  {
+    "model": "coupled-chain",
+    "product": "pulse",
+    "precision": "f32",
+    "trajectories": 1,
+    "gpu_steps": 768,
+    "gpu_dispatches": 3072,
+    "host_operations": 395,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0,
+    "cpu_limits": [
+      1,
+      4
+    ],
+    "cpu_max_absolute_difference": 0
+  },
+  {
+    "model": "coupled-chain",
+    "product": "pulse",
+    "precision": "f64",
+    "trajectories": 1,
+    "gpu_steps": 768,
+    "gpu_dispatches": 3072,
+    "host_operations": 395,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0,
+    "cpu_limits": [
+      1,
+      4
+    ],
+    "cpu_max_absolute_difference": 0
+  },
+  {
+    "model": "heat-equation",
+    "product": "cooling",
+    "precision": "f32",
+    "trajectories": 3,
+    "gpu_steps": 192,
+    "gpu_dispatches": 192,
+    "host_operations": 868,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "heat-equation",
+    "product": "cooling",
+    "precision": "f64",
+    "trajectories": 3,
+    "gpu_steps": 192,
+    "gpu_dispatches": 192,
+    "host_operations": 868,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-14915577096469409718",
+    "precision": "f32",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-15877125456079671685",
+    "precision": "f32",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-9746287020644123038",
+    "precision": "f32",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-14915577096469409718",
+    "precision": "f64",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-15877125456079671685",
+    "precision": "f64",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "brownian-motion",
+    "product": "crossover-9746287020644123038",
+    "precision": "f64",
+    "trajectories": 1,
+    "gpu_steps": 400,
+    "gpu_dispatches": 400,
+    "host_operations": 824,
+    "max_absolute_difference": 0,
+    "packet_tolerance": 0.0
+  },
+  {
+    "model": "quantum-tunneling",
+    "product": "free-spectrum",
+    "precision": "f32",
+    "trajectories": 1,
+    "gpu_steps": 128,
+    "gpu_dispatches": 640,
+    "host_operations": 315,
+    "max_absolute_difference": 1.989551219594432e-05,
+    "packet_tolerance": 6.103515625e-05
+  },
+  {
+    "model": "quantum-tunneling",
+    "product": "free-spectrum",
+    "precision": "f64",
+    "trajectories": 1,
+    "gpu_steps": 128,
+    "gpu_dispatches": 640,
+    "host_operations": 315,
+    "max_absolute_difference": 1.762568147806599e-14,
+    "packet_tolerance": 0.0
+  }
+]

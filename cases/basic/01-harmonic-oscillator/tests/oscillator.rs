@@ -1,44 +1,5 @@
 //! Independent discrete identities and comparison to the continuous initial-value problem.
-use harmonic_oscillator::{Equation, Method, Oscillator as Definition, Parameters, Result, Sample};
-use staged_physics::compute::{CheckpointSchema, ExecutionContext, Run};
-
-/// Exercise the standalone execution path without importing the study runner.
-struct Oscillator {
-    definition: Definition,
-    run: Run,
-    schema: CheckpointSchema,
-}
-impl Oscillator {
-    fn start(p: Parameters, ctx: &ExecutionContext) -> Result<Self> {
-        let definition = Definition::resolve(p, ctx)?;
-        let plan = definition.simulation.program.prepare(ctx)?;
-        let schema = definition.schema(&plan)?;
-        let run = plan.instantiate(&definition.simulation.inputs)?;
-        Ok(Self {
-            definition,
-            run,
-            schema,
-        })
-    }
-    fn restore(p: Parameters, ctx: &ExecutionContext, bytes: &[u8]) -> Result<Self> {
-        let mut saved = Self::start(p, ctx)?;
-        saved.run.restore(&saved.schema.import(bytes)?)?;
-        Ok(saved)
-    }
-    fn checkpoint(&self) -> Result<Vec<u8>> {
-        Ok(self.schema.export(&self.run.checkpoint()?)?)
-    }
-    fn iteration(&self) -> u64 {
-        self.run.completed_steps()
-    }
-    fn advance(&mut self) -> Result<()> {
-        self.definition.check_step(&self.run)?;
-        Ok(self.run.execute()?)
-    }
-    fn sample(&self) -> Result<Sample> {
-        self.definition.sample(&self.run)
-    }
-}
+use harmonic_oscillator::{Equation, Execution, Method, Oscillator, Parameters, Precision, Result};
 
 /// Dimensionless unit scales. An exact binary amplitude isolates arithmetic order.
 fn base(method: Method, step: f64) -> Parameters {
@@ -54,7 +15,7 @@ fn base(method: Method, step: f64) -> Parameters {
 
 #[test]
 fn exact_first_kick_and_drift_in_both_geometries() -> Result<()> {
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     for (method, q) in [(Method::Forward, 0.125), (Method::Symplectic, 0.109375)] {
         for equation in [
             Equation::Anchored { rest_length: 1. },
@@ -79,7 +40,7 @@ fn exact_first_kick_and_drift_in_both_geometries() -> Result<()> {
 
 #[test]
 fn check_forward_growth_and_symplectic_quadratic_invariant() -> Result<()> {
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     for method in [Method::Forward, Method::Symplectic] {
         let p = base(method, 0.025);
         let mut run = Oscillator::start(p, &ctx)?;
@@ -101,7 +62,7 @@ fn check_forward_growth_and_symplectic_quadratic_invariant() -> Result<()> {
 
 #[test]
 fn joint_error_is_first_order_at_fixed_time() -> Result<()> {
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     for method in [Method::Forward, Method::Symplectic] {
         let mut errors = Vec::new();
         for steps in [80, 160, 320] {
@@ -122,7 +83,7 @@ fn joint_error_is_first_order_at_fixed_time() -> Result<()> {
 
 #[test]
 fn invalid_scales_and_anchor_crossing_do_not_advance() -> Result<()> {
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     let p = base(Method::Forward, 1.);
     for bad in [
         Parameters { mass: 0., ..p },
@@ -160,7 +121,7 @@ fn invalid_scales_and_anchor_crossing_do_not_advance() -> Result<()> {
 
 #[test]
 fn serialized_restart_matches_continuous_state_and_checks_revision() -> Result<()> {
-    let ctx = ExecutionContext::declare();
+    let ctx = Execution::standalone(Precision::Double)?;
     for method in [Method::Forward, Method::Symplectic] {
         let p = base(method, 0.05);
         let mut run = Oscillator::start(p, &ctx)?;
@@ -186,9 +147,8 @@ fn serialized_restart_matches_continuous_state_and_checks_revision() -> Result<(
 
 #[test]
 fn precision_changes_the_update_and_is_part_of_restart_compatibility() -> Result<()> {
-    use staged_physics::compute::Precision;
-    let narrow = ExecutionContext::declare().with_precision(Precision::Single);
-    let wide = ExecutionContext::declare().with_precision(Precision::Double);
+    let narrow = Execution::standalone(Precision::Single)?;
+    let wide = Execution::standalone(Precision::Double)?;
     let p = base(Method::Symplectic, 0.03);
     let mut single = Oscillator::start(p, &narrow)?;
     let mut double = Oscillator::start(p, &wide)?;
@@ -209,17 +169,13 @@ fn precision_changes_the_update_and_is_part_of_restart_compatibility() -> Result
 
 #[test]
 fn unrepresentable_inputs_are_identified_before_start() -> Result<()> {
-    use staged_physics::compute::Precision;
-    let narrow = ExecutionContext::declare().with_precision(Precision::Single);
+    let narrow = Execution::standalone(Precision::Single)?;
     let p = base(Method::Forward, 1e-60);
     p.validate()?;
-    let error = Definition::resolve(p, &narrow)
+    let error = Oscillator::start(p, &narrow)
         .err()
         .expect("step underflows");
     assert!(error.to_string().contains("step"));
-    Definition::resolve(
-        p,
-        &ExecutionContext::declare().with_precision(Precision::Double),
-    )?;
+    Oscillator::start(p, &Execution::standalone(Precision::Double)?)?;
     Ok(())
 }

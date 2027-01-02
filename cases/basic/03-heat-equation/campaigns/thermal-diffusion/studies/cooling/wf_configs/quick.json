@@ -3,7 +3,9 @@
     "n": 64,
     "length": 16,
     "ratio": 0.3,
-    "mode": 2,
+    "mode": {
+      "mode": 2
+    },
     "steps": 64,
     "method": {
       "$sweep": [

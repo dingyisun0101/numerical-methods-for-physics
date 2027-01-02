@@ -10,7 +10,7 @@ pub enum Method {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(rename_all = "lowercase")]
 pub enum Excitation {
     Mode(usize),
     Profile(Profile),
@@ -22,20 +22,29 @@ pub enum Profile {
     Pulse,
 }
 
-staged_math::compute::parameters! {
-    #[derive(Clone, Serialize, Deserialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct Settings {
-        n: usize,
-        length: Real,
-        ratio: Real,
-        mode: Excitation,
-        steps: usize,
-        method: Method,
-    }
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings<R = Input> {
+    n: usize,
+    length: R,
+    ratio: R,
+    mode: Excitation,
+    steps: usize,
+    method: Method,
 }
 
 impl Settings {
+    fn resolve<R: Binary>(&self) -> Result<Settings<R>> {
+        Ok(Settings {
+            n: self.n,
+            length: convert("length", self.length)?,
+            ratio: convert("ratio", self.ratio)?,
+            mode: self.mode,
+            steps: self.steps,
+            method: self.method,
+        })
+    }
+
     pub fn validate(&self) -> Result<()> {
         require(
             (16..=1024).contains(&self.n)

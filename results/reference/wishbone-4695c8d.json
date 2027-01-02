@@ -1,0 +1,871 @@
+{
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "cpus": [
+    12,
+    13,
+    14,
+    15
+  ],
+  "sha256": {
+    "baseline-reference": "79142403e76e9e2105d0472ff97dbf2e15ae307e3813ede368f0f4ca40487d88",
+    "baseline-oscillator": "9c2b4985332259f4a4994520f8ec61c61332a8687e610b991304a13dbc7f5894",
+    "baseline-cuda": "1407d8b2f8ac789d67ba6f99f0e6ca29f69bd7cd520f1c822c14fe6299243d76",
+    "current-reference": "e9f746f83d7f14fdf388acb1bb0ae8c28b29d613ade374134adebc1427c3043e",
+    "current-oscillator": "111682963120968d032f014bf7ec11e45893801e0431404e5cf360d9e867aa87",
+    "current-cuda": "af6c29060a1d954a2fbd421af05bcebd521f47fd82792bdf6460b8c03f16a4dc"
+  },
+  "mixed": {
+    "coupled-chain": {
+      "milliseconds": {
+        "baseline": [
+          975.910525,
+          974.89802,
+          980.857296,
+          981.909204
+        ],
+        "current": [
+          1491.426827,
+          1497.980589,
+          1516.347414,
+          1497.330698
+        ]
+      },
+      "median_ratio": 1.5307,
+      "maximum_absolute_difference": 0,
+      "baseline": {
+        "gpu_steps": 3072
+      },
+      "current": {
+        "gpu_steps": 3072,
+        "gpu_dispatches": 12288,
+        "host_operations": 1547
+      },
+      "command": [
+        "run",
+        "coupled-chain",
+        "--study",
+        "pulse",
+        "--precision",
+        "f64"
+      ],
+      "baseline_policy": "--require-gpu"
+    },
+    "harmonic-oscillator": {
+      "milliseconds": {
+        "baseline": [
+          797.715929,
+          803.585555,
+          803.005192,
+          809.038444
+        ],
+        "current": [
+          1029.44638,
+          1044.941044,
+          1043.43474,
+          1038.784097
+        ]
+      },
+      "median_ratio": 1.296,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 1200,
+        "gpu_dispatches": 1200,
+        "host_operations": 7200
+      },
+      "command": [
+        "run",
+        "harmonic-oscillator",
+        "--study",
+        "phase",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "heat-equation": {
+      "milliseconds": {
+        "baseline": [
+          1041.673932,
+          1028.343694,
+          1028.575903,
+          1033.995267
+        ],
+        "current": [
+          1000.087967,
+          1000.946166,
+          994.637859,
+          983.041636
+        ]
+      },
+      "median_ratio": 0.9671,
+      "baseline": {
+        "gpu_steps": 40
+      },
+      "current": {
+        "gpu_steps": 40,
+        "gpu_dispatches": 40,
+        "host_operations": 140
+      },
+      "command": [
+        "run",
+        "heat-equation",
+        "--study",
+        "alternating",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-gpu"
+    },
+    "quantum-tunneling": {
+      "milliseconds": {
+        "baseline": [
+          1945.47168,
+          1937.099055,
+          1932.183257,
+          1958.067796
+        ],
+        "current": [
+          1945.927801,
+          1943.794078,
+          1944.619197,
+          1945.21066
+        ]
+      },
+      "median_ratio": 1.0019,
+      "baseline": {
+        "gpu_steps": 128
+      },
+      "current": {
+        "gpu_steps": 128,
+        "gpu_dispatches": 640,
+        "host_operations": 315
+      },
+      "command": [
+        "run",
+        "quantum-tunneling",
+        "--study",
+        "free-spectrum",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-gpu"
+    },
+    "quantum-wells": {
+      "milliseconds": {
+        "baseline": [
+          691.293893,
+          673.90837,
+          668.240763,
+          661.015351
+        ],
+        "current": [
+          1064.986921,
+          1052.296215,
+          1042.832876,
+          1023.990743
+        ]
+      },
+      "median_ratio": 1.561,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 1551,
+        "gpu_dispatches": 1551,
+        "host_operations": 15575
+      },
+      "command": [
+        "run",
+        "quantum-wells",
+        "--study",
+        "transfer",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "brownian-motion": {
+      "milliseconds": {
+        "baseline": [
+          1526.658585,
+          1524.472288,
+          1559.500894,
+          1516.353525
+        ],
+        "current": [
+          1703.916054,
+          1692.483531,
+          1648.695594,
+          1668.920263
+        ]
+      },
+      "median_ratio": 1.1017,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 1200,
+        "gpu_dispatches": 1200,
+        "host_operations": 2472
+      },
+      "command": [
+        "run",
+        "brownian-motion",
+        "--study",
+        "crossover",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "kepler": {
+      "milliseconds": {
+        "baseline": [
+          669.052436,
+          672.772714,
+          653.054396,
+          671.178675
+        ],
+        "current": [
+          996.055038,
+          984.548396,
+          995.384105,
+          995.075687
+        ]
+      },
+      "median_ratio": 1.4852,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 10,
+        "gpu_dispatches": 10,
+        "host_operations": 14
+      },
+      "command": [
+        "run",
+        "kepler",
+        "--study",
+        "ellipse",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "ising": {
+      "milliseconds": {
+        "baseline": [
+          1121.046691,
+          1102.688001,
+          1102.767162,
+          1115.361842
+        ],
+        "current": [
+          1074.7115,
+          1088.558481,
+          1081.625956,
+          1087.866299
+        ]
+      },
+      "median_ratio": 0.9781,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 768,
+        "gpu_dispatches": 768,
+        "host_operations": 903
+      },
+      "command": [
+        "run",
+        "ising",
+        "--study",
+        "enumeration",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "capacitor": {
+      "milliseconds": {
+        "baseline": [
+          660.42853,
+          680.564426,
+          666.400633,
+          663.91772
+        ],
+        "current": [
+          1009.303054,
+          1019.605367,
+          1009.695216,
+          1018.435648
+        ]
+      },
+      "median_ratio": 1.5245,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 112,
+        "gpu_dispatches": 224,
+        "host_operations": 340
+      },
+      "command": [
+        "run",
+        "capacitor",
+        "--study",
+        "uniform",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    },
+    "lennard-jones": {
+      "milliseconds": {
+        "baseline": [
+          1403.536019,
+          1408.644282,
+          1388.818584,
+          1387.409173
+        ],
+        "current": [
+          1724.764721,
+          1719.313981,
+          1688.003913,
+          1698.573683
+        ]
+      },
+      "median_ratio": 1.224,
+      "baseline": {
+        "gpu_steps": 0
+      },
+      "current": {
+        "gpu_steps": 2500,
+        "gpu_dispatches": 5000,
+        "host_operations": 7940
+      },
+      "command": [
+        "run",
+        "lennard-jones",
+        "--study",
+        "conservation",
+        "--precision",
+        "f64",
+        "--quick"
+      ],
+      "baseline_policy": "--require-device"
+    }
+  },
+  "cpu": {
+    "reference": {
+      "milliseconds": {
+        "baseline": [
+          527.865271,
+          527.791909,
+          527.332788,
+          527.141131,
+          528.520695,
+          527.416132,
+          527.807464,
+          527.760709
+        ],
+        "current": [
+          598.857138,
+          601.2267,
+          597.349735,
+          597.359607,
+          595.838031,
+          597.313487,
+          597.399283,
+          598.059926
+        ]
+      },
+      "median_ratio": 1.1319
+    },
+    "alternating_and_pulse_limits": {
+      "milliseconds": {
+        "baseline": [
+          1.039001,
+          0.980809,
+          0.927518,
+          0.957247,
+          0.914474,
+          0.975494,
+          0.945156,
+          0.992836
+        ],
+        "current": [
+          1.457461,
+          1.459455,
+          1.367468,
+          1.405213,
+          1.371336,
+          1.399186,
+          1.498313,
+          1.412458
+        ]
+      },
+      "median_ratio": 1.4579
+    },
+    "circular_and_eccentric_orbits": {
+      "milliseconds": {
+        "baseline": [
+          2.677327,
+          2.530259,
+          2.627198,
+          2.602585,
+          2.46405,
+          2.489397,
+          2.444757,
+          2.470214
+        ],
+        "current": [
+          1.696042,
+          1.800289,
+          1.74831,
+          1.86755,
+          1.687646,
+          1.808945,
+          1.64817,
+          1.833959
+        ]
+      },
+      "median_ratio": 0.7069
+    },
+    "discrete_harmonic_convergence": {
+      "milliseconds": {
+        "baseline": [
+          9.57644,
+          9.31747,
+          9.423429,
+          9.590191,
+          9.363885,
+          9.398712,
+          9.31172,
+          9.548993
+        ],
+        "current": [
+          13.070626,
+          12.812824,
+          12.843553,
+          13.148864,
+          13.059494,
+          12.950188,
+          13.016727,
+          13.13889
+        ]
+      },
+      "median_ratio": 1.3854
+    },
+    "dispersion_and_group_velocity": {
+      "milliseconds": {
+        "baseline": [
+          3.578277,
+          3.232154,
+          2.968216,
+          3.059856,
+          2.94059,
+          3.278978,
+          3.370711,
+          3.413007
+        ],
+        "current": [
+          14.863117,
+          15.00559,
+          14.802828,
+          14.841,
+          14.835548,
+          15.001556,
+          15.053973,
+          15.23492
+        ]
+      },
+      "median_ratio": 4.5867
+    },
+    "dropping_a_suspended_ensemble_preserves_the_seeded_result": {
+      "milliseconds": {
+        "baseline": [
+          6.207962,
+          6.277826,
+          6.123628,
+          6.246335,
+          6.149624,
+          6.148292,
+          6.05828,
+          6.371135
+        ],
+        "current": [
+          9.938372,
+          10.122654,
+          9.905629,
+          9.925447,
+          9.804139,
+          9.760109,
+          9.879145,
+          10.052264
+        ]
+      },
+      "median_ratio": 1.6048
+    },
+    "equilibrium_ensemble_and_reproducibility": {
+      "milliseconds": {
+        "baseline": [
+          63.055544,
+          62.864084,
+          62.719545,
+          63.009195,
+          62.962209,
+          62.78317,
+          62.673802,
+          62.915473
+        ],
+        "current": [
+          121.811386,
+          121.878238,
+          122.00355,
+          122.116448,
+          122.163412,
+          122.053232,
+          122.055225,
+          122.144005
+        ]
+      },
+      "median_ratio": 1.9408
+    },
+    "exact_ising_high_temperature_limit": {
+      "milliseconds": {
+        "baseline": [
+          120.99678,
+          121.099731,
+          121.234494,
+          121.021032,
+          120.774886,
+          121.107976,
+          120.956491,
+          121.097924
+        ],
+        "current": [
+          28.773256,
+          28.755995,
+          28.904371,
+          28.745572,
+          28.83252,
+          28.697421,
+          28.803693,
+          28.635879
+        ]
+      },
+      "median_ratio": 0.2376
+    },
+    "field_estimator_pairs_opposite_signs": {
+      "milliseconds": {
+        "baseline": [
+          0.738096,
+          0.685578,
+          0.628717,
+          0.659554,
+          0.618533,
+          0.678794,
+          0.624262,
+          0.666822
+        ],
+        "current": [
+          0.993906,
+          0.925441,
+          0.85221,
+          0.907331,
+          0.850321,
+          0.86913,
+          0.82167,
+          0.882901
+        ]
+      },
+      "median_ratio": 1.3209
+    },
+    "fine_well_resolves_parity_and_transfer_in_single_precision": {
+      "milliseconds": {
+        "baseline": [
+          140.579383,
+          140.715363,
+          140.300048,
+          140.83722,
+          140.600156,
+          140.850129,
+          140.381219,
+          140.271602
+        ],
+        "current": [
+          175.690072,
+          174.981153,
+          175.095584,
+          176.569183,
+          177.255307,
+          176.826567,
+          176.855565,
+          175.941903
+        ]
+      },
+      "median_ratio": 1.2537
+    },
+    "fluid_momentum_energy_and_origin": {
+      "milliseconds": {
+        "baseline": [
+          16.484829,
+          16.240156,
+          16.029958,
+          16.066779,
+          15.96566,
+          16.546179,
+          16.342417,
+          16.366271
+        ],
+        "current": [
+          17.790148,
+          17.845679,
+          17.743768,
+          17.731392,
+          17.789893,
+          18.027674,
+          18.166812,
+          18.171759
+        ]
+      },
+      "median_ratio": 1.0937
+    },
+    "free_packet_phase_and_box_transfer": {
+      "milliseconds": {
+        "baseline": [
+          2.726592,
+          2.778261,
+          2.495415,
+          2.917295,
+          2.450547,
+          2.562461,
+          2.422445,
+          2.638093
+        ],
+        "current": [
+          4.690725,
+          4.731865,
+          4.743939,
+          4.62223,
+          4.656421,
+          4.588086,
+          4.577542,
+          4.53294
+        ]
+      },
+      "median_ratio": 1.7842
+    },
+    "periodic_barrier_has_second_order_phase_accuracy": {
+      "milliseconds": {
+        "baseline": [
+          7.257472,
+          7.378528,
+          7.423137,
+          7.170341,
+          7.110104,
+          7.228594,
+          7.134776,
+          7.348381
+        ],
+        "current": [
+          10.331363,
+          10.257459,
+          10.259094,
+          10.388455,
+          10.369431,
+          10.150379,
+          10.295563,
+          10.474275
+        ]
+      },
+      "median_ratio": 1.4239
+    },
+    "resolution_changes_do_not_create_scaling_experiments": {
+      "milliseconds": {
+        "baseline": [
+          0.807286,
+          0.777699,
+          0.701124,
+          0.737946,
+          0.683295,
+          0.7394,
+          0.652366,
+          0.693351
+        ],
+        "current": [
+          1.248369,
+          0.994339,
+          1.003952,
+          0.981633,
+          0.970419,
+          0.991013,
+          0.900041,
+          0.917212
+        ]
+      },
+      "median_ratio": 1.3708
+    },
+    "sampled_ising_matches_small_lattice_boltzmann_sum": {
+      "milliseconds": {
+        "baseline": [
+          132.41858,
+          132.245216,
+          131.968989,
+          132.222311,
+          132.226317,
+          132.145313,
+          132.391047,
+          132.364239
+        ],
+        "current": [
+          138.382931,
+          136.827182,
+          136.729941,
+          136.766248,
+          136.755911,
+          136.939364,
+          137.012368,
+          138.945123
+        ]
+      },
+      "median_ratio": 1.0351
+    },
+    "saturated_spins_have_no_measurable_correlation_time": {
+      "milliseconds": {
+        "baseline": [
+          0.774936,
+          0.759111,
+          0.702164,
+          0.745541,
+          0.694249,
+          0.723118,
+          0.69354,
+          0.727423
+        ],
+        "current": [
+          1.464016,
+          1.426735,
+          1.3389,
+          1.356519,
+          1.325017,
+          1.344965,
+          1.313692,
+          1.38052
+        ]
+      },
+      "median_ratio": 1.8624
+    },
+    "scaling_recovers_unconstrained_exponents": {
+      "milliseconds": {
+        "baseline": [
+          2.549785,
+          2.550783,
+          2.441223,
+          2.470598,
+          2.496099,
+          2.664948,
+          3.518718,
+          2.722387
+        ],
+        "current": [
+          3.872859,
+          3.371207,
+          3.324374,
+          3.330724,
+          3.262132,
+          3.289405,
+          3.464947,
+          3.587699
+        ]
+      },
+      "median_ratio": 1.314
+    },
+    "single_precision_box_modes_match_the_discrete_dirichlet_spectrum": {
+      "milliseconds": {
+        "baseline": [
+          33.354733,
+          33.446627,
+          33.372353,
+          33.794846,
+          33.43569,
+          33.39274,
+          33.328709,
+          33.480353
+        ],
+        "current": [
+          74.421528,
+          74.760696,
+          74.602972,
+          75.168939,
+          75.132226,
+          74.263636,
+          74.68285,
+          74.046923
+        ]
+      },
+      "median_ratio": 2.2339
+    },
+    "singular_or_undefined_inputs_are_reported": {
+      "milliseconds": {
+        "baseline": [
+          0.711119,
+          0.702889,
+          0.625094,
+          0.674046,
+          0.621989,
+          0.679929,
+          0.716386,
+          0.680086
+        ],
+        "current": [
+          0.925735,
+          0.88222,
+          0.842267,
+          0.889712,
+          0.827924,
+          0.856361,
+          0.863893,
+          0.919736
+        ]
+      },
+      "median_ratio": 1.2839
+    },
+    "oscillator": {
+      "milliseconds": {
+        "baseline": [
+          0.94432,
+          0.916074,
+          0.863801,
+          0.949264,
+          0.903429,
+          1.045032,
+          0.935354,
+          0.91367
+        ],
+        "current": [
+          1.713505,
+          1.760479,
+          1.756825,
+          1.718608,
+          1.761425,
+          1.689503,
+          1.734752,
+          1.799282
+        ]
+      },
+      "median_ratio": 1.8859
+    }
+  }
+}

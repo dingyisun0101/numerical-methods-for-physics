@@ -1,107 +1,149 @@
-//! Resolve the configured precision once, then bind the step and its observation.
-use crate::model::report;
+//! Mutable, width-specific Wishbone state and portable restart records.
 use crate::{Equation, Method, Parameters, Result, Sample};
-use staged_physics::{
-    Mass, SpringMass, Stiffness,
-    compute::{self, CheckpointSchema, Executor, Plan, Run, Simulation, real_module, specialize},
-};
+use physics_numerics::{Binary, Execution, Precision, convert};
+use wishbone::prelude::*;
 
-real_module! {
-    mod motion {
-        use super::super::*;
+type Quantity<R> = Scalar<Real, <R as Binary>::D>;
+struct State<R: Binary> {
+    origin: Quantity<R>,
+    position: Quantity<R>,
+    velocity: Quantity<R>,
+    stiffness: Quantity<R>,
+    mass: Quantity<R>,
+    step: Quantity<R>,
+    gpu: bool,
+}
 
-        compute::model! {
-            parameters Dynamics {
-                origin: Real,
-                spring: SpringMass<Real>,
-                step: Real,
-                method: Method,
-            }
-            state Phase { position: Real, velocity: Real }
+include!("algorithm.rs");
+
+impl<R: Binary> State<R> {
+    fn new(p: Parameters, gpu: bool) -> Result<Self> {
+        let origin: R = match p.equation {
+            Equation::Anchored { rest_length } => convert("rest_length", rest_length)?,
+            Equation::Displacement => R::zero(),
+        };
+        let position = origin + convert::<R>("amplitude", p.amplitude)?;
+        if !position.is_finite() || position == origin {
+            return Err("oscillator scales are unresolved in this precision".into());
         }
-
-        include!("algorithm.rs");
-
-        pub(crate) fn prepare(fields: Fields, input: Parameters) -> Result<Simulation<Sample>> {
-            let p = input.resolve(fields)?;
-            let origin = match p.equation {
-                Equation::Anchored { rest_length } => {
-                    compute::parameter(fields, "rest_length", rest_length)?
-                }
-                Equation::Displacement => 0.,
-            };
-            let position = origin + p.amplitude;
-            if !position.is_finite() || position == origin {
-                return Err("oscillator scales are unresolved in this precision".into());
-            }
-            let initial = Phase {
-                position,
-                velocity: 0.,
-            };
-            let dynamics = Dynamics {
-                origin,
-                spring: SpringMass::new(Mass(p.mass), Stiffness(p.stiffness))?,
-                step: p.step,
-                method: p.method,
-            };
-
-            // The reference Hamiltonian and clock use the authored scales.
-            let observe = move |state: Phase, iteration: u64| {
-                let time = iteration as crate::Reporting * input.step;
-                let q = report(state.position - origin);
-                let v = report(state.velocity);
-                let energy = input.energy(q, v);
-                Sample { time, q, v, energy }
-            };
-            Ok(dynamics
-                .initialize(initial)
-                .evolve("Euler step", advance)
-                .manifest(fields, observe)?)
+        Ok(Self {
+            gpu,
+            origin: origin.scalar(),
+            position: position.scalar(),
+            velocity: R::zero().scalar(),
+            stiffness: convert::<R>("stiffness", p.stiffness)?.scalar(),
+            mass: convert::<R>("mass", p.mass)?.scalar(),
+            step: convert::<R>("step", p.step)?.scalar(),
+        })
+    }
+    fn coordinates(&self, relative: bool) -> [f64; 2] {
+        let x = R::read(self.position);
+        let q = if relative {
+            x - R::read(self.origin)
+        } else {
+            x
+        };
+        [q.into(), R::read(self.velocity).into()]
+    }
+    fn load(&mut self, xy: [f64; 2]) -> Result<()> {
+        self.position = convert::<R>("position", xy[0])?.scalar();
+        self.velocity = convert::<R>("velocity", xy[1])?.scalar();
+        if self.coordinates(false) != xy {
+            return Err("inexact restart state".into());
         }
+        Ok(())
     }
 }
 
-/// Immutable description of the moving coordinate and its initial state.
+enum Orbit {
+    Single(State<f32>),
+    Double(State<f64>),
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Checkpoint {
+    revision: u32,
+    parameters: Parameters,
+    precision: Precision,
+    iteration: u64,
+    // Store absolute position so rounding a relative displacement cannot alter the next kick.
+    coordinates: [f64; 2],
+}
+
 pub struct Oscillator {
     parameters: Parameters,
-    /// Prepared program and starting values shared by ordinary and replay runs.
-    pub simulation: Simulation<Sample>,
+    iteration: u64,
+    orbit: Orbit,
 }
 
 impl Oscillator {
-    /// Resolve a study for the caller's admitted execution context.
-    pub fn resolve(parameters: Parameters, executor: &dyn Executor) -> Result<Self> {
+    pub fn start(parameters: Parameters, ctx: &Execution) -> Result<Self> {
         parameters.validate()?;
-        let simulation = specialize!(executor.manifest(), motion, |fields, model| {
-            model::prepare(fields, parameters)?
-        });
+        let orbit = match ctx.precision {
+            Precision::Single => Orbit::Single(State::new(parameters, ctx.require_gpu)?),
+            Precision::Double => Orbit::Double(State::new(parameters, ctx.require_gpu)?),
+        };
         Ok(Self {
             parameters,
-            simulation,
+            iteration: 0,
+            orbit,
         })
     }
-
-    /// Changing any parameter invalidates a saved orbit, even at the same shape.
-    pub fn schema(&self, plan: &Plan) -> Result<CheckpointSchema> {
-        let name = format!("oscillator/{}", serde_json::to_string(&self.parameters)?);
-        let mut schema = plan.checkpoint_schema(&name, 2)?;
-        self.simulation.register(&mut schema)?;
-        Ok(schema)
+    pub fn iteration(&self) -> u64 {
+        self.iteration
     }
-    /// Exclude possible anchor crossings before publishing a new state.
-    pub fn check_step(&self, run: &Run) -> Result<()> {
-        self.parameters.check_separation(
-            run.completed_steps()
-                .checked_add(1)
-                .ok_or("step counter exhausted")?,
-        )
+    pub fn advance(&mut self) -> Result<()> {
+        let next = self
+            .iteration
+            .checked_add(1)
+            .ok_or("step counter exhausted")?;
+        self.parameters.check_separation(next)?;
+        match &mut self.orbit {
+            Orbit::Single(state) => state.advance(self.parameters.method)?,
+            Orbit::Double(state) => state.advance(self.parameters.method)?,
+        }
+        self.iteration = next;
+        Ok(())
     }
-    /// Recover physical time from the completed step count.
-    pub fn sample(&self, run: &Run) -> Result<Sample> {
-        let sample = self.simulation.sample(run)?;
-        if !sample.time.is_finite() || !sample.energy.is_finite() {
+    pub fn sample(&self) -> Result<Sample> {
+        let [q, v] = match &self.orbit {
+            Orbit::Single(state) => state.coordinates(true),
+            Orbit::Double(state) => state.coordinates(true),
+        };
+        let energy = self.parameters.energy(q, v);
+        let time = self.iteration as f64 * self.parameters.step;
+        if !time.is_finite() || !energy.is_finite() {
             return Err("non-finite time or oscillator energy".into());
         }
-        Ok(sample)
+        Ok(Sample { time, q, v, energy })
+    }
+    pub fn checkpoint(&self) -> Result<Vec<u8>> {
+        let (precision, coordinates) = match &self.orbit {
+            Orbit::Single(state) => (Precision::Single, state.coordinates(false)),
+            Orbit::Double(state) => (Precision::Double, state.coordinates(false)),
+        };
+        Ok(serde_json::to_vec(&Checkpoint {
+            revision: 3,
+            parameters: self.parameters,
+            precision,
+            iteration: self.iteration,
+            coordinates,
+        })?)
+    }
+    pub fn restore(p: Parameters, ctx: &Execution, bytes: &[u8]) -> Result<Self> {
+        let saved: Checkpoint = serde_json::from_slice(bytes)?;
+        if saved.revision != 3 || saved.parameters != p || saved.precision != ctx.precision {
+            return Err("incompatible oscillator checkpoint".into());
+        }
+        let mut restored = Self::start(p, ctx)?;
+        p.check_separation(saved.iteration)?;
+        match &mut restored.orbit {
+            Orbit::Single(state) => state.load(saved.coordinates)?,
+            Orbit::Double(state) => state.load(saved.coordinates)?,
+        };
+        restored.iteration = saved.iteration;
+        restored.sample()?;
+        Ok(restored)
     }
 }
