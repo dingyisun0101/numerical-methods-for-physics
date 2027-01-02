@@ -6,6 +6,42 @@ A **campaign** is a complete investigation of one scientific question. Each **Wo
 
 The default experiment enlarges the spatial, temporal or ensemble resolution while preserving the physical observables. The compact profile uses the same objectives for rehearsal. Check discretization, drift and finite-size sensitivity before interpreting an estimate. Larger samples alone cannot remove systematic errors.
 
+## Preview the effective inputs
+
+Use the same model, objective, study, profile and precision for all three
+commands. The launcher renders the same study graph, operational settings
+and analysis objective for a preview, a linked check and a run.
+
+```sh
+./physics plan heat-equation --study grid --quick --phase simulate --limit 2
+./physics check heat-equation --study grid --quick
+./physics run heat-equation --study grid --quick
+```
+
+The quick grid has 18 numerical selections and one analysis program.
+The preview above shows two rows. Use `--offset 2 --limit 2` for the next
+page or omit the limit to see counts alone. Filters such as
+`--workload heat-equation` apply before paging and leave totals intact.
+A campaign shares one page across its studies in declaration order. If
+a model has multiple objectives, the launcher returns a JSON object keyed
+by objective, with one page per objective.
+
+A preview reports requested placement. Neither preview nor check starts
+a numerical task. Only a completed run can demonstrate accelerator work.
+The generic Workflow CLI can inspect these templates with `--template`.
+Use `./physics plan` to include the launcher's analysis metadata and
+mixed placement policy.
+
+## From configuration to analysis
+
+The launcher adds the selected objective to the `analysis` section before
+Workflow captures the study. The [calculation analysis program](../runner/src/studies.rs)
+uses `TaskContext::decode_parameters("analysis")` to read the verified
+selection into `Analysis`. The outer fields are strict. The objective
+itself retains the model-specific JSON. A malformed study name is reported
+at `/analysis/study`. The independent model libraries keep their existing
+Serde settings and numerical validation.
+
 ## Campaigns by case group
 
 ### Basic usage

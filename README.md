@@ -13,8 +13,14 @@ The **11 campaigns** each investigate one scientific question. Their **44 studie
 Use Linux with Bash, Git, rustup and a C/C++ build toolchain. Run these commands from the repository root. Cargo uses [Rust 1.101.0](rust-toolchain.toml) and the [locked dependencies](Cargo.lock). The first build needs network access for the published crates. This migration checkout uses local source trees at `../Wishbone` and `../worktrees/release/Scientific-Workflow`. See the [dependency policy](docs/suite.md#updating-the-suite) before a release.
 
 ```sh
+./physics plan harmonic-oscillator --study period-law --limit 3
+./physics check harmonic-oscillator
 ./physics run harmonic-oscillator
 ```
+
+The [preview](docs/workflow-and-campaigns.md#preview-the-effective-inputs)
+shows selected inputs without running a model. The linked check validates
+the models and their dependencies. Both work without a GPU.
 
 The default run requires an NVIDIA GPU and [CUDA libraries](docs/execution.md). For a CPU reference, append `--cpu`. The command builds the runner, simulates the oscillator, checks convergence and stability, fits the period law and saves the plots and numbers. Open the printed **`runs/results/<run-id>/index.html`** in a browser. Keep that directory together. It includes `answers.json`, an SVG figure for each study or replicate, CSV tables of measurements and samples, and JSON summaries with parameters, fits and execution details. Each new run gets its own directory.
 
@@ -95,7 +101,7 @@ Nine models have a single scientific objective. The fluid has two independent ob
 ./physics run lennard-jones self-diffusion
 ./physics check ising
 ./physics run ising --study scaling
-./physics run quantum-tunneling --study free-spectrum --require-gpu
+./physics run quantum-tunneling --study free-spectrum --require-mixed
 ```
 
 [![Binder crossings and finite-size susceptibility peaks measured in the Ising scaling study.](results/advanced/08-ising/scaling.svg)](docs/verification.md)

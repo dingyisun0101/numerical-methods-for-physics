@@ -6,25 +6,38 @@ Each default run requires an NVIDIA GPU and a CPU. The trajectory fails if eithe
 
 ```sh
 ./physics devices
+./physics plan coupled-chain --study pulse --limit 3
 ./physics check coupled-chain --study pulse
 ./physics run harmonic-oscillator --cpu
 ./physics run harmonic-oscillator
 ./physics run heat-equation
 ./physics run coupled-chain --study pulse
-./physics run quantum-tunneling --study free-spectrum --require-gpu
+./physics run quantum-tunneling --study free-spectrum --require-mixed
 ```
 
 | Choice | Behavior |
 | --- | --- |
-| Default or `--require-gpu` | Require mixed execution in every simulation and calculation. No CPU fallback. |
+| Default or `--require-mixed` | Require mixed execution in every simulation and calculation. No CPU fallback. |
 | `--cpu` | Build and run the CPU reference without CUDA libraries. |
 | `--precision f32` or `--precision f64` | Override the study precision for this invocation. |
 | `--gpu` | Prefer CUDA with a CPU fallback if Workflow cannot grant a device. |
+| `--require-gpu` | Require the model’s complete GPU stage. CPU operations are allowed and optional. |
 | `--require-device` | Require successful GPU initialization and prefer CUDA. |
 | `devices` | Report CPU capacity and visible CUDA devices. |
+| `plan` | [Preview the rendered selections](workflow-and-campaigns.md#preview-the-effective-inputs) without executing a workload. |
 | `check` | Validate the graph and its linked registrations without initializing a device or starting the experiment. |
 
-The three GPU options and `--cpu` are mutually exclusive. Analysis programs run separately on CPU.
+The four GPU options and `--cpu` are mutually exclusive. Analysis programs run separately on CPU.
+
+## Interpreting execution evidence
+
+Workflow supplies the typed `WishboneReport` for the current task. Its
+device and mode describe admission. Placement, completed host operations
+and GPU dispatch counts describe observed work. The [model checks](../runner/src/backend.rs)
+compare the names and counts of GPU operations with the expected scientific
+steps, including replayed steps for oscillator restarts. An unrelated GPU
+operation cannot substitute for a missing update. The serialized `usage`
+fields stay flat for analysis and comparison tools.
 
 ## Choose precision
 
@@ -33,7 +46,7 @@ Set the top-level `"precision"` in a study's `wf_configs/study.json` to `"f32"` 
 ```sh
 ./physics check heat-equation --study alternating --precision f32
 ./physics run heat-equation --study alternating --precision f32
-./physics run quantum-tunneling --quick --precision f32 --require-gpu
+./physics run quantum-tunneling --quick --precision f32 --require-mixed
 ```
 
 The command line overrides every selected study. The input files stay unchanged. Check the per-study `precision` in `answers.json`, the HTML report and each summary. The trajectory's `usage.precision` identifies the choice used by the executor. Switching widths changes the task reuse key. Restart a checkpoint with its original precision.
@@ -79,7 +92,7 @@ export PHYSICS_NVRTC="$lib/cuda_nvrtc/lib/libnvrtc.so.12"
 export PHYSICS_NVRTC_BUILTINS="$lib/cuda_nvrtc/lib/libnvrtc-builtins.so.12.9"
 export PHYSICS_CUFFT="$lib/cufft/lib/libcufft.so.11"
 export PHYSICS_NVJITLINK="$lib/nvjitlink/lib/libnvJitLink.so.12"
-./physics run quantum-tunneling --study free-spectrum --require-gpu
+./physics run quantum-tunneling --study free-spectrum --require-mixed
 ```
 
 The launcher sets `WORKFLOW_RUNTIME_LIBRARIES` to the selected absolute library paths. Supplying this variable directly as a colon-separated list disables project-local discovery. Workflow captures the files in `reproduction/libraries` and restores their search path for workers. Compare CPU and GPU reports with the [verification procedure](verification.md). Use `--require-dispatch` on the comparison to require numerical GPU work.

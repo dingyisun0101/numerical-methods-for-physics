@@ -51,7 +51,7 @@ def checkpoint_content(restart):
     return key
 
 
-def check_mixed(model, row, path):
+def check_accelerated(model, row, path, *, require_mixed):
     """Reconstruct the expected GPU work from the actual scientific controls."""
     conditions = row.get("conditions", row)
     usage = conditions["usage"]
@@ -91,10 +91,17 @@ def check_mixed(model, row, path):
         expected = {"scalar_multiplication": 2 * steps}
     else:
         raise ValueError(f"Unknown GPU model {model}")
-    require(usage["placement"] == "mixed" and usage["gpu_steps"] == steps > 0
+    require(type(usage["host_operations"]) is int, f"Invalid host operation count in {path}")
+    mixed = usage["placement"] == "mixed" and usage["host_operations"] > 0
+    gpu_only = (not require_mixed and usage["placement"] == "gpu"
+                and usage.get("preference") == {"require": "gpu"}
+                and usage["required_gpu_steps"] and usage["host_operations"] == 0)
+    policy = "mixed" if require_mixed else "accelerated"
+    require((mixed or gpu_only)
+            and usage["gpu_steps"] == steps > 0
             and usage["gpu_operations"] == expected and usage["gpu_stage"]
-            and usage["host_operations"] > 0 and usage["device"] and not usage["fallback"],
-            f"Incomplete mixed execution of {model} in {path}")
+            and usage["device"] and not usage["fallback"],
+            f"Incomplete {policy} execution of {model} in {path}")
 
 
 def check_plans(usage, path):
@@ -150,7 +157,7 @@ def check_summary(path, gpu):
     for row in doc["series"]:
         conditions = row.get("conditions", row)
         if gpu and "gpu_stage" in conditions["usage"]:
-            check_mixed(doc["model"], row, path)
+            check_accelerated(doc["model"], row, path, require_mixed=False)
         usage = conditions.pop("usage")
         require(usage.get("precision") == width, f"Wrong trajectory precision in {path}")
         require(usage["mode"] == mode and not usage["fallback"], f"Wrong policy in {path}")
@@ -164,8 +171,9 @@ def check_summary(path, gpu):
         require(usage["placement"] in {"cpu","gpu","mixed"} and usage["provider"],
                 f"Missing plan in {path}")
         if "gpu_stage" in usage:
-            require(type(usage["host_operations"]) is int and usage["host_operations"] > 0,
-                    f"Missing host operation evidence in {path}")
+            if not gpu:
+                require(type(usage["host_operations"]) is int and usage["host_operations"] > 0,
+                        f"Missing host operation evidence in {path}")
             require((gpu and count > 0) or
                     (not gpu and count == 0 and usage["placement"] == "cpu"
                      and usage["gpu_dispatches"] == 0), f"Invalid placement evidence in {path}")

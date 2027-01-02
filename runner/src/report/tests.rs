@@ -17,20 +17,22 @@ fn synthetic(method: Method, step: f64, mass: f64, stiffness: f64) -> UnitResult
         wishbone::prelude::Runtime::DEFAULT.start().unwrap();
     });
     let usage = Usage {
-        precision: scientific_workflow::Precision::Double,
-        threads: 1,
-        mode: "Cpu".into(),
-        device: None,
-        fallback: None,
-        gpu_dispatches: 0,
-        gpu_operations: Default::default(),
+        report: scientific_workflow::WishboneReport {
+            precision: scientific_workflow::Precision::Double,
+            threads: 1,
+            mode: scientific_workflow::WishboneMode::Cpu,
+            device: None,
+            fallback: None,
+            gpu_dispatches: 0,
+            gpu_operations: Default::default(),
+            host_operations: 0,
+            preference: Default::default(),
+            placement: None,
+            provider: "test".into(),
+        },
         required_gpu_steps: false,
         gpu_steps: 0,
         gpu_stage: String::new(),
-        host_operations: 0,
-        preference: Default::default(),
-        placement: scientific_workflow::Device::Cpu,
-        provider: "test".into(),
     };
     let conditions = Conditions {
         design: None,

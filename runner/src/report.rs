@@ -86,7 +86,7 @@ pub fn analyze() -> UnitResult {
             conditions.parameters,
             &samples,
             settings.at_time,
-            match conditions.usage.precision {
+            match conditions.usage.report.precision {
                 scientific_workflow::Precision::Single => physics_models::Precision::Single,
                 scientific_workflow::Precision::Double => physics_models::Precision::Double,
             },
@@ -134,18 +134,20 @@ fn publish(folder: &Path, study: Study, objective: &Value, rows: &[Row]) -> Unit
     let path = |suffix: &str| folder.join(format!("{id}-{suffix}"));
     let estimates = fits(study, rows)?;
     let usage = rows.iter().map(|r| &r.conditions.usage);
-    let devices: std::collections::BTreeSet<_> =
-        usage.clone().filter_map(|u| u.device.as_deref()).collect();
+    let devices: std::collections::BTreeSet<_> = usage
+        .clone()
+        .filter_map(|u| u.report.device.as_deref())
+        .collect();
     let fallback: std::collections::BTreeSet<_> = usage
         .clone()
-        .filter_map(|u| u.fallback.as_deref())
+        .filter_map(|u| u.report.fallback.as_deref())
         .collect();
     let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
     let accelerated = usage.filter(|u| u.gpu_steps > 0).count();
-    let first = &rows[0].conditions.usage;
+    let first = &rows[0].conditions.usage.report;
     if rows
         .iter()
-        .any(|r| r.conditions.usage.precision != first.precision)
+        .any(|r| r.conditions.usage.report.precision != first.precision)
     {
         return Err("inconsistent precision within an oscillator study".into());
     }

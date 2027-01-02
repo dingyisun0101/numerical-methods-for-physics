@@ -42,7 +42,7 @@ macro_rules! bind {
                 Ok(Self(parameters))
             }
             fn calculate(&mut self, init: &InitializationContext) -> UnitResult<Observation> {
-                let ctx = backend::admit(init, $id)?;
+                let ctx = backend::admit(init)?;
                 let seed = init.shared_seed($id)?;
                 let data = $module::solve(&self.0, seed, &ctx.execution)?;
                 data.validate()?;
@@ -88,7 +88,7 @@ macro_rules! bounded {
                 _member: &str,
             ) -> UnitResult<CalculationStep<Observation>> {
                 if let Solve::Initial(p) = &self.0 {
-                    let ctx = backend::admit(init, $id)?;
+                    let ctx = backend::admit(init)?;
                     let seed = init.shared_seed($id)?;
                     let design = init.design().cloned();
                     let p = p.clone();
@@ -119,8 +119,7 @@ bounded!(Brownian, brownian_motion, "brownian-motion");
 bounded!(Ising, ising, "ising");
 bounded!(Fluid, lennard_jones, "lennard-jones");
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(scientific_workflow::Decode)]
 struct Analysis {
     model: String,
     study: String,
@@ -144,10 +143,10 @@ fn observations(ctx: &TaskContext, model: &str) -> UnitResult<(Vec<Observation>,
     if rows.is_empty() {
         return Err("missing calculation dependencies".into());
     }
-    if results
-        .iter()
-        .any(|o| o.usage.precision != results[0].usage.precision || o.design != results[0].design)
-    {
+    if results.iter().any(|o| {
+        o.usage.report.precision != results[0].usage.report.precision
+            || o.design != results[0].design
+    }) {
         return Err("inconsistent precision or design within a calculation study".into());
     }
     Ok((results, rows))
@@ -200,7 +199,7 @@ fn join_estimates(ctx: &TaskContext, seed: u64, row: &mut Data) -> UnitResult {
 
 pub fn analyze() -> UnitResult {
     let ctx = TaskContext::from_env()?;
-    let spec: Analysis = ctx.parameters("analysis")?;
+    let spec: Analysis = ctx.decode_parameters("analysis")?;
     let (results, mut rows) = observations(&ctx, &spec.model)?;
     let product = if spec.model == "brownian-motion" && spec.study == "crossover" {
         let [row] = rows.as_mut_slice() else {
@@ -252,17 +251,23 @@ pub fn analyze() -> UnitResult {
     }
     let path = |tag: &str| folder.join(format!("{product}-{tag}"));
     let usage = results.iter().map(|o| &o.usage);
-    let devices: BTreeSet<_> = usage.clone().filter_map(|u| u.device.as_ref()).collect();
-    let fallback: BTreeSet<_> = usage.clone().filter_map(|u| u.fallback.as_ref()).collect();
+    let devices: BTreeSet<_> = usage
+        .clone()
+        .filter_map(|u| u.report.device.as_ref())
+        .collect();
+    let fallback: BTreeSet<_> = usage
+        .clone()
+        .filter_map(|u| u.report.fallback.as_ref())
+        .collect();
     let gpu_steps: u64 = usage.clone().map(|u| u.gpu_steps).sum();
     let accelerated = usage.filter(|u| u.gpu_steps != 0).count();
-    let execution = json!({"cuda_build":cfg!(feature="cuda"),"mode":results[0].usage.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
+    let execution = json!({"cuda_build":cfg!(feature="cuda"),"mode":results[0].usage.report.mode,"devices":devices,"fallback":fallback,"gpu_steps":gpu_steps,"trajectories":rows.len(),"trajectories_with_gpu_steps":accelerated});
     let series:Vec<_>=rows.iter().zip(&results).map(|(row,o)|json!({"parameters":o.parameters,"seed":o.seed,"usage":o.usage,"metrics":row.values,"counts":row.counts,"flags":row.flags,"unresolved":row.unresolved})).collect();
     fs::create_dir_all(folder)?;
     fs::write(
         path("summary.json"),
         serde_json::to_vec_pretty(
-            &json!({"design":results[0].design,"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":results[0].usage.precision,"execution":execution,"fits":fits,"series":series}),
+            &json!({"design":results[0].design,"objective":spec.objective,"study":spec.study,"product":product,"model":spec.model,"precision":results[0].usage.report.precision,"execution":execution,"fits":fits,"series":series}),
         )?,
     )?;
     let mut traces = BufWriter::new(fs::File::create(path("samples.csv"))?);
@@ -319,5 +324,29 @@ pub fn analyze() -> UnitResult {
         panels,
     )?;
     fs::write(path("figure.svg"), svg)?;
+    Ok(())
+}
+
+#[test]
+fn analysis_decodes_the_injected_objective_and_pinpoints_invalid_fields() -> UnitResult {
+    use scientific_workflow::Document;
+    let input =
+        r#"{"analysis":{"model":"heat-equation","study":"grid","objective":{"profile":"quick"}}}"#;
+    let spec: Analysis = Document::parse(input)?.at("/analysis")?.decode()?;
+    assert_eq!(spec.objective["profile"], "quick");
+    let invalid = input.replace(r#""grid""#, "7");
+    let err = Document::parse(&invalid)?
+        .at("/analysis")?
+        .decode::<Analysis>()
+        .err()
+        .unwrap();
+    assert!(err.to_string().contains("/analysis/study"), "{err}");
+    let unknown = input.replace(r#""grid""#, r#""grid","extra":false"#);
+    assert!(
+        Document::parse(&unknown)?
+            .at("/analysis")?
+            .decode::<Analysis>()
+            .is_err()
+    );
     Ok(())
 }

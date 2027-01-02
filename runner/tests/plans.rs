@@ -6,16 +6,16 @@ use std::{path::Path, process::Command};
 fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
     let output = tempfile::tempdir()?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let invoke = |model: &str, args: &[&str]| {
+    let invoke = |command: &str, model: &str, args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_physics-runner"))
             .current_dir(root)
             .env("PHYSICS_OUTPUT", output.path())
-            .args(["check", model])
+            .args([command, model])
             .args(args)
             .output()
     };
     let check = |model: &str, args: &[&str]| -> UnitResult<Vec<CheckReport>> {
-        let out = invoke(model, args)?;
+        let out = invoke("check", model, args)?;
         assert!(
             out.status.success(),
             "{model} {args:?} {}",
@@ -113,6 +113,33 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
                         args.push("--quick");
                     }
                     let campaign = &check(model, &args)?[0];
+                    // A preview must describe the exact same rendered profile and member order.
+                    let out = invoke("plan", model, &args)?;
+                    assert!(
+                        out.status.success(),
+                        "{}",
+                        String::from_utf8_lossy(&out.stderr)
+                    );
+                    let preview: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+                    assert_eq!(
+                        preview["numerical_invocations"],
+                        campaign.numerical_tasks()?
+                    );
+                    let members = preview["members"].as_array().unwrap();
+                    assert_eq!(members.len(), campaign.members.len());
+                    for (summary, checked) in members.iter().zip(&campaign.members) {
+                        assert_eq!(summary["id"], checked.id);
+                        assert_eq!(
+                            summary["precision"],
+                            serde_json::to_value(checked.precision)?
+                        );
+                        assert_eq!(summary["numerical_invocations"], checked.numerical_tasks()?);
+                        assert_eq!(
+                            summary["invocations"],
+                            checked.numerical_tasks()? + checked.programs * checked.replicates
+                        );
+                        assert_eq!(summary["rows"].as_array().unwrap().len(), 0);
+                    }
                     assert_eq!(campaign.studies, plan.studies);
                     assert_eq!(campaign.members.len(), plan.studies.len());
                     // Changing precision must preserve the scientific design and device policy.
@@ -157,11 +184,79 @@ fn objectives_are_self_contained_in_both_profiles() -> UnitResult {
         &["equation-of-state", "--study", "transport"],
         &["--quick", "--quick"],
         &["--require-gpu", "--cpu"],
+        &["--require-gpu", "--require-mixed"],
     ] {
-        assert!(!invoke("lennard-jones", args)?.status.success());
+        assert!(!invoke("check", "lennard-jones", args)?.status.success());
+    }
+    use scientific_workflow::{Device, Placement};
+    for (flag, device) in [
+        ("--require-gpu", Device::Gpu),
+        ("--require-mixed", Device::Mixed),
+    ] {
+        let args = ["--study", "grid", flag];
+        let policy = Placement::Require(device);
+        let out = invoke("plan", "heat-equation", &args)?;
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let preview: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+        assert_eq!(
+            preview["active"][0]["placement"],
+            serde_json::to_value(policy)?
+        );
+        assert_eq!(
+            check("heat-equation", &args)?[0].members[0].placements,
+            [policy]
+        );
+    }
+    let selected = [
+        "--quick",
+        "--study",
+        "grid",
+        "--phase",
+        "simulate",
+        "--workload",
+        "heat-equation",
+        "--offset",
+        "3",
+        "--limit",
+        "2",
+        "--precision",
+        "f32",
+    ];
+    let out = invoke("plan", "heat-equation", &selected)?;
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let preview: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+    assert_eq!(preview["precision"], "f32");
+    assert_eq!(preview["matching"], 18);
+    assert_eq!(preview["active"][0]["placement"]["require"], "mixed");
+    let rows = preview["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["ordinal"], 3);
+    assert_eq!(rows[0]["local"]["n"], 32);
+    assert_eq!(
+        rows[0]["shared"]["analysis"]["objective"]["profile"],
+        "quick"
+    );
+    assert_eq!(
+        rows[0]["shared"]["analysis"]["objective"]["study_only"],
+        "grid"
+    );
+    for args in [
+        &["--limit", "-1"][..],
+        &["--phase", "--cpu"],
+        &["--offset", "3", "--offset", "2"],
+    ] {
+        assert!(!invoke("plan", "heat-equation", args)?.status.success());
     }
     assert!(
-        invoke("heat-equation", &["--require-gpu"])?
+        !invoke("check", "heat-equation", &["--limit", "1"])?
             .status
             .success()
     );

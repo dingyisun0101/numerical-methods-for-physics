@@ -8,7 +8,7 @@ Run these commands from the repository root. Substitute the two printed report d
 
 ```sh
 ./physics run quantum-tunneling --study free-spectrum --cpu
-./physics run quantum-tunneling --study free-spectrum --require-gpu
+./physics run quantum-tunneling --study free-spectrum --require-mixed
 python3 tools/compare.py runs/results/CPU_RUN_ID runs/results/GPU_RUN_ID --require-dispatch
 ```
 
@@ -32,12 +32,12 @@ for width in f32 f64; do
             PHYSICS_OUTPUT="$cpu" ./physics run "$model" "${flags[@]}" --cpu
         done
         for model in "${models[@]}"; do
-            PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" --require-gpu
+            PHYSICS_OUTPUT="$gpu" ./physics run "$model" "${flags[@]}" --require-mixed
         done
         python3 tools/verify_campaigns.py "$profile" "$cpu/results" "$gpu/results" >"runs/$profile-$width.json"
     done
     PHYSICS_OUTPUT="runs/strict-$width" ./physics run heat-equation \
-        --study alternating --precision "$width" --require-gpu
+        --study alternating --precision "$width" --require-mixed
 done
 ```
 
@@ -51,7 +51,23 @@ Run the regression tests for the comparison tools with `python3 -m unittest disc
 
 ## Current API checks at 38f2a94
 
-The workspace and its test targets compiled offline for CPU and CUDA with [Wishbone `38f2a94`](suite.md#using-the-current-wishbone-api). The focused CPU checks passed in both precisions. Six chain checks covered kick order, separate rounding of the drift and independent spectra for an impulse and an alternating sequence. Two fluid checks covered periodic pairs, force, energy and virial. Fourteen Python checks passed, including rejection of incomplete chain operations and the old split drift on current mixed receipts.
+The [plan comparison](../runner/tests/plans.rs) matched preview and linked
+preflight across 11 campaigns and 44 studies in both profiles. Including
+replicates, the full profile scheduled 876 numerical invocations and the
+quick profile scheduled 543. The comparison covered member order, precision,
+program counts and numerical counts. It created no experiment output.
+The [execution report test](../runner/src/backend.rs) verifies the flat
+receipt format with synthetic operation counts and rejects a different
+kernel or a missing update. The 15 comparison tests include a GPU-only
+receipt accepted for explicit `--require-gpu` and rejected for the default
+mixed campaign. These checks do not execute CUDA workloads.
+
+```sh
+cargo test --offline --locked -p physics-runner --test plans
+cargo test --offline --locked -p physics-runner --bin physics-runner
+```
+
+The workspace and its test targets compiled offline for CPU and CUDA with [Wishbone `38f2a94`](suite.md#using-the-current-wishbone-api). The focused CPU checks passed in both precisions. Six chain checks covered kick order, separate rounding of the drift and independent spectra for an impulse and an alternating sequence. Two fluid checks covered periodic pairs, force, energy and virial. Earlier Python checks covered rejection of incomplete chain operations and the old split drift on current mixed receipts.
 
 ```sh
 cargo check --workspace --offline --locked --tests

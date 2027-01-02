@@ -1,34 +1,26 @@
 //! Workflow owns admission and the task scope. Models only consume the agreed width and placement.
 use physics_models::Execution;
 use scientific_workflow::{
-    BackendOptions, Device, InitializationContext, Placement, Precision, UnitResult,
+    Device, InitializationContext, Placement, Precision, UnitResult, WishboneActivity,
+    WishboneReport,
 };
 use serde::{Deserialize, Serialize};
-use wishbone::runtime::{ExecutionScope, statistics::Statistics};
 
+/// Keep the existing flat observation format. Only the model knows the unit
+/// of work and how many successful operations constitute a scientific step.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Usage {
-    pub precision: Precision,
-    pub threads: usize,
-    pub mode: String,
-    pub device: Option<String>,
-    pub fallback: Option<String>,
-    pub gpu_steps: u64,
+    #[serde(flatten)]
+    pub report: WishboneReport,
     pub gpu_stage: String,
-    pub host_operations: u64,
-    pub gpu_dispatches: u64,
-    pub gpu_operations: std::collections::BTreeMap<String, u64>,
+    pub gpu_steps: u64,
     pub required_gpu_steps: bool,
-    pub preference: Placement,
-    pub placement: Device,
-    pub provider: String,
 }
 
+/// Retain one measurement interval across suspension, observations and restart replay.
 pub(crate) struct Context {
     pub execution: Execution,
-    scope: ExecutionScope,
-    before: Statistics,
-    usage: Usage,
+    activity: WishboneActivity,
 }
 impl Context {
     pub fn completed(
@@ -122,40 +114,56 @@ impl Context {
     }
 
     fn report(&self, stage: &str, units: u64, operations: &[(&str, u64)]) -> UnitResult<Usage> {
-        let stats = self.scope.statistics().since(&self.before)?;
-        let mut usage = self.usage.clone();
-        usage.gpu_stage = stage.to_owned();
-        for (_, op, _, record) in stats.operations() {
-            if record.failures > 0 {
-                return Err(format!("failed Wishbone operation {op} during {stage}").into());
-            }
-            usage.host_operations += record.calls - record.gpu;
-            if record.gpu > 0 {
-                usage.gpu_dispatches += record.gpu;
-                *usage.gpu_operations.entry(op.into()).or_default() += record.gpu;
-            }
-        }
-        if self.execution.require_gpu && units > 0 {
-            if usage.host_operations == 0
-                || usage.device.is_none()
-                || usage.gpu_operations.len() != operations.len()
-                || operations.iter().any(|&(name, n)| {
-                    usage.gpu_operations.get(name).copied() != units.checked_mul(n)
-                })
-            {
-                return Err(format!("incomplete mixed execution for {units} × {stage}, received {:?} and {} host operations", usage.gpu_operations, usage.host_operations).into());
-            }
-            usage.gpu_steps = units;
-            usage.placement = Device::Mixed;
-        } else if usage.gpu_dispatches > 0 {
-            return Err(format!("unexpected GPU work for {stage}").into());
-        }
-        if usage.preference == Placement::Prefer(Device::Gpu) && usage.device.is_none() {
-            usage.fallback = Some("no accelerated evolution on this grant".into());
-        }
-        Ok(usage)
+        let report = self.activity.report()?;
+        Usage::verify(report, self.execution.require_gpu, stage, units, operations)
     }
 }
+
+impl Usage {
+    /// Compare named dispatch counts against the algorithm's expected stages.
+    /// A GPU grant or a different GPU kernel cannot satisfy that contract.
+    fn verify(
+        report: WishboneReport,
+        accelerated: bool,
+        stage: &str,
+        units: u64,
+        operations: &[(&str, u64)],
+    ) -> UnitResult<Self> {
+        if accelerated && units > 0 {
+            let placement_ok = match report.placement {
+                Some(Device::Mixed) => report.host_operations > 0,
+                Some(Device::Gpu) => {
+                    report.preference == Placement::Require(Device::Gpu)
+                        && report.host_operations == 0
+                }
+                _ => false,
+            };
+            if !placement_ok
+                || report.device.is_none()
+                || report.gpu_operations.len() != operations.len()
+                || operations.iter().any(|&(name, n)| {
+                    units
+                        .checked_mul(n)
+                        .is_none_or(|expected| report.gpu_operations.get(name) != Some(&expected))
+                })
+            {
+                return Err(format!("incomplete accelerated execution for {units} × {stage}, received {:?} and {} host operations", report.gpu_operations, report.host_operations).into());
+            }
+        } else if report.gpu_dispatches > 0 {
+            return Err(format!("unexpected GPU work for {stage}").into());
+        }
+        Ok(Self {
+            required_gpu_steps: matches!(
+                report.preference,
+                Placement::Require(Device::Gpu | Device::Mixed)
+            ),
+            gpu_stage: stage.to_owned(),
+            gpu_steps: if accelerated { units } else { 0 },
+            report,
+        })
+    }
+}
+
 pub(crate) fn devices() -> UnitResult<()> {
     println!("CPU capacity = {}", std::thread::available_parallelism()?);
     #[cfg(feature = "cuda")]
@@ -165,51 +173,68 @@ pub(crate) fn devices() -> UnitResult<()> {
     Ok(())
 }
 
-pub(crate) fn admit(init: &InitializationContext, model: &str) -> UnitResult<Context> {
+/// Translate the approved width and device choice for the independent models.
+pub(crate) fn admit(init: &InitializationContext) -> UnitResult<Context> {
     if let Some(design) = init.design() {
         design.check_precision(init.precision(), init.precision(), Precision::Double)?;
     }
-    let scope = init
-        .wishbone_scope()
-        .ok_or_else(|| format!("missing Wishbone admission for {model}"))?
-        .clone();
-    let preference = init.placement();
-    let required = matches!(preference, Placement::Require(Device::Gpu | Device::Mixed));
-    let device = scope.device().map(|d| format!("cuda:{}", d.ordinal()));
+    let activity = init.wishbone_activity()?;
     let execution = Execution {
         precision: match init.precision() {
             Precision::Single => physics_models::Precision::Single,
             Precision::Double => physics_models::Precision::Double,
         },
-        require_gpu: required || (preference == Placement::Prefer(Device::Gpu) && device.is_some()),
-    };
-    let usage = Usage {
-        precision: init.precision(),
-        threads: init
-            .cpu_allocation()
-            .ok_or("missing CPU allocation")?
-            .capacity(),
-        mode: match init.worker_policy() {
-            BackendOptions::Cpu => "Cpu",
-            BackendOptions::Mixed { .. } => "Mixed",
-        }
-        .into(),
-        device,
-        fallback: None,
-        gpu_steps: 0,
-        gpu_stage: String::new(),
-        host_operations: 0,
-        gpu_dispatches: 0,
-        gpu_operations: Default::default(),
-        required_gpu_steps: required,
-        preference,
-        placement: Device::Cpu,
-        provider: "wishbone".into(),
+        require_gpu: matches!(
+            init.placement(),
+            Placement::Require(Device::Gpu | Device::Mixed)
+        ) || (init.placement() == Placement::Prefer(Device::Gpu)
+            && activity.has_gpu()),
     };
     Ok(Context {
         execution,
-        before: scope.statistics(),
-        scope,
-        usage,
+        activity,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_report_preserves_flat_receipts_and_rejects_the_wrong_kernel() -> UnitResult {
+        let report = WishboneReport {
+            precision: Precision::Double,
+            mode: scientific_workflow::WishboneMode::Mixed,
+            threads: 2,
+            preference: Placement::Require(Device::Mixed),
+            placement: Some(Device::Mixed),
+            provider: "wishbone".into(),
+            device: Some("cuda:0".into()),
+            fallback: None,
+            host_operations: 1,
+            gpu_dispatches: 4,
+            gpu_operations: [("stencil".into(), 4)].into(),
+        };
+        let operations = [("stencil", 1)];
+        let mut gpu_only = report.clone();
+        gpu_only.placement = Some(Device::Gpu);
+        gpu_only.host_operations = 0;
+        assert!(Usage::verify(gpu_only.clone(), true, "heat", 4, &operations).is_err());
+        gpu_only.preference = Placement::Require(Device::Gpu);
+        let strict = Usage::verify(gpu_only, true, "heat", 4, &operations)?;
+        assert_eq!(strict.gpu_steps, 4);
+        let usage = Usage::verify(report.clone(), true, "forward heat update", 4, &operations)?;
+        let value = serde_json::to_value(&usage)?;
+        assert!(value.get("report").is_none());
+        assert_eq!(value["mode"], "Mixed");
+        assert_eq!(value["placement"], "mixed");
+        assert_eq!(value["gpu_operations"]["stencil"], 4);
+        assert_eq!(value["gpu_steps"], 4);
+        assert_eq!(value["required_gpu_steps"], true);
+        assert_eq!(serde_json::from_value::<Usage>(value)?.report, report);
+        assert!(Usage::verify(report.clone(), false, "heat", 4, &operations).is_err());
+        assert!(Usage::verify(report.clone(), true, "heat", 3, &operations).is_err());
+        assert!(Usage::verify(report, true, "heat", 4, &[("other", 1)]).is_err());
+        Ok(())
+    }
 }

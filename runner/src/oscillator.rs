@@ -72,7 +72,7 @@ impl Simulation for Spring {
         Ok(Self(p))
     }
     fn start(self, init: &InitializationContext) -> UnitResult<Running> {
-        let context = backend::admit(init, "harmonic-oscillator")?;
+        let context = backend::admit(init)?;
         let model = Oscillator::start(self.0.parameters, &context.execution)?;
         Ok(Running {
             parameters: self.0.parameters,

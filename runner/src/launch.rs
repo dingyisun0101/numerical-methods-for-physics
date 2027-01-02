@@ -2,6 +2,7 @@
 use scientific_workflow::{
     Device, Placement, UnitResult,
     client::Outcome,
+    config::PreviewOptions,
     project::{Project, Rendered},
 };
 use serde_json::{Value, json};
@@ -13,13 +14,18 @@ use std::{
 pub const HELP: &str = "Usage
   ./physics devices
   ./physics export RUN_ID
-  ./physics check|run MODEL [OBJECTIVE]
-      [--quick] [--precision f32|f64] [--study NAME [--reuse-from RUN_ID]] [--cpu|--gpu|--require-device|--require-gpu]
+  ./physics plan|check|run MODEL [OBJECTIVE]
+      [--quick] [--precision f32|f64] [--study NAME [--reuse-from RUN_ID]] [--cpu|--gpu|--require-device|--require-gpu|--require-mixed]
+
+Plan shows the rendered inputs without starting a numerical task.
+Plan options: [--phase NAME] [--workload KEY] [--offset N] [--limit N]
+The limit defaults to zero and applies once per objective.
 
 Run all objectives for one model with compulsory CPU and GPU work.
 Use --quick for smaller inputs and --precision to override the study width.
 Use --cpu for a host reference, --gpu to prefer CUDA or --require-device
-for device admission. --require-gpu explicitly selects the mixed default.
+for device admission. --require-gpu requires the GPU stage. --require-mixed
+also requires completed host operations and is the default.
 Use --reuse-from with a prior standalone study in the same store.
 
 Basic usage
@@ -30,13 +36,21 @@ Advanced usage
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum Policy {
     Cpu,
-    Mixed,
-    Device,
-    Require,
+    PreferGpu,
+    RequireDevice,
+    RequireGpu,
+    RequireMixed,
+}
+/// One selection and rendering path for preview, linked validation and execution.
+#[derive(Clone, Copy)]
+enum Action<'a> {
+    Plan(PreviewOptions<'a>),
+    Check,
+    Run,
 }
 struct Options<'a> {
     precision: Option<scientific_workflow::Precision>,
-    check: bool,
+    action: Action<'a>,
     folder: &'static str,
     campaign: Option<&'a str>,
     quick: bool,
@@ -47,9 +61,10 @@ struct Options<'a> {
 impl<'a> Options<'a> {
     fn parse(args: &'a [String]) -> UnitResult<Self> {
         let mut args = args.iter().map(String::as_str);
-        let check = match args.next() {
-            Some("check") => true,
-            Some("run") => false,
+        let mut action = match args.next() {
+            Some("plan") => Action::Plan(PreviewOptions::default()),
+            Some("check") => Action::Check,
+            Some("run") => Action::Run,
             _ => return Err(HELP.into()),
         };
         let model = args.next().ok_or(HELP)?;
@@ -70,7 +85,37 @@ impl<'a> Options<'a> {
         let mut quick = false;
         let mut reuse = None;
         let (mut campaign, mut study, mut policy) = (None, None, None);
+        let mut seen = std::collections::BTreeSet::new();
         while let Some(arg) = args.next() {
+            if arg.starts_with("--") && !seen.insert(arg) {
+                return Err(format!("repeated option {arg}").into());
+            }
+            if let Action::Plan(ref mut page) = action {
+                let mut value = || {
+                    args.next()
+                        .filter(|v| !v.starts_with("--") && !v.is_empty())
+                        .ok_or_else(|| format!("missing value for {arg}"))
+                };
+                match arg {
+                    "--phase" => {
+                        page.phase = Some(value()?);
+                        continue;
+                    }
+                    "--workload" => {
+                        page.workload = Some(value()?);
+                        continue;
+                    }
+                    "--offset" => {
+                        page.offset = value()?.parse()?;
+                        continue;
+                    }
+                    "--limit" => {
+                        page.limit = value()?.parse()?;
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
             match arg {
                 "--quick" if !quick => quick = true,
                 "--precision" if precision.is_none() => {
@@ -78,9 +123,10 @@ impl<'a> Options<'a> {
                 }
                 id if campaign.is_none() && slug(id) => campaign = Some(id),
                 "--cpu" if policy.is_none() => policy = Some(Policy::Cpu),
-                "--gpu" if policy.is_none() => policy = Some(Policy::Mixed),
-                "--require-device" if policy.is_none() => policy = Some(Policy::Device),
-                "--require-gpu" if policy.is_none() => policy = Some(Policy::Require),
+                "--gpu" if policy.is_none() => policy = Some(Policy::PreferGpu),
+                "--require-device" if policy.is_none() => policy = Some(Policy::RequireDevice),
+                "--require-gpu" if policy.is_none() => policy = Some(Policy::RequireGpu),
+                "--require-mixed" if policy.is_none() => policy = Some(Policy::RequireMixed),
                 "--reuse-from" if reuse.is_none() => {
                     let id = args.next().filter(|id| valid_id(id)).ok_or(HELP)?;
                     reuse = Some(id);
@@ -95,8 +141,8 @@ impl<'a> Options<'a> {
                 _ => return Err(HELP.into()),
             }
         }
-        let policy = policy.unwrap_or(Policy::Require);
-        if !check && policy != Policy::Cpu && !cfg!(feature = "cuda") {
+        let policy = policy.unwrap_or(Policy::RequireMixed);
+        if matches!(action, Action::Run) && policy != Policy::Cpu && !cfg!(feature = "cuda") {
             return Err("Use ./physics for a CUDA build or select --cpu".into());
         }
         if reuse.is_some() && study.is_none() {
@@ -105,7 +151,7 @@ impl<'a> Options<'a> {
         Ok(Self {
             precision,
             reuse,
-            check,
+            action,
             folder,
             campaign,
             quick,
@@ -128,15 +174,18 @@ fn render(source: &Path, root: &Path, settings: &Options) -> UnitResult<Rendered
     }
     project = match settings.policy {
         Policy::Cpu => project,
-        Policy::Mixed | Policy::Device => project
-            .mixed(settings.policy == Policy::Device)
+        Policy::PreferGpu | Policy::RequireDevice => project
+            .mixed(settings.policy == Policy::RequireDevice)
             .placement(&[], Placement::Prefer(Device::Gpu)),
-        Policy::Require => project
+        Policy::RequireGpu => project
+            .mixed(true)
+            .placement(&[], Placement::Require(Device::Gpu)),
+        Policy::RequireMixed => project
             .mixed(true)
             .placement(&[], Placement::Require(Device::Mixed)),
     };
     let objective = json!({
-        "name":source.file_name().and_then(|s|s.to_str()).ok_or("invalid objective")?,
+        "name":objective_name(source)?,
         "question":fs::read_to_string(source.join("question.txt"))?.trim(),
         "profile":if settings.quick {"quick"} else {"full"},
         "study_only":settings.study,
@@ -186,6 +235,21 @@ pub fn execute(args: &[String]) -> UnitResult {
         .into());
     }
     objectives.sort();
+    if let Action::Plan(page) = settings.action {
+        // Keep stdout a single JSON document even for models with multiple objectives.
+        let mut plans = std::collections::BTreeMap::new();
+        for source in &objectives {
+            let name = objective_name(source)?;
+            let input = render(source, &root, &settings)?;
+            plans.insert(name, input.plan(page)?);
+        }
+        let output = match (plans.len(), plans.first_key_value()) {
+            (1, Some((_, single))) => serde_json::to_string_pretty(single)?,
+            _ => serde_json::to_string_pretty(&plans)?,
+        };
+        println!("{output}");
+        return Ok(());
+    }
     for source in objectives {
         run(&settings, &source, &root)?;
     }
@@ -197,17 +261,22 @@ pub(crate) fn slug(id: &str) -> bool {
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
-fn run(settings: &Options, source: &Path, root: &Path) -> UnitResult {
-    let objective = source
+/// Use the source directory as the objective identity in reports and plan output.
+fn objective_name(source: &Path) -> UnitResult<&str> {
+    source
         .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or("invalid objective")?;
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| "invalid objective".into())
+}
+
+fn run(settings: &Options, source: &Path, root: &Path) -> UnitResult {
+    let objective = objective_name(source)?;
     let question = fs::read_to_string(source.join("question.txt"))?;
     eprintln!("{objective}  {}", question.trim());
     let input = render(source, root, settings)?;
     let plan = input.check()?;
     println!("{}", serde_json::to_string_pretty(&plan)?);
-    if settings.check {
+    if matches!(settings.action, Action::Check) {
         return Ok(());
     }
     let handle = input.start()?;
@@ -292,6 +361,9 @@ mod tests {
             "--precision f16",
             "--precision f32 --precision f64",
             "--gpu --require-gpu",
+            "--require-gpu --require-mixed",
+            "--require-device --require-mixed",
+            "--cpu --require-mixed",
             "--gpu --require-device",
             "--cpu --require-gpu",
             "--study ../../other",
@@ -317,7 +389,7 @@ mod tests {
         for (quick, largest) in [(false, 64), (true, 24)] {
             let options = Options {
                 precision: Some(scientific_workflow::Precision::Single),
-                check: true,
+                action: Action::Check,
                 folder: "",
                 campaign: None,
                 quick,
@@ -364,10 +436,16 @@ mod tests {
         let root = tempfile::tempdir()?;
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../cases/advanced/02-coupled-chain/campaigns/wave-transport");
-        for policy in [Policy::Cpu, Policy::Mixed, Policy::Device, Policy::Require] {
+        for policy in [
+            Policy::Cpu,
+            Policy::PreferGpu,
+            Policy::RequireDevice,
+            Policy::RequireGpu,
+            Policy::RequireMixed,
+        ] {
             let options = Options {
                 precision: None,
-                check: true,
+                action: Action::Check,
                 folder: "",
                 campaign: None,
                 quick: true,
@@ -392,12 +470,12 @@ mod tests {
             } else {
                 assert_eq!(
                     runtime["compute"]["execution"]["require_gpu"],
-                    policy != Policy::Mixed
+                    policy != Policy::PreferGpu
                 );
-                if policy == Policy::Require {
-                    assert_eq!(task["placement"]["require"], "mixed");
-                } else {
-                    assert_eq!(task["placement"]["prefer"], "gpu");
+                match policy {
+                    Policy::RequireMixed => assert_eq!(task["placement"]["require"], "mixed"),
+                    Policy::RequireGpu => assert_eq!(task["placement"]["require"], "gpu"),
+                    _ => assert_eq!(task["placement"]["prefer"], "gpu"),
                 }
             }
         }

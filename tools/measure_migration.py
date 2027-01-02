@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from compare import check_mixed, check_plans, difference, require, tables
+from compare import check_accelerated, check_plans, difference, require, tables
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ("baseline", "current")
@@ -115,7 +115,7 @@ def mixed_study(work, sources, model, study):
             # The detached engine can finish workspace cleanup just after export.
             # The outer directory also cleans any remaining files after the series.
             with tempfile.TemporaryDirectory(dir=scratch, ignore_cleanup_errors=True) as output:
-                cmd = [work / f"{version}-cuda", *args, baseline if old else "--require-gpu"]
+                cmd = [work / f"{version}-cuda", *args, baseline if old else "--require-mixed"]
                 env = dict(os.environ, PHYSICS_OUTPUT=output)
                 env["LD_PRELOAD" if old else "WORKFLOW_RUNTIME_LIBRARIES"] = libraries(model)
                 ms, _ = elapsed(cmd, cwd=sources[version], env=env)
@@ -133,7 +133,7 @@ def mixed_study(work, sources, model, study):
                         require(usage["device"].split()[0] == "cuda:0", "Different GPU ordinal")
                         check_plans(usage, path)
                         if not old:
-                            check_mixed(model, row, path)
+                            check_accelerated(model, row, path, require_mixed=True)
                             require(usage["required_gpu_steps"], "GPU execution was optional")
                             dispatches += usage["gpu_dispatches"]
                             host += usage["host_operations"]

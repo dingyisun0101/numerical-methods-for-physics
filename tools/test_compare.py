@@ -54,6 +54,28 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_plans(usage, "free")
 
+    def test_only_explicit_gpu_policy_can_omit_host_work(self):
+        usage = dict(precision="f64", mode="Mixed", device="cuda:0", fallback=None,
+                     provider="wishbone", placement="gpu", preference={"require": "gpu"},
+                     required_gpu_steps=True, gpu_steps=3, gpu_stage="forward heat update",
+                     host_operations=0, gpu_dispatches=3, gpu_operations={"stencil": 3})
+        row = dict(parameters=dict(method="forward", steps=3), usage=usage)
+        execution = dict(cuda_build=True, mode="Mixed", devices=["cuda:0"], fallback=None,
+                         trajectories=1, trajectories_with_gpu_steps=1, gpu_steps=3)
+        doc = dict(model="heat-equation", precision="f64", execution=execution, series=[row])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "summary.json"
+            path.write_text(json.dumps(doc))
+            self.assertEqual(check_summary(path, True)[1], 3)
+            with self.assertRaises(ValueError):
+                verify_placement("heat-equation", "grid", row)
+            for change in (dict(preference={"require": "mixed"}), dict(host_operations=1),
+                           dict(required_gpu_steps=False), dict(gpu_operations={"other": 3})):
+                row["usage"] = {**usage, **change}
+                path.write_text(json.dumps(doc))
+                with self.assertRaises(ValueError):
+                    check_summary(path, True)
+
     def test_cpu_reference_may_use_same_binary_as_mixed(self):
         execution = dict(mode="Cpu", cuda_build=True, devices=[], fallback=[],
                          gpu_steps=0, trajectories=1, trajectories_with_gpu_steps=0)

@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from compare import check_mixed, compare, packet_tolerance, require
+from compare import check_accelerated, compare, packet_tolerance, require
 
 ROOT = Path(__file__).resolve().parents[1]
 ACCELERATED = {"coupled-chain": "cuda-site-stencil", "heat-equation": "cuda-site-stencil",
@@ -18,10 +18,10 @@ def verify_placement(model, study, row):
     usage = run["usage"]
     if "gpu_stage" in usage:
         require(usage["required_gpu_steps"], f"GPU work was optional for {model}/{study}")
-        check_mixed(model, row, study)
+        check_accelerated(model, row, study, require_mixed=True)
         return
     # Archives from before the mixed policy recorded separate multiply/add
-    # calls in the chain. Current receipts must pass check_mixed above.
+    # calls in the chain. Current receipts must pass check_accelerated above.
     provider = ACCELERATED.get(model)
     if model == "heat-equation" and run["parameters"]["method"] != "forward":
         provider = None
